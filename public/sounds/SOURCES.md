@@ -17,8 +17,10 @@ These were cut from the previews too, then levelled, with loud clicks rounded of
 
 | File | Recording | Author |
 |---|---|---|
-| `organ1.mp3`, `organ2.mp3` | [Organ in a church in Pelt, Belgium](https://freesound.org/s/639371/) | DelphineWil |
-| `organ3.mp3` | [Organ in church, Madonna del Sasso, Ticino](https://freesound.org/s/442541/) | BonnyOrbit |
+| `hymn.mp3` (the church clock) | [Organ in a church in Pelt, Belgium](https://freesound.org/s/639371/) | DelphineWil |
+| `bach1.mp3`, `bach3.mp3` | [J. S. Bach, Partite diverse sopra Christ, der du bist der helle Tag, BWV 766](https://freesound.org/s/436579/), first and last part, played by L. Franke, Tölö Church, 2018 | gis_sweden |
+| `bach2.mp3` | [J. S. Bach, Christe, aller Welt Trost, BWV 670](https://freesound.org/s/436578/), opening, the same organ and player | gis_sweden |
+| `nave.mp3` | [Organ in church, Madonna del Sasso, Ticino](https://freesound.org/s/442541/) | BonnyOrbit |
 | `square.mp3` | [Prague downtown xmas holiday season ambience](https://freesound.org/s/783724/) | bitkar |
 | `winding.mp3` | [Gramophone, old record player, motor noise](https://freesound.org/s/616831/) | TRP |
 

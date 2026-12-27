@@ -40,7 +40,7 @@ let F=[['Anna','writing an essay','work','#7a4636','#6f9490','#eebd7c'],['Mike',
 ['Vera','learning Georgian','work','#96543a','#748f6a','#edbb7c'],['George','','off','#6a4e3c','#8a6a90','#e4b684'],
 ['Dasha','doing the budget','tea','#5f3f34','#b97a68','#eec48e'],['You','building a town','work','#4a3d46','#c7a55c','#f0bb80']]
 .map(a=>({name:a[0],task:a[1],st:a[2],hair:a[3],top:a[4],wall:a[5],lv:a[2]=='off'?0:1,ph:Math.random()*9}));
-let set={time:'dusk',snow:'1',names:false,cam:'auto',sound:false,vol:.5,place:'town'};
+let set={time:'dusk',snow:'1',names:false,cam:'auto',sound:false,vol:.5,place:'town',clock:'hymn'};
 /* settings and English edits saved by the first version still load */
 try{const o=JSON.parse(localStorage.getItem('gorod')||'{}'),n=JSON.parse(localStorage.getItem('cozy-town')||'null'),s=n||{set:{...o.set,names:false},f:(o.f||[]).map(f=>/[\u0400-\u04ff]/.test((f.name||'')+(f.task||''))?{}:f)};Object.assign(set,s.set);(s.f||[]).forEach((o,i)=>F[i]&&Object.assign(F[i],o))}catch{}
 /* window.ROOM is set by net.js on an invite page: friends then come from the server, not from the demo list */
@@ -645,7 +645,7 @@ let cy=0,camU=0,camT=0,camUp=false;const lift=p=>cy*RISE*p,cam=p=>{const t=tf(p)
 /* every third automatic lift goes about two floors higher; top is the height of the current one */
 const HIGH=1.66;let rest=0,top=1,lifts=0;
 function camStep(dt){if(rest>0){rest-=dt;if(rest<=0){camT=0;camUp=camU>.5}}else{if(set.cam=='auto'&&choosing){camT=0;camUp=false}else if(set.cam=='auto'){camT+=dt;if(camT>(camUp?46+17*(top-1):80)){camT=0;camUp=!camUp;if(camUp&&!camU)top=++lifts%3?1:HIGH}}else camUp=set.cam=='high';camU=cl(camU+(camUp?1:-1)*dt/(17*top))}
- const t0=top;if(set.cam!='auto')top=Math.max(1,top-dt/20);cy=ss(0,1,camU)*top;return camU>0&&camU<1||top!=t0}
+ const t0=top;if(set.cam!='auto'&&!rest)top=Math.max(1,top-dt/20);cy=ss(0,1,camU)*top;return camU>0&&camU<1||top!=t0}
 /* flap: how far scarves have waved. Never multiply T by a speed that changes: the wave would jump */
 let puff,flap=0,T=0,wind=0,drift=0,view={k:1,ox:0,oy:0,pan:0,lo:0};
 
@@ -1130,7 +1130,7 @@ function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000;last=t;if(b
  frame(dt);sounds(dt)}
 /* controls */
 /* ---------- sound: what is on the screen, heard from where the camera is ---------- */
-let snd=null,sndT=0,hour=new Date().getHours(),heard=new WeakMap();
+let snd=null,sndT=0,hour=-1,heard=new WeakMap();
 const once=(o,k,v)=>{let m=heard.get(o);if(!m)heard.set(o,m={});if(m[k]===v)return false;const was=k in m;m[k]=v;return was};
 function sounds(dt){if(!snd||!set.sound||snd.ctx.state!='running')return;const pan=x=>cl((x-CX)/HALF*.8,-.9,.9),near=x=>1/(1+(Math.max(0,Math.abs(x-CX)-HALF*.6)/330)**2);
  let steps=0;for(const p of people){if(p.s>4&&p.al>.5&&!(p.hold>0)&&p.y>850&&once(p,'step',Math.floor(p.g/Math.PI))&&steps<3){const v=near(p.x)*(p.y>1000?.75:.32)*(p.kid?.6:1)*ur(.7,1);if(v>.06){steps++;snd.hit('step',pan(p.x),v)}}const c=p.q[0];if(c?.a=='in'&&once(p,'door',c)&&c.w<1)snd.hit('shop',pan(p.x),near(p.x))}
@@ -1140,7 +1140,11 @@ function sounds(dt){if(!snd||!set.sound||snd.ctx.state!='running')return;const p
  for(const x of[792,1138])if(Math.random()<dt*1.6)snd.hit('crackle',pan(x),near(x));
  for(const b of balls)if(b.t>b.f&&!b.hit&&(b.hit=1))snd.hit('snowball',pan(b.x),.7*near(b.x));
  if((sndT-=dt)<0){sndT=.12;snd.state({wind:cl(squall*.75+wind*.16+gale*.4,0,1.5),snow:+set.snow?cl(.3+squall):0,high:Math.min(1,cy),road:[cl(road,0,1.4),road?rp/road:0],tram:[tr,tp,sp],place:set.place});
-  const h=new Date().getHours();if(h!=hour){hour=h;const n=h%12||12,t=snd.ctx.currentTime+.1;for(let i=0;i<n;i++)snd.hit('church',pan(1371)*.5,.8,t+i*2.6)}}}
+  toll()}}
+/* the first stroke falls on the hour itself, as in a real tower, so the hymn starts nineteen seconds before it */
+function toll(){const d=new Date(Date.now()+(set.clock=='hymn'&&inside()!='church'?19300:100)),h=d.getHours();if(hour>=0&&h!=hour&&d.getMinutes()<1)ring(h%12||12);hour=h}
+/* the church clock on the hour; inside the church the organ is playing already, so there is only the bell */
+function ring(n){if(set.clock!='off'&&snd&&set.sound&&snd.ctx.state=='running')snd.clock(n,set.clock=='hymn'&&inside()!='church',cl((1371-CX)/HALF*.8,-.9,.9)*.5,.8)}
 function quiet(k=.4){if(snd)snd.volume(set.sound&&!paused&&(!document.hidden||inside())?set.vol:0,k)}
 /* in a hidden tab the picture stands still, so the street falls silent; the café and the fireplace play on, kept going by a timer, without the traffic that was passing */
 let behind=0;function background(){clearInterval(behind);if(document.hidden){const f=()=>{if(snd&&inside()&&!paused)snd.state({wind:.12,snow:+set.snow?.3:0,place:set.place})};f();behind=setInterval(f,1000)}quiet()}
@@ -1162,16 +1166,17 @@ let spotWas=false,spotNow=null;addEventListener('pointerdown',e=>{spotWas=!$('sp
 cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,p:view.pan,m:0};wake()});
 addEventListener('pointermove',e=>{wake();if(drag&&view.max>2){const d=e.clientX-drag.x;if(Math.abs(d)>5)drag.m=1;view.pan=cl(drag.p+d,view.lo,view.max);pan()}if(e.target==cv){hov=hit(e);cv.style.cursor=hov<0&&!spotAt(e)?'':'pointer'}});
 addEventListener('pointerup',e=>{if(drag&&!drag.m&&e.target==cv){const i=hit(e);if(i<0&&spotAt(e)&&!spotWas){pop.hidden=true;spotCard(e,spotAt(e))}else if(i<0){pop.hidden=true;wake()}else if(ONLINE)window.ROOM.click(i,e.clientX,e.clientY);else open(i,e)}if(drag?.m)keepView();drag=null});
-const camera=v=>{set.cam=v;$('camera').value=v;camT=rest=0;save()};
+const camera=v=>{set.cam=v;$('camera').value=v;camT=rest=0;delete set.at;save()};
 /* arrow keys steer while held: sideways along the street, up to the roofs and down; the camera then stays where it was left */
 const held=new Set();let sx=0,sy=0;
 function steer(dt){const on=k=>held.has('Arrow'+k)?1:0,X=on('Right')-on('Left'),Y=on('Up')-on('Down'),e=1-Math.exp(-dt*5);sx+=(X-sx)*(1-Math.exp(-dt*2.4));sy+=(Y-sy)*e;if(Math.abs(sx)<.004&&!X)sx=0;if(Math.abs(sy)<.004&&!Y)sy=0;if(!sx&&!sy)return false;
- if(sx&&view.max>2){view.pan=cl(view.pan-sx*dt*innerWidth*.22,view.lo,view.max);pan()}if(sy){camU=cl(camU+sy*dt/(3.2*top));cy=ss(0,1,camU)*top;rest=set.cam=='auto'?60:Infinity}return true}
-const keepView=()=>{if(view.max>2)set.pan=view.pan/view.max;save()};
+ if(sx&&view.max>2){view.pan=cl(view.pan-sx*dt*innerWidth*.22,view.lo,view.max);pan()}if(sy){/* at the usual height of the roofs the arrow goes on up to the highest view */if(sy>0&&camU>=1)top=Math.min(HIGH,top+sy*dt/3.2);else camU=cl(camU+sy*dt/(3.2*top));cy=ss(0,1,camU)*top;rest=set.cam=='auto'?60:Infinity}return true}
+/* a height chosen with the arrows stays, also after a reload, until another view is picked from the list */
+const keepView=()=>{if(view.max>2)set.pan=view.pan/view.max;if(set.cam!='auto'&&rest)set.at=[camU,top];save()};
 addEventListener('keyup',e=>{if(held.delete(e.key))setTimeout(keepView,900)});addEventListener('blur',()=>held.clear());
-addEventListener('keydown',e=>{wake();if(e.key=='Escape')pop.hidden=$('spot').hidden=true;if(/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
+addEventListener('keydown',e=>{wake();if(e.key=='Escape')pop.hidden=$('spot').hidden=true;if(!window.freeKeys?.(e)&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.code=='KeyM')sound(!set.sound);else if(e.key=='+'||e.key=='=')louder(.05);else if(e.key=='-')louder(-.05);else if(e.code=='KeyC')camera((rest?camU>.5:camUp)?'low':'high');else if(/^Arrow/.test(e.key)){e.preventDefault();held.add(e.key)}});
-$('camera').onchange=e=>camera(e.target.value);for(const s of $('bar').querySelectorAll('select'))s.addEventListener('change',()=>s.blur());if(!/^(auto|low|high)$/.test(set.cam))set.cam='auto';delete set.camU;$('camera').value=set.cam;$('camera').hidden=false;
+$('camera').onchange=e=>camera(e.target.value);for(const s of $('bar').querySelectorAll('select'))s.addEventListener('change',()=>s.blur());if(!/^(auto|low|high)$/.test(set.cam))set.cam='auto';delete set.camU;$('camera').value=set.cam;$('camera').hidden=false;if(set.cam!='auto'&&set.at?.every?.(isFinite)){camU=cl(set.at[0]);top=cl(set.at[1],1,HIGH);cy=ss(0,1,camU)*top;rest=Infinity}else delete set.at;
 $('fst').onclick=e=>{const s=e.target.dataset.s;if(s){F[sel].st=s;touch();showSt()}};
 $('fname').oninput=e=>{F[sel].name=e.target.value;touch()};$('ftask').oninput=e=>{F[sel].task=e.target.value;touch()};
 $('time').onchange=e=>{set.time=e.target.value;recolor(1);save()};$('snow').onchange=e=>{set.snow=e.target.value;save()};
@@ -1185,6 +1190,7 @@ const listen=p=>{set.place=$('place').value=p;sndT=0;if(!set.sound)sound(true);s
 function spotCard(e,k){const c=$('spot'),s=SPOTS[spotNow=k];$('spot-name').textContent=s.name;c.ariaLabel=s.name;$('spot-in').textContent=inside()==k?'Back to the street':s.go;$('spot-off').hidden=!set.sound;c.hidden=false;c.style.left=cl(e.clientX+18,12,Math.max(12,innerWidth-c.offsetWidth-12))+'px';c.style.top=cl(e.clientY-c.offsetHeight-12,12,Math.max(12,innerHeight-c.offsetHeight-12))+'px'}
 $('spot-in').onclick=e=>{$('spot').hidden=true;listen(inside()==spotNow?'town':spotNow);if(e.detail)$('spot-in').blur();wake()};$('spot-off').onclick=e=>{$('spot').hidden=true;sound(false);if(e.detail)$('spot-off').blur();wake()};
 if(!SPOTS[set.place])set.place='town';$('place').value=set.place;$('place').hidden=false;$('place').addEventListener('change',e=>listen(e.target.value));
+if(!/^(hymn|bell|off)$/.test(set.clock))set.clock='hymn';$('clock').value=set.clock;$('clock').hidden=false;$('clock').addEventListener('change',e=>{set.clock=e.target.value;save();ring(1)});
 $('vol').addEventListener('change',()=>$('vol').blur());
 $('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())?.catch(()=>{})};
 $('time').value=set.time;$('snow').value=set.snow;$('names').setAttribute('aria-pressed',set.names);showP();

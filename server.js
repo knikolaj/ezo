@@ -21,7 +21,7 @@ class Fail extends Error { constructor(code, message) { super(message); this.cod
 /* open pages per town: visitors have their own share, so they can never keep members out */
 const VISITORS = 30, PAGES = 8, ROOMS = 100;
 
-export function createTown({ dataFile, hostKey = '', closed = false, trustProxy = false, graceMs = 20000, pingMs = 25000 }) {
+export function createTown({ dataFile, hostKey = '', closed = false, trustProxy = false, graceMs = 20000, keepMs = 2 * 3600000, pingMs = 25000 }) {
   /* ---------- storage: one small JSON file, replaced atomically ---------- */
   let rooms = fs.existsSync(dataFile) ? JSON.parse(fs.readFileSync(dataFile, 'utf8')).rooms : [];
   let saved = JSON.stringify(rooms); // what the file holds
@@ -47,18 +47,20 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
   const streams = new Map(); // room id -> Set of { res, member, key }
   const online = new Map(); // member id -> open streams
   const grace = new Map(); // member id -> timer
+  const left = new Map(); // member id -> when their last page closed; after a restart everybody has the full time again
   const codes = new Map(); // one-time device code -> { room, member, until }
+  const seated = m => m.seat !== null;
   const isOn = m => online.get(m.id) > 0 || grace.has(m.id);
   const view = (room, meId) => ({
     name: room.name, token: room.token, me: meId ?? null, host: !!meId && room.host === meId, seats: SEATS,
-    members: room.members.map(m => ({ id: m.id, name: m.name, task: m.task, seat: m.seat, look: m.look, status: isOn(m) ? m.status : 'off' })),
+    members: room.members.filter(seated).map(m => ({ id: m.id, name: m.name, task: m.task, seat: m.seat, look: m.look, status: isOn(m) ? m.status : 'off' })),
   });
   // a page that stopped reading must not pile up states in memory; if it is alive, it connects again
   const write = (s, d) => { if (s.res.writableEnded) return; if (s.res.writableLength > 200000) s.res.destroy(); else s.res.write(d); };
   const cut = (room, bad) => { for (const s of [...streams.get(room.id) ?? []]) if (bad(s)) { streams.get(room.id).delete(s); s.res.end(); } };
   // people who opened the link but have not joined never receive the current token back
   const send = (room, s) => {
-    const joined = room.members.some(m => m.id === s.member);
+    const joined = room.members.some(m => m.id === s.member && seated(m));
     const v = view(room, joined ? s.member : null);
     if (!joined) delete v.token;
     write(s, `data: ${JSON.stringify(v)}\n\n`);
@@ -103,12 +105,29 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
   };
   const lookOf = (v, d) => Number.isInteger(v) && v >= 0 && v < SEATS ? v : d;
 
+  /* a window whose owner has been away for keepMs is free again. The person stays known by the cookie (name, look, host rights) and gets a window when they return */
+  const release = () => {
+    const now = Date.now();
+    for (const room of [...rooms]) {
+      const gone = []; for (const m of room.members) if (seated(m)) { if (isOn(m)) left.delete(m.id); else if (!left.has(m.id)) left.set(m.id, now); else if (now - left.get(m.id) >= keepMs) gone.push(m.id); }
+      if (!gone.length) continue;
+      for (const m of room.members) if (gone.includes(m.id)) { m.was = m.seat; m.seat = null; m.since = now; }
+      // people without a window are remembered too, but not without end: the latest forty, and always the host
+      const out = room.members.filter(m => !seated(m) && m.id !== room.host).sort((a, b) => b.since - a.since).slice(40).map(m => m.id);
+      room.members = room.members.filter(m => !out.includes(m.id));
+      try { save(); } catch { continue; } // tried again at the next round
+      for (const id of [...gone, ...out]) left.delete(id); broadcast(room);
+    }
+  };
+  const tidy = setInterval(release, Math.min(60000, keepMs / 2)); tidy.unref();
+  const comeBack = (room, m) => { const seat = freeSeat(room, m.was); if (seat < 0) return; m.seat = seat; delete m.was; delete m.since; try { save(); } catch { /* undone: a visitor for now */ } };
+
   const newLink = room => { room.old = [room.token, ...room.old].slice(0, 20); room.token = secret(); };
   const drop = (room, id) => {
     room.members = room.members.filter(m => m.id !== id);
     if (room.host === id) room.host = room.members[0]?.id ?? null;
     save();
-    clearTimeout(grace.get(id)); grace.delete(id); online.delete(id);
+    clearTimeout(grace.get(id)); grace.delete(id); online.delete(id); left.delete(id);
     for (const [k, c] of codes) if (c.member === id) codes.delete(k);
     cut(room, s => s.member === id); // their pages connect again, as visitors
   };
@@ -116,10 +135,12 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
   /* ---------- actions ---------- */
   const actions = {
     join(req, res, room, b) {
-      if (memberOf(req, room)) throw new Fail(409, 'You already have a window here.');
+      const known = memberOf(req, room); if (known && seated(known)) throw new Fail(409, 'You already have a window here.');
       limit(req, 'join' + room.id, 40, 60000); // a whole party may sit behind one address
       const name = text(b.name, 14); if (!name) throw new Fail(400, 'Please enter a name.');
       const seat = freeSeat(room, b.seat); if (seat < 0) throw new Fail(409, 'All ten windows are taken.');
+      // somebody whose window was given away, and the town was full when they came back
+      if (known) { Object.assign(known, { name, task: text(b.task, 30), status: 'work', seat, look: lookOf(b.look, known.look) }); delete known.was; delete known.since; save(); broadcast(room); return; }
       const key = secret(), m = { id: randomBytes(6).toString('hex'), keys: [sha(key)], name, task: text(b.task, 30), status: 'work', seat, look: lookOf(b.look, seat) };
       room.members.push(m); room.host ??= m.id;
       save(); setKey(req, res, room, key); broadcast(room);
@@ -181,14 +202,15 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
       if (m) { try { findRoom(req, m[1]); } catch (e) { if (e.code === 404) return file(req, res, 'gone.html', 404); throw e; } return file(req, res, 'town.html'); }
       m = p.match(/^\/api\/t\/([\w-]{10,64})\/events$/);
       if (m) {
-        const room = findRoom(req, m[1]), s = { res, member: memberOf(req, room)?.id ?? null, key: keyOf(req, room) }, id = s.member;
+        const room = findRoom(req, m[1]), back = memberOf(req, room), away = back && !seated(back); if (away) comeBack(room, back);
+        const s = { res, member: memberOf(req, room)?.id ?? null, key: keyOf(req, room) }, id = s.member;
         const set = streams.get(room.id) ?? new Set();
         if ([...set].filter(x => x.member === id).length >= (id ? PAGES : VISITORS)) throw new Fail(429, 'Too many open pages.');
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
         res.write('retry: 3000\n\n'); set.add(s); streams.set(room.id, set);
         const was = id && isOn({ id });
         if (id) { online.set(id, (online.get(id) ?? 0) + 1); clearTimeout(grace.get(id)); grace.delete(id); }
-        if (id && !was) broadcast(room); else send(room, s);
+        if (id && (!was || away)) broadcast(room); else send(room, s);
         res.on('close', () => {
           set.delete(s); if (!set.size && streams.get(room.id) === set) streams.delete(room.id);
           if (!id || !online.has(id)) return;
@@ -240,7 +262,7 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
     });
   });
   server.headersTimeout = 10000; server.requestTimeout = 15000; // half-sent requests do not hold a connection
-  const stop = () => new Promise(done => { clearInterval(ping); clearInterval(sweep); for (const t of grace.values()) clearTimeout(t); server.close(done); server.closeAllConnections(); });
+  const stop = () => new Promise(done => { clearInterval(ping); clearInterval(sweep); clearInterval(tidy); for (const t of grace.values()) clearTimeout(t); server.close(done); server.closeAllConnections(); });
   return { server, stop };
 }
 

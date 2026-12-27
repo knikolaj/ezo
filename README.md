@@ -10,7 +10,7 @@ In the Alpine town the camera slowly rises to the rooftops and back. The arrow k
 
 The Alpine town has sound, off at every visit until you turn it on: wind, steps in the snow, the tram, the train, shop doors, and the church clock on the hour. Use the speaker button and slider, or **M** to mute and **+** / **-** for volume.
 
-Click the café (the shop with steam over its sign) to listen from inside: a murmur of voices, cups, the coffee machine now and then, and the street muffled behind the glass. Click the window with the fireplace, just above the café, for a crackling fire. More places to listen from: the stalls by the tree (a Christmas square), the music shop (two gramophone records from 1921 and 1922) and the church on the hill (organ). All of them are real recordings in the public domain, listed in [SOURCES.md](public/sounds/SOURCES.md); the street is synthesised in the browser. **Sounds** under **Atmosphere** switches the same places. The café and the fireplace keep playing when the tab is in the background; the street falls silent.
+Click the café (the shop with steam over its sign) to listen from inside: a murmur of voices, cups, the coffee machine now and then, and the street muffled behind the glass. Click the window with the fireplace, just above the café, for a crackling fire. More places to listen from: the stalls by the tree (a Christmas square), the music shop (two gramophone records from 1921 and 1922) and the church on the hill (Bach on a church organ). All of them are real recordings in the public domain, listed in [SOURCES.md](public/sounds/SOURCES.md); the street is synthesised in the browser. **Sounds** under **Atmosphere** switches the same places. The café and the fireplace keep playing when the tab is in the background; the street falls silent.
 
 ![Old Tbilisi](docs/tbilisi.jpg)
 
@@ -35,7 +35,9 @@ The town also opens on a phone, so it can be mirrored to a projector without a c
 ## How it works for friends
 
 - On the invite page the free windows glow: click one to choose it (your figure appears there at once), or let the town pick.
-- A window lights up while the page is open and goes dark about 20 seconds after it closes. It stays yours until you give it up or the host removes you.
+- A window lights up while the page is open and goes dark about 20 seconds after it closes. The window stays yours for two hours after that; then it is free for somebody else. When you come back, the town still knows you: you get the same window, or another free one if it is taken.
+- The arrow keys move the view in both towns, and it stays where you leave it.
+- Every hour the Alpine church plays a line of a hymn and then strikes, the first stroke exactly on the hour, if the sound is on (Old Tbilisi has just a quiet bell); **Atmosphere → Church clock** leaves only the bell, or nothing.
 - The people button in the bar frames the windows of everyone who is here and shows their names.
 - Status (Working, Tea break, Away) is the first menu in the bar at the bottom; click your own window to change name, task or look.
 - **Use on another device** gives a personal one-time link, for example for the computer behind the projector.

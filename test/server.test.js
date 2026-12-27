@@ -39,6 +39,19 @@ test('café recordings are served as audio', async t => {
   const { base } = await up(t), r = await fetch(base + '/sounds/cup1.mp3'); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'audio/mpeg'); assert.ok((await r.arrayBuffer()).byteLength > 10000);
   assert.equal((await fetch(base + '/sounds/none.mp3')).status, 404);
 });
+test('a window left for long is free again, and its owner gets one on return', async t => {
+  const { base, post, dataFile } = await up(t, { graceMs: 20, keepMs: 200 }), { token } = await post('/api/rooms'), a = await post(`/api/t/${token}/join`, { name: 'Ann', seat: 2 }), b = await post(`/api/t/${token}/join`, { name: 'Bob', seat: 5 });
+  const eb = await listen(base, token, b.cookie); let s = await eb.next(s => !by(s, 'Ann')); assert.equal(s.members.length, 1); assert.equal(by(s, 'Bob').seat, 5); // Bob is here and keeps his
+  let ea = await listen(base, token, a.cookie); s = await ea.next(s => by(s, 'Ann')); assert.equal(by(s, 'Ann').seat, 2); assert.equal(s.host, true); assert.equal(s.token, token); await eb.next(s => by(s, 'Ann')?.status === 'work'); ea.close();
+  await eb.next(s => !by(s, 'Ann')); const c = await post(`/api/t/${token}/join`, { name: 'Cat', seat: 2 }), ec = await listen(base, token, c.cookie); await eb.next(s => by(s, 'Cat')?.seat === 2);
+  const es = [ec]; for (let i = 0; i < SEATS - 3; i++) { const p = await post(`/api/t/${token}/join`, { name: 'P' + i }); assert.equal(p.http, 200); es.push(await listen(base, token, p.cookie)); }
+  ea = await listen(base, token, a.cookie); s = await ea.next(s => by(s, 'Ann')); assert.notEqual(by(s, 'Ann').seat, 2); await eb.next(s => by(s, 'Ann')); ea.close(); await eb.next(s => !by(s, 'Ann'));
+  const last = await post(`/api/t/${token}/join`, { name: 'Last' }), el = await listen(base, token, last.cookie); await eb.next(s => by(s, 'Last')); // now it is full
+  ea = await listen(base, token, a.cookie); s = await ea.next(); assert.equal(s.me, null); assert.equal(s.token, undefined); assert.equal((await post(`/api/t/${token}/join`, { name: 'Ann' }, a.cookie)).http, 409);
+  await post(`/api/t/${token}/leave`, {}, last.cookie); await ea.next(s => !by(s, 'Last')); const j = await post(`/api/t/${token}/join`, { name: 'Anna' }, a.cookie); assert.equal(j.http, 200); assert.equal(j.set, null);
+  ea.close(); ea = await listen(base, token, a.cookie); s = await ea.next(s => by(s, 'Anna')); assert.equal(s.host, true); assert.equal(JSON.parse(fs.readFileSync(dataFile, 'utf8')).rooms[0].members.filter(m => m.name.startsWith('Ann')).length, 1);
+  for (const e of [ea, eb, el, ...es]) e.close();
+});
 test('scripts travel compressed when the browser can read that', async t => {
   const { base } = await up(t), a = await fetch(base + '/net.js'), b = await fetch(base + '/net.js', { headers: { 'accept-encoding': 'identity' } });
   assert.equal(a.headers.get('content-encoding'), 'gzip'); assert.equal(b.headers.get('content-encoding'), null); assert.equal(await a.text(), await b.text());

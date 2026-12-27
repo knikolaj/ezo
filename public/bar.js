@@ -39,6 +39,11 @@ bar.addEventListener('click', e => {
 });
 for (const k of ['input', 'pointermove', 'keydown']) bar.addEventListener(k, rest);
 addEventListener('pointerdown', e => { if (!bar.contains(e.target)) shut(); });
+/* a list opened with the mouse keeps the focus when the same line is picked again, and the arrow keys would then switch its lines instead of moving the camera.
+   freeKeys gives them back to the town; whoever came to the list with the keyboard keeps them */
+let mouse = false; addEventListener('pointerdown', () => { mouse = true; }, true); addEventListener('keydown', e => { if (e.key === 'Tab') mouse = false; }, true);
+const unfolded = s => { try { return s.matches(':open'); } catch { return false; } };
+window.freeKeys = e => { const s = e.target; if (!mouse || s.tagName !== 'SELECT' || !/^Arrow/.test(e.key) || unfolded(s)) return false; s.blur(); return true; };
 addEventListener('keydown', e => { if (e.key === 'Escape') shut(bar.contains(document.activeElement)); });
 document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; full.classList.toggle('on', on); full.ariaLabel = full.title = on ? 'Exit full screen' : 'Full screen'; });
 }
