@@ -64,7 +64,7 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
   };
   /* a log may snap forty times louder than the fire burns: round such peaks off, so nobody jumps */
   const soften = (b, top) => { for (const ch of [0, 1]) { const d = b.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = top * Math.tanh(d[i] / top); } return b; };
-  ROOM.fire.enter = () => turn(soften(ring(TAPE.fire), .14), gain(LOUD.fire, ROOM.fire.out), 1, Math.random() * .9);
+  ROOM.fire.enter = () => turn(soften(ring(TAPE.fire), .1), gain(LOUD.fire, ROOM.fire.out), 1, Math.random() * .9);
   /* resolves when the room can be heard; after a failure the next visit tries again */
   const open = name => { const r = ROOM[name]; return r.opened ??= Promise.all(r.tapes.map(n => load(n).then(d => ctx.decodeAudioData(d)).then(b => { TAPE[n] = b; }))).then(() => { r.enter(); r.ready = true; }).catch(e => { r.opened = null; r.retryAt = ctx.currentTime + 15; throw e; }); };
   /* the café's single sounds */
@@ -105,4 +105,4 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
     },
   };
 };
-const LOUD = { step: .2, crackle: .11, joint: .2, doors: .035, shop: .028, chuff: .14, whistle: .028, church: .055, jingle: .022, snowball: .16, room: .35, fire: 1, cup: .3, grinder: .3, brew: .4, steam: .4 };
+const LOUD = { step: .2, crackle: .11, joint: .2, doors: .035, shop: .028, chuff: .14, whistle: .028, church: .055, jingle: .022, snowball: .16, room: .35, fire: 3.4, cup: .3, grinder: .3, brew: .4, steam: .4 };

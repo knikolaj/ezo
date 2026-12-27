@@ -19,12 +19,13 @@ const SNOW='#f3f5ff',SNOWS='#c3cdea';
 
 /* ---------- palettes ---------- */
 const P={
+ deep:{sky:['#050818','#0e1735','#26315c'],amb:'#323c68',fog:'#182142',star:1.25,lamp:1,on:.14,vs:['#070f33','#10306e','#33648a']},
  night:{sky:['#1a2850','#3c5188','#8f9bbd'],amb:'#7886b8',fog:'#53659a',star:1,lamp:1,on:.6,vs:['#12286a','#2456ac','#6fa6b8']},
  dusk:{sky:['#56689a','#b596b0','#f5c9a4'],amb:'#bdb2cc',fog:'#b79db2',star:.25,lamp:.8,on:.52,vs:['#2c4f9e','#6f86c0','#f0bf58']},
  day:{sky:['#8fb4d2','#c6d9e2','#f6ead8'],amb:'#f7f3f0',fog:'#d6e0e8',star:0,lamp:.1,on:.1,vs:['#2f74ba','#69acd2','#dfe3b0']}};
 const blend=(a,b,t)=>({vs:a.vs.map((c,i)=>mix(c,b.vs[i],t)),sky:a.sky.map((c,i)=>mix(c,b.sky[i],t)),amb:mix(a.amb,b.amb,t),fog:mix(a.fog,b.fog,t),star:a.star+(b.star-a.star)*t,lamp:a.lamp+(b.lamp-a.lamp)*t,on:a.on+(b.on-a.on)*t});
-const atHour=h=>{const k=[[0,'night'],[7,'night'],[8.3,'dusk'],[9.8,'day'],[15,'day'],[16.7,'dusk'],[18.5,'night'],[24,'night']];
- for(let i=1;i<k.length;i++)if(h<=k[i][0])return blend(P[k[i-1][1]],P[k[i][1]],(h-k[i-1][0])/(k[i][0]-k[i-1][0]));return P.night};
+const atHour=h=>{const k=[[0,'deep'],[5.5,'deep'],[7,'night'],[8.3,'dusk'],[9.8,'day'],[15,'day'],[16.7,'dusk'],[18.5,'night'],[22,'night'],[23.5,'deep'],[24,'deep']];
+ for(let i=1;i<k.length;i++)if(h<=k[i][0])return blend(P[k[i-1][1]],P[k[i][1]],(h-k[i-1][0])/(k[i][0]-k[i-1][0]));return P.deep};
 let pal=P.dusk,cache={};
 const A=(c,l=0)=>{const k=c+l;if(cache[k])return cache[k];const a=rgb(c),m=rgb(pal.amb),w=[255,205,140],o=a.map((v,i)=>v*(m[i]/255+w[i]/255*l*pal.lamp)),v=pigment(...o);return cache[k]=hex(o.map((q,i)=>cl(q,0,255)+(v[i]-cl(q,0,255))*mood*.85))};
 
@@ -147,7 +148,7 @@ function styleStep(dt){styleT+=dt;const t=moodGoal();mood+=cl(t-mood,-dt*.16,dt*
 function paintSky(){const w=1020,h=560,cn=mkc(w,h),c=cn.getContext('2d'),im=c.createImageData(w,h),d=im.data,st=pal.sky.map(rgb),wh=rgb(mix(pal.sky[2],'#fff8ea',.4));
  for(let y=0;y<h;y++)for(let x=0;x<w;x++){const n=at(BIG,x*.5|0,y*.8|0),n2=at(BIG,x*.9+90|0,y*1.7+200|0),t=cl((y+(n-.5)*190+(n2-.5)*60)/285)*2,i=t<1?0:1,k=Math.min(1,t-i),o=(y*w+x)*4;let e=1+(n2-.5)*.34+(at(FINE,x,y)-.5)*.13;const q=(n*7)%1;if(q<.1)e*=.93+q*.7;const m=ss(.55,.86,n2)*.34*cl(y/160);for(let j=0;j<3;j++){const v=(st[i][j]+(st[i+1][j]-st[i][j])*k)*e;d[o+j]=v+(wh[j]-v)*m}d[o+3]=255}
  c.putImageData(im,0,0);skyI=cn;
- const cc=rgb(mix(mix(pal.sky[1],pal.sky[2],.6),'#ffffff',.3));cloudI=[0,1,2].map(z=>{const w=420,h=150,cn=mkc(w,h),c=cn.getContext('2d'),im=c.createImageData(w,h),d=im.data;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const f=1-Math.hypot((x-w/2)/(w/2),(y-h/2)/(h/2)),n=at(BIG,x*.8+z*170|0,y*1.6+z*90|0)*.75+at(MID,x+z*50,y)*.25,v=f*1.15+n-.86,a=ss(0,.42,v),rim=v>0&&v<.07?.05:0,o=(y*w+x)*4;for(let j=0;j<3;j++)d[o+j]=cc[j]*(1-.16*ss(.4,.9,y/h));d[o+3]=255*cl(a*.62+rim)*ss(0,.15,f)}c.putImageData(im,0,0);return cn})}
+ const cc=rgb(mix(mix(pal.sky[1],pal.sky[2],.6),'#ffffff',.3-1.1*Math.max(0,pal.star-1)));cloudI=[0,1,2].map(z=>{const w=420,h=150,cn=mkc(w,h),c=cn.getContext('2d'),im=c.createImageData(w,h),d=im.data;for(let y=0;y<h;y++)for(let x=0;x<w;x++){const f=1-Math.hypot((x-w/2)/(w/2),(y-h/2)/(h/2)),n=at(BIG,x*.8+z*170|0,y*1.6+z*90|0)*.75+at(MID,x+z*50,y)*.25,v=f*1.15+n-.86,a=ss(0,.42,v),rim=v>0&&v<.07?.05:0,o=(y*w+x)*4;for(let j=0;j<3;j++)d[o+j]=cc[j]*(1-.16*ss(.4,.9,y/h));d[o+3]=255*cl(a*.62+rim)*ss(0,.15,f)}c.putImageData(im,0,0);return cn})}
 const paper=mkc(512,512);{const c=paper.getContext('2d'),im=c.createImageData(512,512),d=im.data;for(let y=0;y<512;y++)for(let x=0;x<512;x++){const o=(y<<9|x)*4,e=(at(FINE,x+1,y+1)-at(FINE,x,y))*34+(at(BIG,x,y)-.5)*16,v=241+e;d[o]=v+3;d[o+1]=v+1;d[o+2]=v-3;d[o+3]=255}c.putImageData(im,0,0)}
 
 /* painted fill: base colour plus loose, clipped brush patches */
@@ -562,7 +563,7 @@ function person(p){if(p.al<.02||p.hold>0)return;const k=kOf(p.y)*(p.kid?.7:1),l=
  else if(p.hat==1){round(g,-13,-88,28,3.6,1.6,A('#3a2c44',l));round(g,-7,-98,16,11,3,A('#3a2c44',l));rect(g,-7,-91,16,2.6,A(p.c2,l))}
  else if(p.hat==2){g.beginPath();g.arc(0,-83,9.4,Math.PI*.75,TAU*.95);g.fillStyle=A('#6a3a2a',l);g.fill();ell(g,back?0:-8,-78,back?8:4.6,8,A('#6a3a2a',l))}
  else{g.beginPath();g.ellipse(-1,-88,11,5,-.15,0,TAU);g.fillStyle=A(p.c2,l);g.fill()}g.restore();
- round(g,-7,-74,16,6,3,A(p.c2,l));if(!back)line(g,[[-5,-71],[-12-s*2-squall*5,-60-squall*5+Math.sin(T*(3+squall*4)+ph)*2]],A(p.c2,l),4.6);
+ round(g,-7,-74,16,6,3,A(p.c2,l));if(!back)line(g,[[-5,-71],[-12-s*2-squall*5,-60-squall*5+Math.sin(flap+ph)*2]],A(p.c2,l),4.6);
  if(p.cup>0&&!um&&!pose.match(/phone|photo|wave/)){poly(g,[[H[0]-1,H[1]-7],[H[0]+7,H[1]-7],[H[0]+5.6,H[1]+3],[H[0]+.4,H[1]+3]],A('#efe4d0',l));for(let j=0;j<2;j++){const z=(T*.5+j/2+ph)%1;g.globalAlpha=(1-z)*.45*p.al;ell(g,H[0]+3+Math.sin(z*6+j)*2,H[1]-9-z*13,1.6+z*2.4,1.8+z*2,'#fff6ea')}g.globalAlpha=p.al}
  if(pose=='phone')round(g,H[0]+1,H[1]-7,3,9,1,'#dcebf6');
  if(pose=='photo'){round(g,H[0],H[1]-6,3.4,9,1,A('#3a3646',l));if((T*.4+ph)%1<.03){g.globalCompositeOperation='lighter';ell(g,H[0]+4,H[1]-2,9,9,'rgba(255,250,235,.7)');g.globalCompositeOperation='source-over'}}
@@ -797,7 +798,8 @@ function gpuOn(on){if(!on==!GP)return !!GP;if(!on){const o=GP;GP=null;g=CV;o.fre
 const lay=(l,dt)=>{if(GP){wins(l,dt);return GP.layer(l,1)}show(l);wins(l,dt);put(l,l.lit)};
 let roomY=900;
 const mirror=()=>GP.mirror(front,-M-drift+Math.sin(T*.7)*1.2,.11*pal.lamp);
-function frame(dt){T+=dt;fr++;styleStep(dt);life(dt);indoor(dt);wind=.75+Math.sin(T*.11)*.7+Math.sin(T*.37)*.35+squall*.9;drift=Math.sin(T*.045)*17;
+let flap=0;/* scarves: the phase is summed up, so a change of wind cannot make it jump */
+function frame(dt){T+=dt;flap+=dt*(3+squall*4);fr++;styleStep(dt);life(dt);indoor(dt);wind=.75+Math.sin(T*.11)*.7+Math.sin(T*.37)*.35+squall*.9;drift=Math.sin(T*.045)*17;
  if(GP)pen();else g.setTransform(view.k,0,0,view.k,view.ox,view.oy);
  const va=ss(.02,.9,mood);if(GP){if(va<.999)GP.img(skyI,0,0,W,W*560/1020,1);if(va>0)GP.sky(va,skyEnd)}else{if(va<.999){const q=Math.min(560,Math.ceil(skyEnd/W*1020));g.drawImage(skyI,0,0,1020,q,0,0,W,q*W/1020)}if(va>0){const q=Math.min(skyV.height,Math.ceil(skyEnd/SKH*skyV.height));g.globalAlpha=va;g.drawImage(skyV,0,0,skyV.width,q,0,0,W,q/skyV.height*SKH)}g.globalAlpha=1}
  if(pal.star>.02)for(const s of stars)dot(s[0],s[1],s[2]*(1+mood*.7),s[2]*(1+mood*.7),'#fff6dc',pal.star*(.55+.45*Math.sin(T*1.1+s[3]))*(1-s[1]/400));g.globalAlpha=1;if(pal.star>.3)for(let i=0;i<11;i++){const s=stars[i*7];{const k=ss(.2,.9,mood)*pal.star;halo(s[0],s[1]*.8,30+s[2]*13,.9*pal.star,i%2?1:-1);dot(s[0],s[1]*.8,3.8,3.8,'#ffec9c',k);g.globalAlpha=1}}
