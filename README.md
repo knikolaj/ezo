@@ -10,6 +10,8 @@ In the Alpine town the camera slowly rises to the rooftops and back. The arrow k
 
 The Alpine town has sound, off at every visit until you turn it on: wind, steps in the snow, the tram, the train, shop doors, and the church clock on the hour. Use the speaker button and slider, or **M** to mute and **+** / **-** for volume.
 
+Click the café (the shop with steam over its sign) to listen from inside: a murmur of voices, cups, the coffee machine now and then, and the street muffled behind the glass. Click the window with the fireplace, just above the café, for a crackling fire. Both are made of real recordings in the public domain, listed in [SOURCES.md](public/sounds/SOURCES.md); the street is synthesised in the browser. **Sounds** under **Atmosphere** switches the same places. The café and the fireplace keep playing when the tab is in the background; the street falls silent.
+
 ![Old Tbilisi](docs/tbilisi.jpg)
 
 ## Requirements

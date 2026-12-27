@@ -1,6 +1,6 @@
-// Town sounds, synthesised in the browser: no audio files. A scene tells what is happening; this file knows how it sounds.
+// Town sounds. The street is synthesised in the browser; the café and the fireplace use real recordings (sounds/SOURCES.md), loaded at the first visit. A scene tells what is happening; this file knows how it sounds.
 // townSound(ctx) works on any audio context, so tests can render it offline.
-window.townSound = ctx => {
+window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })) => {
   const rate = ctx.sampleRate, gain = (v, to) => { const n = ctx.createGain(); n.gain.value = v; if (to) n.connect(to); return n; };
   const filter = (type, f, q, to) => { const n = ctx.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
   const panner = (p, to) => { const n = ctx.createStereoPanner(); n.pan.value = p; n.connect(to); return n; };
@@ -14,9 +14,12 @@ window.townSound = ctx => {
   const white = noise(2, 'white'), pink = noise(7.3, 'pink'), brown = noise(9.1, 'brown');
   /* output: master volume, then a soft limiter */
   const limit = ctx.createDynamicsCompressor(); limit.threshold.value = -14; limit.ratio.value = 6; limit.connect(ctx.destination);
-  const master = gain(0, limit), air = gain(1, master), streetTone = filter('lowpass', 9000, .3, master), street = gain(1, streetTone);
-  const echo = ctx.createConvolver(); { const n = Math.floor(rate * 2.4), b = ctx.createBuffer(2, n, rate); for (const ch of [0, 1]) { const d = b.getChannelData(ch); let l = 0; for (let i = 0; i < n; i++) { l += (Math.random() * 2 - 1 - l) * .35; d[i] = l * Math.pow(1 - i / n, 3.2); } } echo.buffer = b; }
-  const far = gain(.5, master); echo.connect(far);
+  const master = gain(0, limit);
+  /* everything outdoors goes through a window pane when we listen from a room */
+  const pane = filter('lowpass', 15000, .3, master), outside = gain(1, pane);
+  const air = gain(1, outside), streetTone = filter('lowpass', 9000, .3, outside), street = gain(1, streetTone);
+  const space = (sec, dull) => { const e = ctx.createConvolver(), n = Math.floor(rate * sec), b = ctx.createBuffer(2, n, rate); for (const ch of [0, 1]) { const d = b.getChannelData(ch); let l = 0; for (let i = 0; i < n; i++) { l += (Math.random() * 2 - 1 - l) * dull; d[i] = l * Math.pow(1 - i / n, 3.2); } } e.buffer = b; return e; };
+  const echo = space(2.4, .35), far = gain(.5, outside); echo.connect(far);
   const loop = (buf, type, f, q, to) => { const p = panner(0, to), g = gain(0, p), fl = filter(type, f, q, g), s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.loopEnd = buf.end; s.connect(fl); s.start(0, Math.random() * 1.5); return { g: g.gain, f: fl.frequency, p: p.pan }; };
   const wind = loop(brown, 'bandpass', 380, .6, air), gust = loop(pink, 'bandpass', 820, 2.4, air), hush = loop(pink, 'lowpass', 1500, .2, air);
   const road = loop(brown, 'lowpass', 420, .4, street), wet = loop(pink, 'bandpass', 1500, .6, street), rails = loop(brown, 'bandpass', 170, .9, street);
@@ -26,7 +29,8 @@ window.townSound = ctx => {
   /* ---------- single sounds ---------- */
   const env = (g, t, peak, up, down) => { g.setValueAtTime(0, t); g.linearRampToValueAtTime(peak, t + up); g.exponentialRampToValueAtTime(Math.max(peak * .001, 1e-6), t + up + down); };
   const tone = (t, f, peak, down, to, type = 'sine', up = .004) => { const o = ctx.createOscillator(), g = gain(0, to); o.type = type; o.frequency.value = f; env(g.gain, t, peak, up, down); o.connect(g); o.start(t); o.stop(t + up + down + .05); return o; };
-  const burst = (t, type, f, q, peak, up, down, to) => { const s = ctx.createBufferSource(), g = gain(0, to), fl = filter(type, f, q, g); s.buffer = white; env(g.gain, t, peak, up, down); s.connect(fl); s.start(t, Math.random() * 1.2, up + down + .05); };
+  const burst = (t, type, f, q, peak, up, down, to) => { const s = ctx.createBufferSource(), g = gain(0, to), fl = filter(type, f, q, g); s.buffer = white; s.loop = true; env(g.gain, t, peak, up, down); s.connect(fl); s.start(t, Math.random() * 1.2, up + down + .05); };
+  const hold = (g, t, peak, up, len, down) => { g.setValueAtTime(0, t); g.linearRampToValueAtTime(peak, t + up); g.setValueAtTime(peak, t + len); g.linearRampToValueAtTime(0, t + len + down); };
   const rnd = (a, b) => a + Math.random() * (b - a);
   const HIT = {
     /* a boot in dry snow: a low press and a few grains of crunch */
@@ -41,19 +45,64 @@ window.townSound = ctx => {
     jingle(t, v, to) { for (let i = 0; i < 3; i++) tone(t + rnd(0, .05), rnd(4200, 6800), v * rnd(.4, 1), rnd(.06, .16), to); },
     snowball(t, v, to) { burst(t, 'lowpass', 700, .5, v, .004, .12, to); },
   };
+  /* ---------- rooms: recordings ---------- */
+  const TAPE = {}, ROOM = { cafe: { tapes: ['cafe', 'grinder', 'brew', 'steam', 'cup1', 'cup2', 'cup3'] }, fire: { tapes: ['fire'] } };
+  for (const r of Object.values(ROOM)) Object.assign(r, { out: gain(0, master), opened: null, ready: false, retryAt: 0 });
+  let nextCup = 0, nextCoffee = 0;
+  const play = (b, t, v, to, { from = 0, sec = b.duration - from, up = .02, down = .3, speed = 1 } = {}) => { const s = ctx.createBufferSource(), g = gain(0, to); s.buffer = b; s.playbackRate.value = speed; const len = sec / speed; hold(g.gain, t, v, up, Math.max(up, len - down), down); s.connect(g); s.start(t, from, sec); };
+  /* the end of a recording fades into its beginning */
+  const ring = b => {
+    const n = b.length, k = Math.floor(b.sampleRate * 3), loop = ctx.createBuffer(2, n - k, b.sampleRate);
+    for (const ch of [0, 1]) { const d = b.getChannelData(ch % b.numberOfChannels), o = loop.getChannelData(ch); o.set(d.subarray(0, n - k)); for (let i = 0; i < k; i++) { const t = i / k; o[i] = d[i] * Math.sqrt(t) + d[n - k + i] * Math.sqrt(1 - t); } }
+    return loop;
+  };
+  const turn = (loop, to, speed, at) => { const s = ctx.createBufferSource(); s.buffer = loop; s.loop = true; s.playbackRate.value = speed; s.connect(to); s.start(0, loop.duration * at); };
+  ROOM.cafe.enter = () => {
+    /* the same room twice, far apart in time, sides swapped and a little lower: a fuller hall whose words cannot be followed */
+    const loop = ring(TAPE.cafe), tone = filter('lowpass', 5200, .3, ROOM.cafe.out), swap = ctx.createChannelMerger(2), split = ctx.createChannelSplitter(2); split.connect(swap, 0, 1); split.connect(swap, 1, 0); swap.connect(gain(LOUD.room * .7, tone));
+    turn(loop, gain(LOUD.room, tone), 1, .1); turn(loop, split, .93, .55); nextCoffee = ctx.currentTime + rnd(5, 10);
+  };
+  /* a log may snap forty times louder than the fire burns: round such peaks off, so nobody jumps */
+  const soften = (b, top) => { for (const ch of [0, 1]) { const d = b.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = top * Math.tanh(d[i] / top); } return b; };
+  ROOM.fire.enter = () => turn(soften(ring(TAPE.fire), .14), gain(LOUD.fire, ROOM.fire.out), 1, Math.random() * .9);
+  /* resolves when the room can be heard; after a failure the next visit tries again */
+  const open = name => { const r = ROOM[name]; return r.opened ??= Promise.all(r.tapes.map(n => load(n).then(d => ctx.decodeAudioData(d)).then(b => { TAPE[n] = b; }))).then(() => { r.enter(); r.ready = true; }).catch(e => { r.opened = null; r.retryAt = ctx.currentTime + 15; throw e; }); };
+  /* the café's single sounds */
+  const INSIDE = {
+    cup(t, v, to) { play(TAPE['cup' + (1 + Math.floor(Math.random() * 3))], t, v, to, { up: .003, speed: rnd(.92, 1.1) }); },
+    grinder(t, v, to) { const from = rnd(0, 1); play(TAPE.grinder, t, v, to, { from, sec: rnd(3, 3.8), up: .06, down: .15 }); },
+    brew(t, v, to) { play(TAPE.brew, t, v, to, { up: .4, down: 1 }); },
+    steam(t, v, to) { play(TAPE.steam, t, v, to, { up: .03, down: .25, speed: rnd(.94, 1.04) }); },
+  };
+  const coffee = t => { hit('grinder', .3, 1, t); hit('cup', .3, .8, t + 4.6); hit('brew', .35, 1, t + 6); if (Math.random() < .7) hit('steam', .35, 1, t + 23); hit('cup', .35, 1, t + 28); };
+  /* one sound; pan -1..1, v is loudness 0..1, t a time on the audio clock */
+  const hit = (name, pan = 0, v = 1, t = ctx.currentTime + .005) => {
+    const high = AWAY[name] > .5, inside = name in INSIDE, p = panner(Math.max(-1, Math.min(1, pan)), inside ? ROOM.cafe.out : high ? air : street);
+    if (inside) { if (ROOM.cafe.ready) INSIDE[name](t, v * LOUD[name], p); return; }
+    if (AWAY[name]) { const s = gain(AWAY[name], echo); p.connect(s); }
+    HIT[name](t, v * LOUD[name], p);
+  };
   const AWAY = { church: 1, whistle: 1, chuff: .7, jingle: .8, shop: .2 }; // how much of it comes back from the hills
   return {
     ctx, master,
     /* cubed: an even step on the slider is an even step to the ear */
     volume(v, k = .12) { ease(master.gain, 1.1 * v ** 3, k); },
-    /* one sound; pan -1..1, v is loudness 0..1, t a time on the audio clock */
-    hit(name, pan = 0, v = 1, t = ctx.currentTime + .005) { const high = AWAY[name] > .5, p = panner(Math.max(-1, Math.min(1, pan)), high ? air : street); if (AWAY[name]) { const s = gain(AWAY[name], echo); p.connect(s); } HIT[name](t, v * LOUD[name], p); },
+    hit, coffee, open,
     /* slow state of the town, a few times a second */
-    state({ wind: w = 0, snow = 0, high = 0, road: [r, rp] = [0, 0], tram: [tr, tp, sp] = [0, 0, 0] }) {
+    state({ wind: w = 0, snow = 0, high = 0, road: [r, rp] = [0, 0], tram: [tr, tp, sp] = [0, 0, 0], place = 'town' }) {
+      const now = ctx.currentTime;
+      const here = ROOM[place], seated = !!here?.ready; // without its recordings a room is not there: stay on the street
+      if (here && !here.opened && now >= here.retryAt) open(place).catch(() => {});
+      if (seated && place === 'cafe') {
+        if (now > nextCup) { if (nextCup) hit('cup', rnd(-.8, .8), rnd(.3, 1)); nextCup = now + rnd(5, 20); }
+        if (now > nextCoffee) { coffee(now + .05); nextCoffee = now + rnd(50, 100); }
+      }
+      for (const r of Object.values(ROOM)) ease(r.out.gain, r === here && seated ? 1 : 0, .5);
+      ease(outside.gain, seated ? .3 : 1, .5); ease(pane.frequency, seated ? 520 : 15000, .4);
       ease(wind.g, .14 + .2 * w + .1 * high, .8); ease(wind.f, 300 + 260 * w, 1.2); ease(gust.g, .01 + .1 * w * w, .9); ease(gust.f, 620 + 520 * w, 1.5); ease(hush.g, .014 + .026 * snow, 1);
       ease(streetTone.frequency, 9000 - 6800 * high, .4); ease(street.gain, 1 - .55 * high, .4);
       ease(road.g, .13 * r); ease(road.p, rp); ease(wet.g, .03 * r); ease(wet.p, rp); ease(rails.g, .24 * tr); ease(rails.p, tp); ease(humG.gain, .012 * tr); ease(hum.frequency, 62 + 74 * sp, .3);
     },
   };
 };
-const LOUD = { step: .2, crackle: .11, joint: .2, doors: .035, shop: .028, chuff: .14, whistle: .028, church: .055, jingle: .022, snowball: .16 };
+const LOUD = { step: .2, crackle: .11, joint: .2, doors: .035, shop: .028, chuff: .14, whistle: .028, church: .055, jingle: .022, snowball: .16, room: .35, fire: 1, cup: .3, grinder: .3, brew: .4, steam: .4 };

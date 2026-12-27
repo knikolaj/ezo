@@ -10,7 +10,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
 export const SEATS = 10;
 const STATUSES = ['work', 'tea', 'away'];
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mp3': 'audio/mpeg' };
 const secret = () => randomBytes(18).toString('base64url');
 const sha = s => createHash('sha256').update(s).digest('hex');
 const same = (a, b) => { const x = Buffer.from(sha(a)), y = Buffer.from(sha(b)); return timingSafeEqual(x, y); };
@@ -143,7 +143,7 @@ export function createTown({ dataFile, hostKey = '', trustProxy = false, graceMs
   const file = (res, name, code = 200) => {
     const f = path.join(PUBLIC, name), type = TYPES[path.extname(f)];
     if (!f.startsWith(PUBLIC + path.sep) || !type || !fs.existsSync(f)) throw new Fail(404, 'Not found.');
-    res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-cache' }); fs.createReadStream(f).pipe(res);
+    res.writeHead(code, { 'Content-Type': type, 'Cache-Control': type === TYPES['.mp3'] ? 'public, max-age=604800' : 'no-cache' }); fs.createReadStream(f).pipe(res);
   };
   const json = (res, v, code = 200) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(v)); };
 

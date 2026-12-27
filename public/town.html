@@ -17,6 +17,11 @@
   <label>Working on<input id="ftask" maxlength="30" autocomplete="off"></label>
   <div id="fst"></div>
 </section>
+<section id="spot" class="card hold" hidden>
+  <h2 id="spot-name"></h2>
+  <button id="spot-in"></button>
+  <button id="spot-off">Sound off</button>
+</section>
 <nav id="bar" aria-label="Scene settings">
   <button id="mood" aria-expanded="false" aria-controls="moods">Atmosphere <svg viewBox="0 0 24 24" aria-hidden="true" class="up"><path d="m7 14 5-5 5 5"/></svg></button>
   <div id="moods" class="panel hold" hidden>
@@ -25,6 +30,9 @@
     </select></label>
     <label class="row"><span>Weather</span><select id="snow">
       <option value="1">Light snow</option><option value="2.6">Heavy snow</option><option value="0">No snow</option>
+    </select></label>
+    <label class="row"><span>Sounds</span><select id="place" hidden>
+      <option value="town">The street</option><option value="cafe">The café</option><option value="fire">The fireplace</option>
     </select></label>
     <label class="row"><span>Painting</span><select id="style" hidden>
       <option value="drift">Drifting</option><option value="water">Watercolour</option><option value="gogh">Van Gogh</option>

@@ -35,6 +35,10 @@ test('friends join by link and see each other live', async t => {
   await post(`/api/t/${token}/me`, { status: 'tea', task: 'maps' }, b.cookie); s = await ea.next(s => by(s, 'Bob').status === 'tea'); assert.equal(by(s, 'Bob').task, 'maps');
   eb.close(); await ea.next(s => by(s, 'Bob').status === 'off'); ea.close();
 });
+test('café recordings are served as audio', async t => {
+  const { base } = await up(t), r = await fetch(base + '/sounds/cup1.mp3'); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'audio/mpeg'); assert.ok((await r.arrayBuffer()).byteLength > 10000);
+  assert.equal((await fetch(base + '/sounds/none.mp3')).status, 404);
+});
 test('a quick reload does not switch the light off', async t => {
   const { base, post } = await up(t, { graceMs: 400 }), { token } = await post('/api/rooms'), a = await post(`/api/t/${token}/join`, { name: 'Ann' }), b = await post(`/api/t/${token}/join`, { name: 'Bob' });
   const ea = await listen(base, token, a.cookie), seen = []; let eb = await listen(base, token, b.cookie); await ea.next(s => by(s, 'Bob').status === 'work');

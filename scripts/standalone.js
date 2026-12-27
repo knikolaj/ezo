@@ -9,6 +9,8 @@ for (const f of fs.readdirSync(new URL('../public/scenes/', import.meta.url)).fi
   let s = put(read('town.html'), '<link rel="stylesheet" href="/town.css">', `<style>\n${read('town.css')}</style>`);
   s = put(s, '<script src="/bar.js"></script>', `<script>\n${read('bar.js')}</script>`);
   s = put(s, '<script src="/sound.js"></script>', `<script>\n${read('sound.js')}</script>`);
+  // recordings travel inside the page; only the Alpine town has sound
+  if (f === 'alpine.js') s = put(s, '<script>\n// Town sounds.', `<script>window.TAPES=${JSON.stringify(Object.fromEntries(fs.readdirSync(new URL('../public/sounds/', import.meta.url)).filter(n => n.endsWith('.mp3')).map(n => [n.slice(0, -4), fs.readFileSync(new URL('../public/sounds/' + n, import.meta.url)).toString('base64')])))}</script>\n<script>\n// Town sounds.`);
   s = put(s, '<script src="/net.js"></script>', `<script>\n${read('scenes/' + f)}</script>`);
   const own = HEAD[f.replace(/\.js$/, '')];
   if (own) { s = put(s, s.match(/<title>.*?<\/title>\n<meta name="claude:search".*?>/s)[0], own.head); s = put(s, s.match(/aria-label="([^"]*friends work[^"]*)"/)[1], own.label); }

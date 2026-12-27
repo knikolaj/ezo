@@ -41,7 +41,7 @@ const dot = s => el('span', { className: 'dot ' + s });
 const mine = el('button', { type: 'button', id: 'mystate', hidden: true, ariaExpanded: 'false' }), states = el('div', { id: 'states', className: 'panel hold', hidden: true });
 mine.setAttribute('aria-controls', 'states'); states.dataset.pick = '';
 for (const s of ['work', 'tea', 'away']) states.append(el('button', { type: 'button', id: 'my-' + s, onclick: () => quiet(act('me', { status: s })) }, dot(s), STATUS[s]));
-const invite = el('button', { type: 'button', id: 'invite', className: 'icon', ariaLabel: 'Copy invite link', title: 'Copy invite link', hidden: true, onclick: () => copy(`${location.origin}/t/${token}`, 'Invite link copied.') }, icon(['M12 15V4', 'm8 8 4-4 4 4', 'M5 12v7h14v-7']));
+const invite = el('button', { type: 'button', id: 'invite', className: 'icon', ariaLabel: 'Copy invite link', title: 'Copy invite link', hidden: true, onclick: () => copy(`${location.origin}/t/${token}`, 'Invite link copied.') }, icon(['M20.5 5.5a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 0 1 5.6 0', 'M9 12a2.8 2.8 0 1 1-5.6 0A2.8 2.8 0 0 1 9 12', 'M20.5 18.5a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 0 1 5.6 0', 'm8.7 10.7 6.5-3.8', 'm8.7 13.3 6.5 3.8']));
 const place = el('select', { id: 'scene' }, ...SCENES().map(([v, t]) => el('option', { value: v, textContent: t })));
 function SCENES() { return [['alpine', 'Alpine town'], ['tbilisi', 'Old Tbilisi']]; }
 
