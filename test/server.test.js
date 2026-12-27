@@ -20,9 +20,9 @@ async function up(t, opts = {}) {
 // opens the event stream; next(ok) resolves with the first state that satisfies ok
 async function listen(base, token, cookie = '') {
   const ac = new AbortController(), r = await fetch(`${base}/api/t/${token}/events`, { headers: { cookie }, signal: ac.signal });
-  let buf = '', last = null; const waits = new Set();
-  (async () => { try { for await (const d of r.body.pipeThrough(new TextDecoderStream())) { buf += d; let i; while ((i = buf.indexOf('\n\n')) >= 0) { const m = buf.slice(0, i).match(/^data: (.*)$/m); buf = buf.slice(i + 2); if (m) { last = JSON.parse(m[1]); for (const w of [...waits]) if (w.ok(last)) { waits.delete(w); w.go(last); } } } } } catch { /* closed */ } })();
-  return { http: r.status, close: () => ac.abort(), next: (ok = () => true) => last && ok(last) ? Promise.resolve(last) : new Promise((go, no) => { const w = { ok, go }; waits.add(w); setTimeout(() => { waits.delete(w); no(new Error('no matching state, last: ' + JSON.stringify(last))); }, 2000).unref(); }) };
+  let buf = '', all = '', last = null; const waits = new Set();
+  const ended = (async () => { try { for await (const d of r.body.pipeThrough(new TextDecoderStream())) { buf += d; all += d; let i; while ((i = buf.indexOf('\n\n')) >= 0) { const m = buf.slice(0, i).match(/^data: (.*)$/m); buf = buf.slice(i + 2); if (m) { last = JSON.parse(m[1]); for (const w of [...waits]) if (w.ok(last)) { waits.delete(w); w.go(last); } } } } } catch { /* closed */ } })();
+  return { http: r.status, ended: () => Promise.race([ended, new Promise((_, no) => setTimeout(() => no(new Error('the stream stayed open')), 2000).unref())]), all: () => all, close: () => ac.abort(), next: (ok = () => true) => last && ok(last) ? Promise.resolve(last) : new Promise((go, no) => { const w = { ok, go }; waits.add(w); setTimeout(() => { waits.delete(w); no(new Error('no matching state, last: ' + JSON.stringify(last))); }, 2000).unref(); }) };
 }
 const by = (s, name) => s.members.find(m => m.name === name);
 
@@ -50,7 +50,7 @@ test('strangers cannot change anything, visitors only look', async t => {
   assert.equal((await post(`/api/t/${token}/me`, { status: 'tea' })).http, 401); assert.equal((await post('/api/t/AAAAAAAAAAAAAAAAAAAA/join', { name: 'X' })).http, 404);
   const v = await listen(base, token), s = await v.next(); assert.equal(s.me, null); assert.equal(s.token, undefined); assert.ok(!JSON.stringify(s).includes('keys')); v.close();
   assert.equal((await post(`/api/t/${token}/remove`, { id: by(s, 'Ann').id }, b.cookie)).http, 403); assert.equal((await post(`/api/t/${token}/remove`, { id: by(s, 'Bob').id }, a.cookie)).http, 200);
-  assert.equal((await post(`/api/t/${token}/me`, { status: 'tea' }, b.cookie)).http, 401); assert.equal((await post(`/api/t/${token}/constructor`, {}, a.cookie)).http, 404);
+  assert.equal((await post(`/api/t/${token}/me`, { status: 'tea' }, b.cookie)).http, 404); assert.equal((await post(`/api/t/${token}/constructor`, {}, a.cookie)).http, 404);
 });
 test('replacing the link cuts off strangers but not members', async t => {
   const { base, post } = await up(t), { token } = await post('/api/rooms'), a = await post(`/api/t/${token}/join`, { name: 'Ann' });
@@ -75,4 +75,45 @@ test('the room survives a restart', async t => {
   const two = createTown({ dataFile: one.dataFile }); await new Promise(r => two.server.listen(0, '127.0.0.1', r)); t.after(() => two.stop());
   const e = await listen(`http://127.0.0.1:${two.server.address().port}`, token, a.cookie), s = await e.next(s => by(s, 'Ann').status === 'work'); assert.ok(s.me); e.close();
   assert.ok(!fs.readFileSync(one.dataFile, 'utf8').includes(a.cookie.split('=')[1]));
+});
+test('removing a friend closes the old link at once', async t => {
+  const { base, post } = await up(t), { token } = await post('/api/rooms'), a = await post(`/api/t/${token}/join`, { name: 'Ann' }), b = await post(`/api/t/${token}/join`, { name: 'Bob' });
+  const ea = await listen(base, token, a.cookie), eb = await listen(base, token, b.cookie); const s = await ea.next(s => by(s, 'Bob').status === 'work');
+  const gone = await post(`/api/t/${token}/remove`, { id: by(s, 'Bob').id }, a.cookie); assert.equal(gone.http, 200);
+  const n = await ea.next(s => !by(s, 'Bob')); assert.notEqual(n.token, token); assert.equal(gone.token, n.token);
+  for (let i = 0; i < 40; i++) assert.equal((await fetch(`${base}/t/${token}`)).status, 404); await eb.ended(); assert.ok(!eb.all().includes(n.token));
+  assert.equal((await post(`/api/t/${token}/join`, { name: 'Bob' }, b.cookie)).http, 404); assert.equal((await post(`/api/t/${n.token}/join`, { name: 'Cat' })).http, 200); ea.close();
+});
+test('a device link never replaces another person\'s window', async t => {
+  const { post } = await up(t), { token } = await post('/api/rooms'), a = await post(`/api/t/${token}/join`, { name: 'Ann' }), b = await post(`/api/t/${token}/join`, { name: 'Bob' });
+  const { device } = await post(`/api/t/${token}/device`, {}, b.cookie), c = await post(`/api/t/${token}/claim`, { code: device }, a.cookie); assert.equal(c.http, 409); assert.equal(c.set, null);
+  assert.equal((await post(`/api/t/${token}/claim`, { code: device })).http, 200); // the code was not used up
+});
+test('a forgotten device is cut off', async t => {
+  const { base, post } = await up(t), { token } = await post('/api/rooms'), a = await post(`/api/t/${token}/join`, { name: 'Ann' }), e = await listen(base, token, a.cookie); await e.next();
+  for (let i = 0, cookie = a.cookie; i < 6; i++) { const { device } = await post(`/api/t/${token}/device`, {}, cookie); cookie = (await post(`/api/t/${token}/claim`, { code: device })).cookie; }
+  await e.ended(); assert.equal((await post(`/api/t/${token}/me`, { task: 'x' }, a.cookie)).http, 401);
+});
+test('visitors cannot take the places of members', async t => {
+  const { base, post } = await up(t), { token } = await post('/api/rooms'), a = await post(`/api/t/${token}/join`, { name: 'Ann' }), v = [];
+  for (let i = 0; i < 31; i++) v.push(await listen(base, token)); assert.equal(v[29].http, 200); assert.equal(v[30].http, 429);
+  const e = await listen(base, token, a.cookie); assert.equal(e.http, 200); for (const x of [...v, e]) x.close();
+});
+test('a bad change leaves everything as it was, a long one is refused politely', async t => {
+  const { base, post } = await up(t), { token } = await post('/api/rooms'), a = await post(`/api/t/${token}/join`, { name: 'Ann' });
+  assert.equal((await post(`/api/t/${token}/me`, { name: 'Mia', status: 'nonsense' }, a.cookie)).http, 400); const e = await listen(base, token, a.cookie); assert.ok(by(await e.next(), 'Ann')); e.close();
+  assert.equal((await post(`/api/t/${token}/me`, { task: 'ж'.repeat(3000) }, a.cookie)).http, 413);
+});
+test('an answer means the change is on disk; a full disk is reported', async t => {
+  const { post, dataFile } = await up(t), { token } = await post('/api/rooms'), a = await post(`/api/t/${token}/join`, { name: 'Ann' });
+  await post(`/api/t/${token}/me`, { task: 'maps' }, a.cookie); assert.equal(JSON.parse(fs.readFileSync(dataFile, 'utf8')).rooms[0].members[0].task, 'maps');
+  fs.mkdirSync(dataFile + '.tmp'); t.mock.method(console, 'error', () => {}); assert.equal((await post(`/api/t/${token}/me`, { task: 'x' }, a.cookie)).http, 503);
+  const failed = await post(`/api/t/${token}/join`, { name: 'Bob' }); assert.equal(failed.http, 503); assert.equal(failed.set, null); assert.equal((await post('/api/rooms')).http, 503);
+  fs.rmdirSync(dataFile + '.tmp'); assert.equal((await post(`/api/t/${token}/me`, { look: 2 }, a.cookie)).http, 200);
+  const all = JSON.parse(fs.readFileSync(dataFile, 'utf8')).rooms; assert.equal(all.length, 1); assert.deepEqual(all[0].members.map(m => [m.name, m.task]), [['Ann', 'maps']]);
+});
+test('without a host key a public server creates no towns', async t => { const { post } = await up(t, { closed: true }); assert.equal((await post('/api/rooms')).http, 403); });
+test('giving up a window closes its pages, not the door for others', async t => {
+  const { base, post } = await up(t), { token } = await post('/api/rooms'), a = await post(`/api/t/${token}/join`, { name: 'Ann' }), e = await listen(base, token, a.cookie); await e.next();
+  assert.equal((await post(`/api/t/${token}/leave`, {}, a.cookie)).http, 200); await e.ended(); const v = await listen(base, token); assert.equal((await v.next()).members.length, 0); v.close();
 });

@@ -31,7 +31,8 @@ const join = el('form', { id: 'join', className: 'card hold', hidden: true },
   el('h1', { id: 'jtitle' }), el('p', { textContent: 'Take a window and your light goes on for everyone here while this page is open.' }),
   el('label', {}, 'Your name', jName), el('label', {}, 'Working on (optional)', jTask),
   el('button', { className: 'main', textContent: 'Take a window' }), el('button', { type: 'button', textContent: 'Just look', onclick: () => { join.hidden = true; joinBtn.hidden = false; } }));
-join.onsubmit = async e => { e.preventDefault(); try { await act('join', { name: jName.value, task: jTask.value, look, seat: wantSeat }); join.hidden = true; connect(); } catch { /* shown in the message line */ } };
+let joining = false;
+join.onsubmit = async e => { e.preventDefault(); if (joining) return; joining = true; try { await act('join', { name: jName.value, task: jTask.value, look, seat: wantSeat }); join.hidden = true; connect(); } catch { /* shown in the message line */ } finally { joining = false; } };
 const joinBtn = el('button', { type: 'button', textContent: 'Take a window', hidden: true, onclick: () => { join.hidden = false; joinBtn.hidden = true; jName.focus(); } });
 
 /* ---------- in the bar: my status first, the town at the top of the atmosphere menu, sharing next to full screen ---------- */
@@ -59,11 +60,11 @@ function click(i, x, y) {
     card.append(el('label', {}, 'Name', n), el('label', {}, 'Working on', t),
       btn('Change look', () => { const cur = state.members.find(q => q.id === state.me); quiet(act('me', { look: (cur.look + 1) % window.ROOM.scene.looks })); }),
       btn('Use on another device', async () => { try { const { device } = await act('device'); copy(`${location.origin}/t/${token}?device=${device}`, 'Personal link copied. It works once, for 10 minutes.'); } catch { /* shown */ } }),
-      ...(state.host ? [sure('Replace invite link', 'Old link stops working. Replace?', async () => { await act('renew'); say('New invite link is ready.'); close(); })] : []),
+      ...(state.host ? [sure('Replace invite link', 'Old link stops working. Replace?', async () => { moved(await act('renew')); say('New invite link is ready.'); close(); })] : []),
       sure('Give up my window', 'Really leave?', async () => { await act('leave'); close(); connect(); }));
   } else if (m) {
     card.append(el('h2', { textContent: m.name }), el('p', { textContent: STATUS[m.status] + (m.task && m.status !== 'off' ? ': ' + m.task : '') }));
-    if (state.host) card.append(sure('Remove from town', `Remove ${m.name}?`, async () => { await act('remove', { id: m.id }); close(); }));
+    if (state.host) card.append(sure('Remove from town', `Remove ${m.name} and replace the link?`, async () => { moved(await act('remove', { id: m.id })); say('Removed. The old invite link no longer works.'); close(); }));
   } else {
     card.append(el('p', { textContent: 'This window is free.' }), me ? btn('Move here', async () => { try { await act('me', { seat: i }); close(); } catch { /* shown */ } }, 'main')
       : btn('Take this window', () => { wantSeat = i; close(); join.hidden = false; jName.focus(); }, 'main'));
@@ -77,24 +78,27 @@ function sure(label, ask, run) { const b = el('button', { type: 'button', textCo
 
 /* ---------- live state ---------- */
 let es;
+// the invite link was replaced: go on under the new one
+function moved(v) { if (v.token === token) return; token = v.token; history.replaceState(null, '', '/t/' + token); connect(); }
 function apply() {
   if (!state) return; const me = state.members.find(m => m.id === state.me);
   window.ROOM.scene?.set(state.members); document.title = state.name; $('jtitle').textContent = state.name;
   mine.hidden = invite.hidden = !me; if (me) { joinBtn.hidden = join.hidden = true; for (const s of ['work', 'tea', 'away']) $('my-' + s).setAttribute('aria-pressed', me.status === s); mine.replaceChildren(dot(me.status), STATUS[me.status], up); mine.ariaLabel = 'My status: ' + STATUS[me.status]; }
   if (shown && !state.members.some(m => m.id === shown)) { close(); shown = null; }
-  if (state.token && state.token !== token) { token = state.token; history.replaceState(null, '', '/t/' + token); connect(); }
+  if (state.token) moved(state);
   if (first) { first = false; if (!me) { join.hidden = false; jName.focus(); } }
   else if (!me && join.hidden) joinBtn.hidden = false;
 }
-let fails = 0;
+let fails = 0, again;
 function connect() {
-  es?.close(); es = new EventSource(`/api/t/${token}/events`);
+  clearTimeout(again);
+  es?.close(); const my = es = new EventSource(`/api/t/${token}/events`);
   es.onmessage = e => { if (fails) note.hidden = true; fails = 0; state = JSON.parse(e.data); apply(); };
   es.onerror = async () => {
-    if (++fails < 2) return; say('Connection lost. Reconnecting…', true);
-    if (es.readyState === EventSource.CLOSED) { // the server refused, so the browser gave up: find out why
-      const r = await fetch(location.pathname).catch(() => null);
-      if (r?.status === 404) location.reload(); else setTimeout(connect, 5000);
+    if (my !== es) return; const refused = es.readyState === EventSource.CLOSED; if (++fails < 2 && !refused) return; say('Connection lost. Reconnecting…', true);
+    if (refused) { // the server refused, so the browser gave up: find out why
+      const r = await fetch(location.pathname).catch(() => null); if (my !== es) return; // connected anew meanwhile
+      if (r?.status === 404) location.reload(); else { clearTimeout(again); again = setTimeout(connect, 5000); }
     }
   };
 }

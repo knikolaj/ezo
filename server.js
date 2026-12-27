@@ -17,21 +17,33 @@ const same = (a, b) => { const x = Buffer.from(sha(a)), y = Buffer.from(sha(b));
 const text = (v, max) => typeof v === 'string' ? [...v.replace(/[\p{Cc}\p{Cf}]/gu, ' ').replace(/\s+/g, ' ').trim()].slice(0, max).join('') : '';
 class Fail extends Error { constructor(code, message) { super(message); this.code = code; } }
 
-export function createTown({ dataFile, hostKey = '', trustProxy = false, graceMs = 20000, pingMs = 25000 }) {
+/* open pages per town: visitors have their own share, so they can never keep members out */
+const VISITORS = 30, PAGES = 8, ROOMS = 100;
+
+export function createTown({ dataFile, hostKey = '', closed = false, trustProxy = false, graceMs = 20000, pingMs = 25000 }) {
   /* ---------- storage: one small JSON file, replaced atomically ---------- */
   let rooms = fs.existsSync(dataFile) ? JSON.parse(fs.readFileSync(dataFile, 'utf8')).rooms : [];
-  let timer = null;
+  let saved = JSON.stringify(rooms); // what the file holds
   const flush = () => {
-    clearTimeout(timer); timer = null;
-    fs.mkdirSync(path.dirname(dataFile), { recursive: true });
-    const tmp = dataFile + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify({ rooms }, null, 1), { mode: 0o600 });
+    const dir = path.dirname(dataFile), tmp = dataFile + '.tmp'; fs.mkdirSync(dir, { recursive: true });
+    const fd = fs.openSync(tmp, 'w', 0o600);
+    try { fs.writeFileSync(fd, JSON.stringify({ rooms }, null, 1)); fs.fsyncSync(fd); } finally { fs.closeSync(fd); }
     fs.renameSync(tmp, dataFile);
+    try { const d = fs.openSync(dir, 'r'); try { fs.fsyncSync(d); } finally { fs.closeSync(d); } } catch { /* not every system can sync a folder */ }
   };
-  const save = () => { timer ??= setTimeout(flush, 200); };
+  // a change is on disk before anybody hears that it worked; if it cannot be written, it is undone.
+  // so: change rooms, save(), and only then touch streams, codes and cookies
+  const save = () => {
+    const now = JSON.stringify(rooms);
+    try { flush(); saved = now; } catch (e) {
+      console.error(e); const old = JSON.parse(saved);
+      rooms = rooms.filter(r => old.some(o => o.id === r.id)); for (const r of rooms) Object.assign(r, old.find(o => o.id === r.id));
+      throw new Fail(503, 'This could not be saved. Try again in a minute.');
+    }
+  };
 
   /* ---------- presence ---------- */
-  const streams = new Map(); // room id -> Set of { res, member }
+  const streams = new Map(); // room id -> Set of { res, member, key }
   const online = new Map(); // member id -> open streams
   const grace = new Map(); // member id -> timer
   const codes = new Map(); // one-time device code -> { room, member, until }
@@ -40,15 +52,18 @@ export function createTown({ dataFile, hostKey = '', trustProxy = false, graceMs
     name: room.name, token: room.token, me: meId ?? null, host: !!meId && room.host === meId, seats: SEATS,
     members: room.members.map(m => ({ id: m.id, name: m.name, task: m.task, seat: m.seat, look: m.look, status: isOn(m) ? m.status : 'off' })),
   });
+  // a page that stopped reading must not pile up states in memory; if it is alive, it connects again
+  const write = (s, d) => { if (s.res.writableEnded) return; if (s.res.writableLength > 200000) s.res.destroy(); else s.res.write(d); };
+  const cut = (room, bad) => { for (const s of [...streams.get(room.id) ?? []]) if (bad(s)) { streams.get(room.id).delete(s); s.res.end(); } };
   // people who opened the link but have not joined never receive the current token back
   const send = (room, s) => {
     const joined = room.members.some(m => m.id === s.member);
     const v = view(room, joined ? s.member : null);
     if (!joined) delete v.token;
-    s.res.write(`data: ${JSON.stringify(v)}\n\n`);
+    write(s, `data: ${JSON.stringify(v)}\n\n`);
   };
   const broadcast = room => { for (const s of streams.get(room.id) ?? []) send(room, s); };
-  const ping = setInterval(() => { for (const set of streams.values()) for (const s of set) s.res.write(': ping\n\n'); }, pingMs);
+  const ping = setInterval(() => { for (const set of streams.values()) for (const s of set) { const waiting = s.res.writableLength > 0; if (waiting && s.slow) s.res.destroy(); else { s.slow = waiting; write(s, ': ping\n\n'); } } }, pingMs);
   ping.unref();
 
   /* ---------- rate limits: a counter per address and action ---------- */
@@ -64,14 +79,15 @@ export function createTown({ dataFile, hostKey = '', trustProxy = false, graceMs
 
   /* ---------- lookups ---------- */
   const cookies = req => Object.fromEntries((req.headers.cookie ?? '').split(';').map(c => c.trim().split('=')).filter(c => c.length === 2));
-  const memberOf = (req, room) => { const key = cookies(req)['town_' + room.id]; const h = key && sha(key); return h ? room.members.find(m => m.keys.includes(h)) : undefined; };
+  const keyOf = (req, room) => { const key = cookies(req)['town_' + room.id]; return key ? sha(key) : null; };
+  const memberOf = (req, room) => { const h = keyOf(req, room); return h ? room.members.find(m => m.keys.includes(h)) : undefined; };
   // a retired link still works for people who already have a window
   const findRoom = (req, token) => {
     const room = rooms.find(r => r.token === token);
     if (room) return room;
     const old = rooms.find(r => r.old.includes(token));
     if (old && memberOf(req, old)) return old;
-    limit(req, 'miss', 30, 60000);
+    if (!old) limit(req, 'miss', 30, 60000); // guessing is limited, coming back by a retired link is not
     throw new Fail(404, 'This invite link no longer works.');
   };
   const setKey = (req, res, room, key) => {
@@ -86,58 +102,59 @@ export function createTown({ dataFile, hostKey = '', trustProxy = false, graceMs
   };
   const lookOf = (v, d) => Number.isInteger(v) && v >= 0 && v < SEATS ? v : d;
 
+  const newLink = room => { room.old = [room.token, ...room.old].slice(0, 20); room.token = secret(); };
   const drop = (room, id) => {
     room.members = room.members.filter(m => m.id !== id);
     if (room.host === id) room.host = room.members[0]?.id ?? null;
+    save();
     clearTimeout(grace.get(id)); grace.delete(id); online.delete(id);
     for (const [k, c] of codes) if (c.member === id) codes.delete(k);
-    for (const s of streams.get(room.id) ?? []) if (s.member === id) s.member = null;
-    save(); broadcast(room);
+    cut(room, s => s.member === id); // their pages connect again, as visitors
   };
 
   /* ---------- actions ---------- */
   const actions = {
     join(req, res, room, b) {
       if (memberOf(req, room)) throw new Fail(409, 'You already have a window here.');
-      limit(req, 'join', 12, 60000);
+      limit(req, 'join' + room.id, 40, 60000); // a whole party may sit behind one address
       const name = text(b.name, 14); if (!name) throw new Fail(400, 'Please enter a name.');
       const seat = freeSeat(room, b.seat); if (seat < 0) throw new Fail(409, 'All ten windows are taken.');
       const key = secret(), m = { id: randomBytes(6).toString('hex'), keys: [sha(key)], name, task: text(b.task, 30), status: 'work', seat, look: lookOf(b.look, seat) };
       room.members.push(m); room.host ??= m.id;
-      setKey(req, res, room, key); save(); broadcast(room);
+      save(); setKey(req, res, room, key); broadcast(room);
     },
     me(req, res, room, b, m) {
-      if ('name' in b) { const n = text(b.name, 14); if (!n) throw new Fail(400, 'Please enter a name.'); m.name = n; }
-      if ('task' in b) m.task = text(b.task, 30);
-      if ('status' in b) { if (!STATUSES.includes(b.status)) throw new Fail(400, 'Unknown status.'); m.status = b.status; }
-      if ('look' in b) m.look = lookOf(b.look, m.look);
-      if ('seat' in b && b.seat !== m.seat) { if (freeSeat(room, b.seat) !== b.seat) throw new Fail(409, 'That window is taken.'); m.seat = b.seat; }
-      save(); broadcast(room);
+      const to = {}; // all of it or nothing
+      if ('name' in b) { to.name = text(b.name, 14); if (!to.name) throw new Fail(400, 'Please enter a name.'); }
+      if ('task' in b) to.task = text(b.task, 30);
+      if ('status' in b) { if (!STATUSES.includes(b.status)) throw new Fail(400, 'Unknown status.'); to.status = b.status; }
+      if ('look' in b) to.look = lookOf(b.look, m.look);
+      if ('seat' in b && b.seat !== m.seat) { if (freeSeat(room, b.seat) !== b.seat) throw new Fail(409, 'That window is taken.'); to.seat = b.seat; }
+      Object.assign(m, to); save(); broadcast(room);
     },
-    leave(req, res, room, b, m) { setKey(req, res, room, ''); drop(room, m.id); },
+    leave(req, res, room, b, m) { drop(room, m.id); setKey(req, res, room, ''); broadcast(room); },
     remove(req, res, room, b, m) {
       if (room.host !== m.id) throw new Fail(403, 'Only the host can do that.');
       if (b.id === m.id || !room.members.some(x => x.id === b.id)) throw new Fail(400, 'No such person.');
-      drop(room, b.id);
+      // the removed person still knows the link, so it is replaced in the same step
+      newLink(room); drop(room, b.id); cut(room, s => !s.member); broadcast(room); return { token: room.token };
     },
     // the host replaces the invite link; strangers with the old one are cut off
     renew(req, res, room, b, m) {
       if (room.host !== m.id) throw new Fail(403, 'Only the host can do that.');
-      room.old = [room.token, ...room.old].slice(0, 20); room.token = secret(); save();
-      for (const s of [...streams.get(room.id) ?? []]) if (!s.member) s.res.end();
-      broadcast(room);
+      newLink(room); save(); cut(room, s => !s.member); broadcast(room); return { token: room.token };
     },
     // one-time code: the same person on a second device, valid for ten minutes
-    device(req, res, room, b, m) { const code = secret(); codes.set(code, { room: room.id, member: m.id, until: Date.now() + 600000 }); return { device: code }; },
+    device(req, res, room, b, m) { for (const [k, c] of codes) if (c.member === m.id) codes.delete(k); const code = secret(); codes.set(code, { room: room.id, member: m.id, until: Date.now() + 600000 }); return { device: code }; },
   };
   const open = new Set(['join']);
 
   /* ---------- http ---------- */
   const body = req => new Promise((ok, no) => {
     if (!/^application\/json\b/.test(req.headers['content-type'] ?? '')) return no(new Fail(415, 'JSON only.'));
-    let s = ''; req.setEncoding('utf8');
-    req.on('data', d => { s += d; if (s.length > 4096) { no(new Fail(413, 'Too long.')); req.destroy(); } });
-    req.on('end', () => { try { const v = JSON.parse(s || '{}'); v && typeof v === 'object' && !Array.isArray(v) ? ok(v) : no(new Fail(400, 'Bad request.')); } catch { no(new Fail(400, 'Bad request.')); } });
+    const parts = []; let n = 0;
+    req.on('data', d => { n += d.length; if (n > 4096) { req.pause(); no(new Fail(413, 'Too long.')); } else parts.push(d); });
+    req.on('end', () => { try { const v = JSON.parse(Buffer.concat(parts).toString() || '{}'); v && typeof v === 'object' && !Array.isArray(v) ? ok(v) : no(new Fail(400, 'Bad request.')); } catch { no(new Fail(400, 'Bad request.')); } });
     req.on('error', no);
   });
   const file = (res, name, code = 200) => {
@@ -157,16 +174,16 @@ export function createTown({ dataFile, hostKey = '', trustProxy = false, graceMs
       if (m) { try { findRoom(req, m[1]); } catch (e) { if (e.code === 404) return file(res, 'gone.html', 404); throw e; } return file(res, 'town.html'); }
       m = p.match(/^\/api\/t\/([\w-]{10,64})\/events$/);
       if (m) {
-        const room = findRoom(req, m[1]), s = { res, member: memberOf(req, room)?.id ?? null }, id = s.member;
-        let set = streams.get(room.id); if (!set) streams.set(room.id, set = new Set());
-        if (set.size >= 60) throw new Fail(429, 'Too many open pages.');
+        const room = findRoom(req, m[1]), s = { res, member: memberOf(req, room)?.id ?? null, key: keyOf(req, room) }, id = s.member;
+        const set = streams.get(room.id) ?? new Set();
+        if ([...set].filter(x => x.member === id).length >= (id ? PAGES : VISITORS)) throw new Fail(429, 'Too many open pages.');
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
-        res.write('retry: 3000\n\n'); set.add(s);
+        res.write('retry: 3000\n\n'); set.add(s); streams.set(room.id, set);
         const was = id && isOn({ id });
         if (id) { online.set(id, (online.get(id) ?? 0) + 1); clearTimeout(grace.get(id)); grace.delete(id); }
         if (id && !was) broadcast(room); else send(room, s);
         res.on('close', () => {
-          set.delete(s); if (!set.size) streams.delete(room.id);
+          set.delete(s); if (!set.size && streams.get(room.id) === set) streams.delete(room.id);
           if (!id || !online.has(id)) return;
           const n = online.get(id) - 1; if (n > 0) return void online.set(id, n);
           online.delete(id); // a reload should not make the window blink
@@ -181,7 +198,9 @@ export function createTown({ dataFile, hostKey = '', trustProxy = false, graceMs
     const b = await body(req);
     if (p === '/api/rooms') {
       limit(req, 'room', 10, 600000);
+      if (closed) throw new Fail(403, 'New towns are switched off here.');
       if (hostKey && !same(String(b.key ?? ''), hostKey)) throw new Fail(403, 'That host key is not right.');
+      if (rooms.length >= ROOMS) throw new Fail(409, 'There is no room for another town.');
       const room = { id: randomBytes(6).toString('hex'), token: secret(), old: [], name: text(b.name, 30) || 'Ezo', host: null, members: [] };
       rooms.push(room); save(); return json(res, { token: room.token }, 201);
     }
@@ -191,30 +210,38 @@ export function createTown({ dataFile, hostKey = '', trustProxy = false, graceMs
       limit(req, 'claim', 10, 60000);
       const c = codes.get(b.code), who = c && c.room === room.id && c.until > Date.now() && room.members.find(x => x.id === c.member);
       if (!who) throw new Fail(410, 'This device link has expired. Make a new one.');
-      codes.delete(b.code); const key = secret(); who.keys = [sha(key), ...who.keys].slice(0, 6); setKey(req, res, room, key); save(); return json(res, { ok: true });
+      const mine = memberOf(req, room);
+      // opening somebody else's device link must not cost you your own window; the code stays good for the right device
+      if (mine && mine !== who) throw new Fail(409, 'This browser already has its own window here. Open the link on the other device.');
+      if (mine) { codes.delete(b.code); return json(res, { ok: true }); }
+      const key = secret(); who.keys = [sha(key), ...who.keys].slice(0, 6); save(); codes.delete(b.code); setKey(req, res, room, key);
+      cut(room, s => s.member === who.id && !who.keys.includes(s.key)); return json(res, { ok: true });
     }
     const act = Object.hasOwn(actions, m[2]) && actions[m[2]]; if (!act) throw new Fail(404, 'Not found.');
     const me = memberOf(req, room); if (!me && !open.has(m[2])) throw new Fail(401, 'Join the town first.');
     json(res, act(req, res, room, b, me) ?? { ok: true });
   }
 
-  const server = http.createServer((req, res) => {
+  const server = http.createServer({ connectionsCheckingInterval: 5000 }, (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'no-referrer'); res.setHeader('X-Robots-Tag', 'noindex'); res.setHeader('X-Frame-Options', 'DENY');
     res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
     handle(req, res).catch(e => {
       if (!(e instanceof Fail)) console.error(e);
       if (res.headersSent) return res.destroy();
+      if (e.code === 413) { res.setHeader('Connection', 'close'); res.on('finish', () => setTimeout(() => req.destroy(), 200).unref()); }
       json(res, { error: e instanceof Fail ? e.message : 'Something went wrong.' }, e instanceof Fail ? e.code : 500);
     });
   });
-  const stop = () => new Promise(done => { clearInterval(ping); clearInterval(sweep); if (timer) flush(); for (const t of grace.values()) clearTimeout(t); server.close(done); server.closeAllConnections(); });
+  server.headersTimeout = 10000; server.requestTimeout = 15000; // half-sent requests do not hold a connection
+  const stop = () => new Promise(done => { clearInterval(ping); clearInterval(sweep); for (const t of grace.values()) clearTimeout(t); server.close(done); server.closeAllConnections(); });
   return { server, stop };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const env = process.env, port = +(env.PORT || 4180), onRailway = !!env.RAILWAY_ENVIRONMENT;
-  if (onRailway && !env.HOST_KEY) console.warn('HOST_KEY is not set: anyone who finds this address can create a town.');
-  const town = createTown({ dataFile: path.join(env.DATA_DIR || path.join(ROOT, 'data'), 'town.json'), hostKey: env.HOST_KEY || '', trustProxy: onRailway || env.TRUST_PROXY === '1' });
-  town.server.listen(port, env.HOST || (onRailway ? '0.0.0.0' : '127.0.0.1'), () => console.log(`Ezo: http://127.0.0.1:${port}`));
+  const env = process.env, port = +(env.PORT || 4180), onRailway = !!env.RAILWAY_ENVIRONMENT, host = env.HOST || (onRailway ? '0.0.0.0' : '127.0.0.1');
+  const closed = !env.HOST_KEY && !['127.0.0.1', 'localhost', '::1'].includes(host);
+  if (closed) console.warn('HOST_KEY is not set: new towns cannot be created.');
+  const town = createTown({ dataFile: path.join(env.DATA_DIR || path.join(ROOT, 'data'), 'town.json'), hostKey: env.HOST_KEY || '', closed, trustProxy: onRailway || env.TRUST_PROXY === '1' });
+  town.server.listen(port, host, () => console.log(`Ezo: http://127.0.0.1:${port}`));
   for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => town.stop().then(() => process.exit(0)));
 }
