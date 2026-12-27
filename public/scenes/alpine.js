@@ -350,12 +350,20 @@ function trail(c,L){const side=k=>PATH.map(p=>[p[0],p[1]+p[2]*.42*k]);c.lineCap=
  for(const i of PLAMP){const p=PATH[i],s=.24+p[2]*.045,x=p[0]+(i%4?1:-1)*(p[2]+4),b=p[1];rect(c,x-1*s,b-26*s,2*s,26*s,'#3a3848');poly(c,[[x-3*s,b-26*s],[x-4.6*s,b-36*s],[x+4.6*s,b-36*s],[x+3*s,b-26*s]],'#f2d9a0');poly(c,[[x-6*s,b-36*s],[x,b-42*s],[x+6*s,b-36*s]],'#3a3848');L.lights.push([x,b-14*s,46*s+10,.8,.7]);L.shops.push(k=>{k.globalAlpha=cl(pal.lamp*1.3);rect(k,x-3.6*s,b-35*s,7.2*s,9*s,'#ffe6ae');k.globalAlpha=1})}}
 /* now and then someone walks up to the church or home from it, with a lantern */
 let pilgrims=[],pilAt=ur(10,60);
-function churchgoers(dt){if((pilAt-=dt)<0&&!pilgrims.length){pilAt=ur(80,200);const d=Math.random()<.5?1:-1,n=Math.random()<.35?2:1;for(let i=0;i<n;i++)pilgrims.push({t:(d>0?PATH.length-1:0)-d*i*1.4,d,c:up(COAT),h:up(COAT),v:ur(1,1.3),p:ur(0,9),lan:i==0})}
- for(const p of pilgrims){p.t+=p.d*p.v*dt*-1;const i=Math.floor(p.t),a=PATH[cl(i,0,PATH.length-1)],b=PATH[cl(i+1,0,PATH.length-1)],f=cl(p.t-i),x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f,k=.1+a[2]*.0105,al=cl(p.d>0?p.t/2.5:p.t/2.5);p.al=al;g.save();g.translate(x,y);g.scale(k,k);g.globalAlpha=al;const s=Math.sin(T*6+p.p)*5;line(g,[[-2,-22],[-2+s,0]],A('#2b2a48',.2),6);line(g,[[2,-22],[2-s,0]],A('#3a3759',.2),6);poly(g,[[-7,-62],[7,-62],[12,-18],[-12,-18]],A(p.c,.35));ell(g,0,-70,7.5,8,A('#e6ae8c',.35));g.beginPath();g.arc(0,-73,8.4,Math.PI,0);g.fillStyle=A(p.h,.35);g.fill();if(p.lan){ell(g,15,-32,4,5,'#ffe2a0')}g.restore();if(p.lan)glow(x+15*k,y-32*k,6.5,.75*al)}g.globalAlpha=1;
+/* by the real clock, like the hands on the tower: from five minutes to the hour people climb to the church one by one, and when the bell has struck they all come out together */
+const mass={come:null,out:-1,n:0};
+const pilgrim=(d,o={})=>({t:d>0?PATH.length-1:0,d,c:up(COAT),h:up(COAT),v:ur(1.08,1.28),p:ur(0,9),o:0,w:0,...o});
+function service(){const c=new Date(),h=c.getHours(),q=c.getMinutes()*60+c.getSeconds(),many=()=>pal.star>1.1?Math.round(ur(3,5)):Math.round(ur(7,10));
+ if(q>=3300){if(mass.come?.h!=h){mass.n=many();mass.come={h,at:[...Array(mass.n)].map((_,i)=>3300+(i+ur(0,.7))*165/mass.n)}}
+  const a=mass.come.at;while(a.length&&q>=a[0]){if(q-a.shift()<4){const two=a.length&&Math.random()<.25&&a.shift();pilgrims.push(pilgrim(1,{lan:Math.random()<.45}));if(two)pilgrims.push(pilgrim(1,{v:pilgrims.at(-1).v,o:1}))}}}
+ else if(q>=26&&q<60&&mass.out!=h){mass.out=h;const n=mass.n||many();mass.n=0;for(let i=0;i<n;i++)pilgrims.push(pilgrim(-1,{w:(i>>1)*ur(1.5,2.1)+i%2*.5,v:ur(1.12,1.2),o:i%2?1:-1,lan:i%3==0}))}
+ return q>3240||q<150}
+function churchgoers(dt){if(!service()&&(pilAt-=dt)<0&&!pilgrims.length){pilAt=ur(80,200);const d=Math.random()<.5?1:-1,n=Math.random()<.35?2:1;for(let i=0;i<n;i++)pilgrims.push({t:(d>0?PATH.length-1:0)-d*i*1.4,d,c:up(COAT),h:up(COAT),v:ur(1,1.3),p:ur(0,9),lan:i==0})}
+ for(const p of pilgrims){if(p.w>0){p.w-=dt;continue}p.t+=p.d*p.v*dt*-1;const i=Math.floor(p.t),a=PATH[cl(i,0,PATH.length-1)],b=PATH[cl(i+1,0,PATH.length-1)],f=cl(p.t-i),x=a[0]+(b[0]-a[0])*f,y=a[1]+(b[1]-a[1])*f,k=.1+a[2]*.0105,xo=(p.o||0)*k*11,al=cl(p.d>0?p.t/2.5:p.t/2.5);p.al=al;g.save();g.translate(x+xo,y+(p.o||0)*k*3);g.scale(k,k);g.globalAlpha=al;const s=Math.sin(T*6+p.p)*5;line(g,[[-2,-22],[-2+s,0]],A('#2b2a48',.2),6);line(g,[[2,-22],[2-s,0]],A('#3a3759',.2),6);poly(g,[[-7,-62],[7,-62],[12,-18],[-12,-18]],A(p.c,.35));ell(g,0,-70,7.5,8,A('#e6ae8c',.35));g.beginPath();g.arc(0,-73,8.4,Math.PI,0);g.fillStyle=A(p.h,.35);g.fill();if(p.lan){ell(g,15,-32,4,5,'#ffe2a0')}g.restore();if(p.lan)glow(x+xo+15*k,y-32*k,6.5,.75*al)}g.globalAlpha=1;
  pilgrims=pilgrims.filter(p=>p.t>-.5&&p.t<PATH.length+3)}
-/* now and then one or two skiers come down the valley behind the viaduct, winding between the firs; firs nearer to us hide them */
+/* now and then, while it is light enough, one or two skiers come down the valley behind the viaduct, winding between the firs; firs nearer to us hide them */
 let skiers=[],skiAt=ur(12,35);
-function skiing(dt){if((skiAt-=dt)<0&&!skiers.length){skiAt=ur(35,90);const x=ur(70,430),d=x<170?1:x>330?-1:up([-1,1]),n=Math.random()<.5?2:1;for(let i=0;i<n;i++)skiers.push({x:x+i*ur(8,16),y:0,d,wait:i*ur(1.6,2.6),ph:ur(0,TAU),v:ur(7,8.6),c:up(['#c2453c','#e0a83c','#3f7f95','#5d8a5a','#a8527a']),h:up(['#e6d6b8','#c2453c','#33506e']),tr:[]})}
+function skiing(dt){if((skiAt-=dt)<0&&!skiers.length&&pal.star<.6){skiAt=ur(35,90);const x=ur(70,430),d=x<170?1:x>330?-1:up([-1,1]),n=Math.random()<.5?2:1;for(let i=0;i<n;i++)skiers.push({x:x+i*ur(8,16),y:0,d,wait:i*ur(1.6,2.6),ph:ur(0,TAU),v:ur(7,8.6),c:up(['#c2453c','#e0a83c','#3f7f95','#5d8a5a','#a8527a']),h:up(['#e6d6b8','#c2453c','#33506e']),tr:[]})}
  for(const p of skiers){if((p.wait-=dt)>0)continue;p.y||=hillY(p.x)+1;const y0=p.y,x0=p.x;p.ph+=dt*1.55;let vx=Math.sin(p.ph)*25+p.d*5;for(const[x,y]of hill.firs){const a=y-p.y,b=p.x-x;if(a>-2&&a<13&&Math.abs(b)<8)vx+=(b<0?-1:1)*(8-Math.abs(b))*8}
   p.vx=(p.vx??vx)+(vx-(p.vx??vx))*Math.min(1,dt*3.5);p.x+=p.vx*dt;p.y+=p.v*(1.15-Math.abs(p.vx)/70)*dt;const deep=p.y-hillY(p.x),k=.155+cl(deep/150)*.075,al=cl(deep/5)*(1-cl((deep-132)/18));p.out=deep>150;
   p.tr.push([p.x,p.y]);if(p.tr.length>260)p.tr.shift();for(let i=p.tr.length-1,j=0;i>8;i-=8,j++){g.globalAlpha=.5*al*(1-j*8/p.tr.length);line(g,[p.tr[i],p.tr[i-8]],A('#8f9cc4'),.9)}
@@ -812,7 +820,10 @@ const TRAMS=[
  {no:'5',low:'#cf9638',top:'#f3e6c6',trim:'#8a4a3a',door:'#a8702a',fr:'#7a5224',board:'#8a4a3a',win:'sq',roof:'clere'},
  {no:'24',low:'#5c2f4a',top:'#7a3f58',trim:'#e6c074',door:'#4a2740',fr:'#432138',board:'#4a2740',win:'arch',roof:'flat',lights:1}];
 let tramWas=-1;const nextTram=()=>{let k;do k=Math.floor(Math.random()*TRAMS.length);while(k==tramWas);return tramWas=k};
-const mkTram=x=>({x,d:1,k:nextTram(),v:84,cv:84,door:0,y:1006,pas:[...Array(7)].map(()=>Math.random()<.65?up(COAT):0)});
+/* passengers: fewer at night and only a few deep in the night */
+const rider=()=>{const kid=Math.random()<.12;return{c:up(COAT),skin:up(['#d9a07c','#c98d68','#a86f50','#e0b08e']),hair:up(['#3a2a2c','#5a3a2c','#8a5a34','#b58a52','#8f8a8c','#6a3028']),cut:up(['short','short','bob','bun','long']),hat:Math.random()<.45?up(['beanie','beanie','cap','brim','scarf']):'',hc:up(COAT),kid,act:kid?'':up(['','','','phone','book','nap','stand']),f:up([-1,1]),dx:ur(-2.5,2.5)}};
+const riders=n=>{const q=.7-.25*pal.star-Math.max(0,pal.star-1)*.9;return[...Array(n)].map(()=>Math.random()<q?rider():0)};
+const mkTram=x=>({x,d:1,k:nextTram(),v:84,cv:84,door:0,y:1006,pas:riders(13)});
 function life(dt){
  /* flurries: calm for a minute or two, then the snow thickens and the wind picks up */
  sqT+=dt;if(sqT>sqLen+16){sqT=-ur(55,130);sqLen=ur(28,55)}squall=ss(0,14,sqT)*(1-ss(sqLen,sqLen+16,sqT))*(+set.snow?1:0);
@@ -885,6 +896,15 @@ function person(p){if(p.al<.02||p.hold>0)return;const k=kOf(p.y)*(p.kid?.7:1),l=
 
 function sprite(w,h,ox,oy,fn,wob=2){const cn=mkc(w*S,h*S),c=cn.getContext('2d',{willReadFrequently:true});c.setTransform(S,0,0,S,ox*S,oy*S);const G=g;g=c;try{fn()}finally{g=G}watercolour(cn,c,.95,wob);return{cn,w,h,ox,oy}}
 const stamp=p=>g.drawImage(p.cn,-p.ox,-p.oy,p.w,p.h);
+/* somebody in a tram window, a little darker than outside because the lamp is behind them */
+function passenger(x,p){const K=(c,t=.3)=>mix(c,'#4a2836',t),f=p.f,s=p.kid?.82:1,up=p.act=='stand'?-9:p.kid?5:0,nap=p.act=='nap'?.3:0;g.save();g.translate(x,-66+up);g.scale(s*f,s);
+ if(p.act=='stand'){line(g,[[6,-8],[10,-24],[9,-46]],K(p.c),3.6);round(g,-9.5,-11,19,24,[7,7,0,0],K(p.c))}else round(g,-10.5,-11,21,14,[7,7,0,0],K(p.c));
+ g.translate(0,-11);g.rotate(nap);const H=K(p.hair,.25);if(p.cut=='long')round(g,-7.6,-14,11,18,5,H);if(p.cut=='bob')round(g,-7.6,-14,12,12.5,5,H);if(p.cut=='bun')ell(g,-6.4,-13,3,3,H);
+ rect(g,-2,-3,4,4,K(p.skin,.42));ell(g,.6,-7.4,5.8,6.6,K(p.skin,.2));g.beginPath();g.moveTo(5.4,-10.4);g.quadraticCurveTo(1,-10,-1.4,-7);g.quadraticCurveTo(-2.4,-3.4,-4.6,-2.8);g.quadraticCurveTo(-8,-8,-5,-12.4);g.quadraticCurveTo(0,-16.6,5.4,-12);g.closePath();g.fillStyle=H;g.fill();if(!nap)ell(g,3.6,-7.4,.7,.9,'#2f1f28');
+ const h=K(p.hc,.15);if(p.hat=='beanie'){g.beginPath();g.arc(.2,-10,6.6,Math.PI*.98,TAU*1.0);g.closePath();g.fillStyle=h;g.fill();rect(g,-6.6,-11,13.4,2.4,sh(h,.18));ell(g,0,-17.4,2,2,sh(h,.3))}else if(p.hat=='cap'){round(g,-6.2,-15.6,12,5.4,[5,5,1,1],h);rect(g,2,-11.4,8,1.6,sh(h,-.2))}else if(p.hat=='brim'){round(g,-5,-18,10.4,6.6,[3,3,0,0],h);rect(g,-9,-12.2,18.4,1.8,sh(h,-.15))}else if(p.hat=='scarf'){g.beginPath();g.arc(-.4,-7.6,7.4,Math.PI*.6,TAU*.97);g.closePath();g.fillStyle=h;g.fill()}
+ g.rotate(-nap);if(!p.hat||p.hat=='beanie')if(p.cut!='long')round(g,-5.4,-1.4,11,3.4,1.6,K(p.hc,.25));
+ if(p.act=='phone'){rect(g,8,-1.6,2.6,4.6,'#33303f');g.globalAlpha=.5;ell(g,7,-1,3.4,3.4,'#cfe0ff');g.globalAlpha=1}if(p.act=='book'){poly(g,[[4,1],[9,-2.4],[9.6,4],[4.6,7]],K('#f3e8d2',.12));poly(g,[[9,-2.4],[13,-.4],[13,5.6],[9.6,4]],K('#8f4552',.1))}
+ g.restore()}
 /* how bright the lamps inside a tram look: at dusk there is still light outside, so less than at night */
 const glassLit=()=>Math.min(1,.54+.12*pal.lamp+.36*pal.star);
 /* one tram car: the front one has doors, a number and a driver, the trailer only windows */
@@ -895,12 +915,12 @@ function tramCar(K,L,l,pas,front){const lit=glassLit(),sm=K.roof=='round',r=sm?3
  else{round(g,-L/2-3,-133,L+6,12,6,A(K.fr,l));if(K.roof=='clere'){round(g,-L/2+20,-146,L-40,14,[7,7,0,0],A(K.top,l));for(let i=0;i<(L-60)/19;i++)round(g,-L/2+30+i*19,-142.5,12,6.5,1.5,glass('#6f86a8','#ffcf7a'));round(g,-L/2+16,-152,L-32,8,[6,6,0,0],A(SNOW,.2));for(const q of[-1,1])round(g,q>0?L/2-20:-L/2+2,-139,18,7,[5,5,0,0],A(SNOW,.2))}else round(g,-L/2+6,-141,L-12,10,[6,6,0,0],A(SNOW,.2))}
  const base=K.roof=='clere'?-152:sm?-139:-141;
  if(front){if(K.roof=='flat'){round(g,-70,-149,140,11,4,A(K.board,l));rect(g,-66,-153,132,5,A(SNOW,.2))}const y=K.roof=='flat'?-149:base;line(g,[[-10,y],[-32,-170],[4,-196]],A('#4a4868',.2),2.4);line(g,[[-14,-197],[22,-197]],A('#4a4868',.2),3)}
- const wn=(wx,w,p)=>{if(K.win!='band')round(g,wx,-113,w+4,48,K.win=='arch'?[15,15,4,4]:4,A(K.fr,l));round(g,wx+2,-111,w,44,K.win=='arch'?[13,13,3,3]:3,glass('#6f86a8','#ffd277'));if(K.win=='sq')rect(g,wx+2,-99,w,1.6,'#c8814a');if(K.win=='arch')rect(g,wx+2,-97,w,1.4,'#b5773f');if(p){ell(g,wx+16,-84,6.6,7.4,'#5a2f38');round(g,wx+6,-77,21,11,[7,7,0,0],p)}};
+ const wn=(wx,w,p)=>{if(K.win!='band')round(g,wx,-113,w+4,48,K.win=='arch'?[15,15,4,4]:4,A(K.fr,l));round(g,wx+2,-111,w,44,K.win=='arch'?[13,13,3,3]:3,glass('#6f86a8','#ffd277'));if(K.win=='sq')rect(g,wx+2,-99,w,1.6,'#c8814a');if(K.win=='arch')rect(g,wx+2,-97,w,1.4,'#b5773f');if(p){g.save();g.beginPath();g.rect(wx+2,-111,w,44);g.clip();passenger(wx+16+p.dx,p);g.restore()}};
  if(front){if(K.win=='band')round(g,-L/2+74,-115,L-148,52,9,A(K.fr,l));
   for(let i=0;i<7;i++){const wx=-L/2+40+i*39;if(i==0||i==6){round(g,wx,-116,30,92,3,A(K.door,l));round(g,wx+4,-111,22,56,3,glass('#6f86a8','#ffd884'))}else wn(wx,29,pas[i])}
   round(g,L/2-28,-113,24,48,sm?[4,18,4,4]:4,glass('#6f86a8','#ffe0a0'));ell(g,L/2-14,-84,6,7,'#4a2a38');round(g,L/2-24,-77,19,11,[6,6,0,0],'#33466f');
   round(g,-15,-51,30,22,11,A(sh(K.low,-.12),l));g.fillStyle='#ffe2a4';g.font='700 18px Nunito,sans-serif';g.textAlign='center';g.textBaseline='middle';g.fillText(K.no,0,-39.5);ell(g,L/2-2,-42,5.4,7,'#fff1c4')}
- else{for(let i=0;i<6;i++)wn(-L/2+15+i*39,29,pas[(i+2)%7]);round(g,-L/2-1,-46,4,9,1.6,'#a8443c')}
+ else{for(let i=0;i<6;i++)wn(-L/2+15+i*39,29,pas[7+i]);round(g,-L/2-1,-46,4,9,1.6,'#a8443c')}
  if(K.lights){for(let i=0;i<L/7;i++)leaf(g,-L/2+4+i*7,-60+Math.sin(i*.9)*2,4,3,GREEN.map(q=>A(q,l)));for(let i=0;i<L/28;i++){ell(g,-L/2+14+i*28,-57+Math.sin(i*3.6)*2,2,2,A('#c04a42',l))}}}
 function bogies(L,at,turn,l){rect(g,-L/2+24,-20,L-48,14,A('#2f2c48',l));for(const q of at){ell(g,q,-10,12,12,A('#23223c',l));g.save();g.translate(q,-10);g.rotate(turn);for(let i=0;i<3;i++){g.rotate(Math.PI/3);rect(g,-9,-1,18,2,A('#7d7fa3',l))}g.restore()}}
 function tram(o){const{x,d}=o,K=TRAMS[o.k],y=1006,L=348,L2=252,X2=-(L/2+16+L2/2),l=.38;g.save();g.translate(x,y+(o.cv>5?Math.sin(T*8)*.35:0));g.scale(d,1);
