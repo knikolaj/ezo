@@ -1,0 +1,110 @@
+// Invite page: connects the scene to the room and draws the few panels around it.
+{
+const $ = id => document.getElementById(id);
+const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
+let token = location.pathname.split('/').pop(), state = null, look = Math.floor(Math.random() * 10), wantSeat = null, first = true;
+const code = new URLSearchParams(location.search).get('device');
+const STATUS = { work: 'Working', tea: 'Tea break', away: 'Away', off: 'Offline' };
+
+async function post(action, data = {}) {
+  const r = await fetch(`/api/t/${token}/${action}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) });
+  const v = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(v.error || 'Something went wrong.');
+  return v;
+}
+const act = (...a) => post(...a).catch(e => { say(e.message); throw e; });
+const quiet = p => p.catch(() => {});
+
+/* ---------- small message line ---------- */
+const note = el('p', { id: 'note', hidden: true, role: 'status' }); let noteT;
+const say = (s, stay) => { note.textContent = s; note.hidden = false; clearTimeout(noteT); if (!stay) noteT = setTimeout(() => { note.hidden = true; }, 4000); };
+async function copy(link, done) {
+  try { await navigator.clipboard.writeText(link); say(done); }
+  catch { linkBox.value = link; linkCard.hidden = false; linkBox.select(); }
+}
+const linkBox = el('input', { id: 'linkbox', readOnly: true });
+const linkCard = el('section', { className: 'card hold', hidden: true }, el('label', {}, 'Copy this link', linkBox), el('button', { type: 'button', className: 'main', textContent: 'Done', onclick: () => { linkCard.hidden = true; } }));
+
+/* ---------- joining ---------- */
+const jName = el('input', { id: 'jname', maxLength: 14, autocomplete: 'nickname', required: true }), jTask = el('input', { id: 'jtask', maxLength: 30, autocomplete: 'off' });
+const join = el('form', { id: 'join', className: 'card hold', hidden: true },
+  el('h1', { id: 'jtitle' }), el('p', { textContent: 'Take a window and your light goes on for everyone here while this page is open.' }),
+  el('label', {}, 'Your name', jName), el('label', {}, 'Working on (optional)', jTask),
+  el('button', { className: 'main', textContent: 'Take a window' }), el('button', { type: 'button', textContent: 'Just look', onclick: () => { join.hidden = true; joinBtn.hidden = false; } }));
+join.onsubmit = async e => { e.preventDefault(); try { await act('join', { name: jName.value, task: jTask.value, look, seat: wantSeat }); join.hidden = true; connect(); } catch { /* shown in the message line */ } };
+const joinBtn = el('button', { type: 'button', textContent: 'Take a window', hidden: true, onclick: () => { join.hidden = false; joinBtn.hidden = true; jName.focus(); } });
+
+/* ---------- my status, first in the bar ---------- */
+const mine = el('div', { id: 'mine', hidden: true, role: 'group', ariaLabel: 'My status' });
+for (const s of ['work', 'tea', 'away']) mine.append(el('button', { type: 'button', id: 'my-' + s, textContent: STATUS[s], onclick: () => quiet(act('me', { status: s })) }));
+const invite = el('button', { type: 'button', id: 'invite', textContent: 'Copy invite link', hidden: true, onclick: () => copy(`${location.origin}/t/${token}`, 'Invite link copied.') });
+const place = el('select', { id: 'scene', ariaLabel: 'Town' }, ...SCENES().map(([v, t]) => el('option', { value: v, textContent: t })));
+function SCENES() { return [['alpine', 'Alpine town'], ['tbilisi', 'Old Tbilisi']]; }
+
+/* ---------- a click on a window ---------- */
+const card = el('section', { id: 'who', className: 'card hold', hidden: true });
+const close = () => { card.hidden = true; };
+let shown = null;
+function click(i, x, y) {
+  if (!state) return; const m = state.members.find(m => m.seat === i), me = state.members.find(m => m.id === state.me);
+  shown = m?.id ?? null; card.replaceChildren(); const btn = (t, f, c = '') => el('button', { type: 'button', textContent: t, className: c, onclick: f });
+  if (m && m === me) {
+    const n = el('input', { id: 'mname', maxLength: 14, value: m.name }), t = el('input', { id: 'mtask', maxLength: 30, value: m.task });
+    n.onchange = () => quiet(act('me', { name: n.value })); t.onchange = () => quiet(act('me', { task: t.value }));
+    for (const f of [n, t]) f.onkeydown = e => { if (e.key === 'Enter') { f.blur(); close(); } };
+    card.append(el('label', {}, 'Name', n), el('label', {}, 'Working on', t),
+      btn('Change look', () => { const cur = state.members.find(q => q.id === state.me); quiet(act('me', { look: (cur.look + 1) % window.ROOM.scene.looks })); }),
+      btn('Use on another device', async () => { try { const { device } = await act('device'); copy(`${location.origin}/t/${token}?device=${device}`, 'Personal link copied. It works once, for 10 minutes.'); } catch { /* shown */ } }),
+      ...(state.host ? [sure('Replace invite link', 'Old link stops working. Replace?', async () => { await act('renew'); say('New invite link is ready.'); close(); })] : []),
+      sure('Give up my window', 'Really leave?', async () => { await act('leave'); close(); connect(); }));
+  } else if (m) {
+    card.append(el('h2', { textContent: m.name }), el('p', { textContent: STATUS[m.status] + (m.task && m.status !== 'off' ? ': ' + m.task : '') }));
+    if (state.host) card.append(sure('Remove from town', `Remove ${m.name}?`, async () => { await act('remove', { id: m.id }); close(); }));
+  } else {
+    card.append(el('p', { textContent: 'This window is free.' }), me ? btn('Move here', async () => { try { await act('me', { seat: i }); close(); } catch { /* shown */ } }, 'main')
+      : btn('Take this window', () => { wantSeat = i; close(); join.hidden = false; jName.focus(); }, 'main'));
+  }
+  card.append(btn('Close', close)); card.hidden = false;
+  const w = card.offsetWidth, h = card.offsetHeight;
+  card.style.left = Math.max(12, Math.min(innerWidth - w - 12, x + 18)) + 'px'; card.style.top = Math.max(12, Math.min(innerHeight - h - 12, y - 60)) + 'px';
+}
+// a button that asks once more before doing something hard to undo
+function sure(label, ask, run) { const b = el('button', { type: 'button', textContent: label }); let armed = false; b.onclick = async () => { if (!armed) { armed = true; b.textContent = ask; setTimeout(() => { armed = false; b.textContent = label; }, 4000); return; } try { await run(); } catch { /* shown */ } }; return b; }
+
+/* ---------- live state ---------- */
+let es;
+function apply() {
+  if (!state) return; const me = state.members.find(m => m.id === state.me);
+  window.ROOM.scene?.set(state.members); document.title = state.name; $('jtitle').textContent = state.name;
+  mine.hidden = invite.hidden = !me; if (me) { joinBtn.hidden = join.hidden = true; for (const s of ['work', 'tea', 'away']) $('my-' + s).setAttribute('aria-pressed', me.status === s); }
+  if (shown && !state.members.some(m => m.id === shown)) { close(); shown = null; }
+  if (state.token && state.token !== token) { token = state.token; history.replaceState(null, '', '/t/' + token); connect(); }
+  if (first) { first = false; if (!me) { join.hidden = false; jName.focus(); } }
+  else if (!me && join.hidden) joinBtn.hidden = false;
+}
+let fails = 0;
+function connect() {
+  es?.close(); es = new EventSource(`/api/t/${token}/events`);
+  es.onmessage = e => { if (fails) note.hidden = true; fails = 0; state = JSON.parse(e.data); apply(); };
+  es.onerror = async () => {
+    if (++fails < 2) return; say('Connection lost. Reconnecting…', true);
+    if (es.readyState === EventSource.CLOSED) { // the server refused, so the browser gave up: find out why
+      const r = await fetch(location.pathname).catch(() => null);
+      if (r?.status === 404) location.reload(); else setTimeout(connect, 5000);
+    }
+  };
+}
+
+window.ROOM = { click, scene: null };
+let scene = 'alpine'; try { scene = localStorage.getItem('town-scene') || scene; } catch { /* private mode */ }
+if (!SCENES().some(s => s[0] === scene)) scene = 'alpine';
+place.value = scene; place.onchange = () => { try { localStorage.setItem('town-scene', place.value); } catch { /* private mode */ } location.reload(); };
+$('bar').prepend(mine, joinBtn, invite, place); document.body.append(join, card, linkCard, note);
+addEventListener('keydown', e => { if (e.key === 'Escape') { close(); linkCard.hidden = true; } });
+$('cv').addEventListener('pointerdown', close);
+const s = el('script', { src: `/scenes/${scene}.js` }); s.onload = apply; s.onerror = () => say('This town could not be loaded.', true); document.body.append(s);
+(async () => {
+  if (code) { history.replaceState(null, '', location.pathname); try { await post('claim', { code }); say('This device now shows your window.'); } catch (e) { say(e.message); } }
+  connect();
+})();
+}

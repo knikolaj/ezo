@@ -1,0 +1,14 @@
+{
+  "name": "ezo",
+  "version": "0.1.0",
+  "private": true,
+  "license": "MIT",
+  "description": "A cozy painted town where your friends' windows light up while they work",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test",
+    "standalone": "node scripts/standalone.js"
+  }
+}
