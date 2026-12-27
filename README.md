@@ -6,7 +6,7 @@ A living watercolour town for a second screen or projector. *Ezo* (ეზო) is
 
 There are two towns to choose from in the bar: a snowy Alpine town, and Old Tbilisi, whose picture slowly drifts from watercolour to late Van Gogh brushwork and back. Everyone picks their own view; the windows are shared. Old Tbilisi is drawn by the graphics card when the browser has one (the GPU button switches this off); the frame rate is shown at the end of the bar.
 
-In the Alpine town the camera slowly rises to the rooftops and back. Press **C** or the up and down arrows to move it yourself, or choose a fixed view in the bar.
+In the Alpine town the camera slowly rises to the rooftops and back. Hold the arrow keys to look around yourself: up and down move the camera, left and right follow the street when it does not fit the screen. **C** switches between street and rooftops, and the bar has fixed views and the automatic one. On an upright (portrait) screen the camera steps back, so more of the town, the mountains and the sky fit in; dragging sideways works too.
 
 ![Old Tbilisi](docs/tbilisi.jpg)
 
