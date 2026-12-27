@@ -644,7 +644,7 @@ let cy=0,camU=0,camT=0,camUp=false;const lift=p=>cy*RISE*p,cam=p=>{const t=tf(p)
 /* after the arrow keys the camera rests where it was left: for a minute when it drifts by itself, otherwise until another view is chosen */
 /* every third automatic lift goes about two floors higher; top is the height of the current one */
 const HIGH=1.66;let rest=0,top=1,lifts=0;
-function camStep(dt){if(rest>0){rest-=dt;if(rest<=0){camT=0;camUp=camU>.5}}else{if(set.cam=='auto'){camT+=dt;if(camT>(camUp?46+17*(top-1):80)){camT=0;camUp=!camUp;if(camUp&&!camU)top=++lifts%3?1:HIGH}}else camUp=set.cam=='high';camU=cl(camU+(camUp?1:-1)*dt/(17*top))}
+function camStep(dt){if(rest>0){rest-=dt;if(rest<=0){camT=0;camUp=camU>.5}}else{if(set.cam=='auto'&&choosing){camT=0;camUp=false}else if(set.cam=='auto'){camT+=dt;if(camT>(camUp?46+17*(top-1):80)){camT=0;camUp=!camUp;if(camUp&&!camU)top=++lifts%3?1:HIGH}}else camUp=set.cam=='high';camU=cl(camU+(camUp?1:-1)*dt/(17*top))}
  const t0=top;if(set.cam!='auto')top=Math.max(1,top-dt/20);cy=ss(0,1,camU)*top;return camU>0&&camU<1||top!=t0}
 /* flap: how far scarves have waved. Never multiply T by a speed that changes: the wave would jump */
 let puff,flap=0,T=0,wind=0,drift=0,view={k:1,ox:0,oy:0,pan:0,lo:0};
@@ -679,8 +679,11 @@ function friend(i){const f=F[i],z=seats[i];if(!z)return;const t=T+f.ph*10,on=f.s
   g.restore();g.save();g.globalAlpha=al;bars(g,z.x,z.y,z.w,z.h,1,1,mix(z.fr,'#7d4a38',.55));shadeV(g,z.x,z.y,z.w,5,.4);shadeH(g,z.x,z.y,3,z.h,.28);g.restore();g.globalAlpha=1;glow(z.x+z.w/2,z.y+z.h/2,70,.1*f.lv)}}
 /* paper name tags: shown while the mouse moves, on hover, or always */
 /* the people button: a warm frame round the windows of everyone who is here now */
-function mark(i){const f=F[i],z=seats[i];if(!z||!set.names||f.st=='off')return;const a=.72+.28*Math.sin(T*1.8+i);for(const[e,w,k]of[[5,7,.22],[4,3.4,.5],[3.4,1.5,1]]){g.globalAlpha=a*k;g.beginPath();g.roundRect(z.x-e,z.y-e,z.w+2*e,z.h+2*e,6);g.strokeStyle=w>2?'#ffc864':'#fff0c8';g.lineWidth=w;g.stroke()}g.globalAlpha=1}
-function label(i){const f=F[i],z=seats[i];if(!z||!f.name)return;const a=hov==i||set.names&&f.st!='off'?1:set.names?0:labA;if(a<.02)return;const on=f.st!='off',txt=hov==i&&f.task&&on?f.name+' · '+f.task:f.name;g.globalAlpha=a*(on?.95:.65);g.font='700 17px Caveat,cursive';g.textAlign='center';g.textBaseline='middle';const w=g.measureText(txt).width+16,x=Math.max(z.x+z.w/2,w/2+22),y=z.y+z.h+8;round(g,x-w/2,y,w,19,[4,7,5,8],'#f3e8d2');g.strokeStyle='rgba(80,56,60,.45)';g.lineWidth=.8;g.stroke();g.fillStyle='#4a3640';g.fillText(txt,x,y+10);g.globalAlpha=1}
+/* while a visitor chooses a window (choosing), the free ones breathe softly and carry a "free" tag; the chosen one gets the warm frame */
+let choosing=false,chosen=-1;
+function mark(i){const f=F[i],z=seats[i];if(!z)return;if(choosing&&!f.name){const a=.8+.2*Math.sin(T*2.2+i*.9);g.fillStyle='#ffab45';g.globalAlpha=hov==i?.5:.9*a-.5;g.fillRect(z.x,z.y,z.w,z.h);for(const[e,w,k]of[[6,9,.16],[4.5,5,.3],[3,2.6,1]]){g.globalAlpha=(hov==i?1:a)*k;g.beginPath();g.roundRect(z.x-e,z.y-e,z.w+2*e,z.h+2*e,6);g.strokeStyle='#fff6dc';g.lineWidth=w;g.stroke()}g.globalAlpha=1;return}
+ if(!(choosing&&chosen==i)&&(!set.names||f.st=='off'))return;const a=.72+.28*Math.sin(T*1.8+i);for(const[e,w,k]of[[5,7,.22],[4,3.4,.5],[3.4,1.5,1]]){g.globalAlpha=a*k;g.beginPath();g.roundRect(z.x-e,z.y-e,z.w+2*e,z.h+2*e,6);g.strokeStyle=w>2?'#ffc864':'#fff0c8';g.lineWidth=w;g.stroke()}g.globalAlpha=1}
+function label(i){const f=F[i],z=seats[i];if(!z)return;const free=!f.name;if(free&&!(ONLINE&&(choosing||hov==i)))return;const a=free||choosing||hov==i||set.names&&f.st!='off'?1:set.names?0:labA;if(a<.02)return;const on=free||f.st!='off',txt=free?'free':hov==i&&f.task&&on?f.name+' · '+f.task:f.name;g.globalAlpha=a*(on?.95:.65);g.font='700 17px Caveat,cursive';g.textAlign='center';g.textBaseline='middle';const w=g.measureText(txt).width+16,x=Math.max(z.x+z.w/2,w/2+22),y=z.y+z.h+8;round(g,x-w/2,y,w,19,[4,7,5,8],'#f3e8d2');g.strokeStyle='rgba(80,56,60,.45)';g.lineWidth=.8;g.stroke();g.fillStyle='#4a3640';g.fillText(txt,x,y+10);g.globalAlpha=1}
 
 /* the snowman stands nearest to the viewer, so everybody passes behind it */
 let snowman=null;
@@ -1115,7 +1118,10 @@ function pan(){view.ox=Math.round((-view.max+view.pan)*view.d);HALF=cv.width/vie
 let baked=false,busy=false,want=0;
 /* paints the layers one by one, so the progress text can update */
 let sharpT=0;
-async function build(s,again){want=s;if(busy)return;busy=true;$('load').hidden=false;do{S=s=want;smokes.length=0;hearths=1;for(let i=0;i<LY.length;i++){$('load').textContent=`${again?'Sharpening the picture':'Painting the town'}… ${Math.round(i/LY.length*100)}%`;await new Promise(r=>setTimeout(r,16));seed=SEEDS[i];LY[i].bake()}}while(want!=s);recolor();baked=true;busy=false;$('load').hidden=true;frame(.016)}
+/* the first look: the whole town at a quarter of the size takes about half a second and is shown soft, as if out of focus, while the sharp one is being painted */
+const sizeNow=()=>innerWidth+'x'+innerHeight+'x'+view.d;
+async function sketch(){S=.25;smokes.length=0;hearths=1;for(let i=0;i<LY.length;i++){await new Promise(r=>setTimeout(r));seed=SEEDS[i];LY[i].bake()}recolor();frame(0);document.body.classList.add('painted','fresh');return sizeNow()}
+async function build(s,again){want=s;if(busy)return;busy=true;$('load').hidden=false;const soft=baked?'':await sketch();do{S=s=want;smokes.length=0;hearths=1;for(let i=0;i<LY.length;i++){$('load').textContent=`${again?'Sharpening the picture':'Painting the town'}… ${Math.round(i/LY.length*100)}%`;await new Promise(r=>setTimeout(r,16));seed=SEEDS[i];LY[i].bake()}}while(want!=s);if(soft&&soft==sizeNow()&&!paused){snap=mkc(cv.width,cv.height);snap.getContext('2d').drawImage(cv,0,0);fade=1}recolor();baked=true;busy=false;$('load').hidden=true;document.body.classList.remove('fresh');frame(.016)}
 function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000;last=t;if(busy)return;const dt=Math.min(raw,.05);const steered=moving=steer(dt);sideways=moving&&Math.abs(sx)>.15;if(paused){if(steered)frame(0);else if(set.cam!='auto'&&!rest&&(set.cam=='high'?camU<1:camU>0)){camStep(dt);frame(0)}return}
  /* a machine that stays slow gets fewer pixels, but only for a while: a passing load must not leave the picture soft for good */
  if(raw<.25)slow=slow*.98+raw*.02;lag=slow>.036&&!document.hidden?lag+raw:0;if(q==1&&lag>6&&T>8){q=.75;slow=.016;lag=0;softT=softFor;softFor=Math.min(softFor*2,1800);size()}else if(q<1&&(softT-=raw)<0){q=1;slow=.016;size()}
@@ -1184,7 +1190,10 @@ $('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():doc
 $('time').value=set.time;$('snow').value=set.snow;$('names').setAttribute('aria-pressed',set.names);showP();
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(size,200)});
 if(ONLINE)window.ROOM.scene={seats:F.length,looks:LOOKS.length,
- set(list){F.forEach((f,i)=>{const m=list.find(m=>m.seat==i);if(m)Object.assign(f,{name:m.name,task:m.task,st:m.status,look:m.look,...LOOKS[m.look]});else Object.assign(f,{name:'',task:'',st:'off',look:i})});if(paused&&baked&&!busy)frame(0)},wake};
+ set(list){F.forEach((f,i)=>{const m=list.find(m=>m.seat==i);if(m)Object.assign(f,{name:m.name,task:m.task,st:m.status,look:m.look,...LOOKS[m.look]});else Object.assign(f,{name:'',task:'',st:'off',look:i})});if(paused&&baked&&!busy)frame(0)},
+ choose(on,seat){choosing=on;chosen=on?seat??-1:-1;if(paused&&baked&&!busy)frame(0)},wake};
 const start=()=>{if(ready)return;near1.push(mkTram(380));size();ready=true;wake();requestAnimationFrame(loop)};
-Promise.race([Promise.all(['700 17px Caveat','700 18px Nunito'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))]).then(start,start);
+start();
+/* the letters are drawn every frame, so the town does not wait for the fonts */
+Promise.all(['700 17px Caveat','700 18px Nunito'].map(f=>document.fonts.load(f))).then(()=>{near1.forEach(o=>o.sp=o.s2=0);if(paused&&baked&&!busy)frame(0)},()=>{});
 }

@@ -460,8 +460,11 @@ function friend(i){const f=F[i],z=seats[i];if(!z)return;const t=T+f.ph*10,on=f.s
   g.restore();g.save();g.globalAlpha=al;bars(g,z.x,z.y,z.w,z.h,1,1,mix(z.fr,'#7d4a38',.55));shadeV(g,z.x,z.y,z.w,5,.4);shadeH(g,z.x,z.y,3,z.h,.28);g.restore();g.globalAlpha=1;glow(z.x+z.w/2,z.y+z.h/2,70,.1*f.lv)}}
 /* paper name tags: shown while the mouse moves, on hover, or always */
 /* the people button: a warm frame round the windows of everyone who is here now */
-function mark(i){const f=F[i],z=seats[i];if(!z||!set.names||f.st=='off')return;const a=.72+.28*Math.sin(T*1.8+i);for(const[e,w,k]of[[5,7,.22],[4,3.4,.5],[3.4,1.5,1]]){g.globalAlpha=a*k;g.beginPath();g.roundRect(z.x-e,z.y-e,z.w+2*e,z.h+2*e,6);g.strokeStyle=w>2?'#ffc864':'#fff0c8';g.lineWidth=w;g.stroke()}g.globalAlpha=1}
-function label(i){const f=F[i],z=seats[i];if(!z||!f.name)return;const a=hov==i||set.names&&f.st!='off'?1:set.names?0:labA;if(a<.02)return;const on=f.st!='off',txt=hov==i&&f.task&&on?f.name+' · '+f.task:f.name;g.globalAlpha=a*(on?.95:.65);g.font='700 17px Caveat,cursive';g.textAlign='center';g.textBaseline='middle';const w=g.measureText(txt).width+16,x=Math.max(z.x+z.w/2,w/2+22),y=z.y+z.h+8;round(g,x-w/2,y,w,19,[4,7,5,8],'#f3e8d2');g.strokeStyle='rgba(80,56,60,.45)';g.lineWidth=.8;g.stroke();g.fillStyle='#4a3640';g.fillText(txt,x,y+10);g.globalAlpha=1}
+/* while a visitor chooses a window (choosing), the free ones breathe softly and carry a "free" tag; the chosen one gets the warm frame */
+let choosing=false,chosen=-1;
+function mark(i){const f=F[i],z=seats[i];if(!z)return;if(choosing&&!f.name){const a=.8+.2*Math.sin(T*2.2+i*.9);g.fillStyle='#ffab45';g.globalAlpha=hov==i?.5:.9*a-.5;g.fillRect(z.x,z.y,z.w,z.h);for(const[e,w,k]of[[6,9,.16],[4.5,5,.3],[3,2.6,1]]){g.globalAlpha=(hov==i?1:a)*k;g.beginPath();g.roundRect(z.x-e,z.y-e,z.w+2*e,z.h+2*e,6);g.strokeStyle='#fff6dc';g.lineWidth=w;g.stroke()}g.globalAlpha=1;return}
+ if(!(choosing&&chosen==i)&&(!set.names||f.st=='off'))return;const a=.72+.28*Math.sin(T*1.8+i);for(const[e,w,k]of[[5,7,.22],[4,3.4,.5],[3.4,1.5,1]]){g.globalAlpha=a*k;g.beginPath();g.roundRect(z.x-e,z.y-e,z.w+2*e,z.h+2*e,6);g.strokeStyle=w>2?'#ffc864':'#fff0c8';g.lineWidth=w;g.stroke()}g.globalAlpha=1}
+function label(i){const f=F[i],z=seats[i];if(!z)return;const free=!f.name;if(free&&!(ONLINE&&(choosing||hov==i)))return;const a=free||choosing||hov==i||set.names&&f.st!='off'?1:set.names?0:labA;if(a<.02)return;const on=free||f.st!='off',txt=free?'free':hov==i&&f.task&&on?f.name+' · '+f.task:f.name;g.globalAlpha=a*(on?.95:.65);g.font='700 17px Caveat,cursive';g.textAlign='center';g.textBaseline='middle';const w=g.measureText(txt).width+16,x=Math.max(z.x+z.w/2,w/2+22),y=z.y+z.h+8;round(g,x-w/2,y,w,19,[4,7,5,8],'#f3e8d2');g.strokeStyle='rgba(80,56,60,.45)';g.lineWidth=.8;g.stroke();g.fillStyle='#4a3640';g.fillText(txt,x,y+10);g.globalAlpha=1}
 
 /* moving street life */
 /* ---------- townsfolk: every person works through a queue of small errands ---------- */
@@ -839,7 +842,7 @@ function frame(dt){T+=dt;flap+=dt*(3+squall*4);fr++;styleStep(dt);life(dt);indoo
  if(GP)GP.bloom();else{
  if(fr%5==1){bx.globalCompositeOperation='source-over';bx.globalAlpha=1;rect(bx,0,0,510,270,'#000');for(const l of LY){if(l.par<.2)continue;const o=-drift*l.par/4;bx.drawImage(l.sil,o,0);bx.drawImage(l.lit,o,0,510,270)}b2.drawImage(bloom,0,0,102,54);const t=bmC;t.globalCompositeOperation='source-over';t.globalAlpha=1;t.imageSmoothingQuality='high';t.drawImage(bl2,0,0,510,270);t.globalCompositeOperation='lighter';t.globalAlpha=.21;t.drawImage(bloom,0,0)}
  g.globalCompositeOperation='lighter';g.globalAlpha=.24*pal.lamp;g.drawImage(bloom2,-M,0,W+2*M,H);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
- snowfall(2,dt);labA+=((document.body.classList.contains('idle')?0:1)-labA)*.06;if(labA>.02||hov>=0||set.names){pen('names',-M,470,W+M,roomY+60,1);g.save();slide(1);for(let i=0;i<F.length;i++)mark(i);for(let i=0;i<F.length;i++)label(i);g.restore();pen()}
+ snowfall(2,dt);labA+=((document.body.classList.contains('idle')?0:1)-labA)*.06;if(labA>.02||hov>=0||set.names||choosing){pen('names',-M,470,W+M,roomY+60,1);g.save();slide(1);for(let i=0;i<F.length;i++)mark(i);for(let i=0;i<F.length;i++)label(i);g.restore();pen()}
  if(GP){GP.end();if(fade>0&&!todo.length)fade-=dt/1.6;return}
  /* paper grain over everything */
  g.setTransform(view.d,0,0,view.d,0,0);g.globalCompositeOperation='multiply';g.globalAlpha=1-mood*.7;g.fillStyle=paperP;g.fillRect(0,0,cv.width/view.d+1,cv.height/view.d+1);g.globalCompositeOperation='overlay';g.globalAlpha=mood*.42;g.fillStyle=impP;g.fillRect(0,0,cv.width/view.d+1,cv.height/view.d+1);g.globalAlpha=1;g.globalCompositeOperation='source-over';
@@ -853,7 +856,10 @@ function size(force){const d=Math.min(devicePixelRatio||1,Math.max(1,2560/innerW
  const s=Math.min(cl(view.k/q,.6,1.15),(window.LIGHT?.s||9)*.75);if(!baked||force===1||Math.abs(s-S)/S>.12)build(s);else if(paused&&!busy)frame(0)}
 let baked=false,busy=false,want=0;
 /* paints the layers one by one, so the progress text can update */
-async function build(s){want=s;if(busy)return;busy=true;$('load').hidden=false;do{S=s=want;smokes.length=0;seed=7;for(let i=0;i<LY.length;i++){$('load').textContent=`Painting the town… ${Math.round(i/LY.length*60)}%`;await new Promise(r=>setTimeout(r,16));LY[i].bake()}}while(want!=s);mood=moodGoal();recolor();while(todo.length){$('load').textContent=`Painting the town… ${Math.round(100-todo.length/LY.length*36)}%`;await new Promise(r=>setTimeout(r,8));paintNext()}baked=true;busy=false;$('load').hidden=true;frame(.016)}
+/* the first look: the whole town at a quarter of the size takes about half a second and is shown soft, as if out of focus, while the sharp one is being painted */
+const sizeNow=()=>innerWidth+'x'+innerHeight+'x'+view.d;
+async function sketch(){S=.25;smokes.length=0;seed=7;for(const l of LY){await new Promise(r=>setTimeout(r));l.bake()}mood=.1;recolor();todo.length=0;frame(0);document.body.classList.add('painted','fresh');return sizeNow()}
+async function build(s){want=s;if(busy)return;busy=true;$('load').hidden=false;const soft=baked?'':await sketch();do{S=s=want;smokes.length=0;seed=7;for(let i=0;i<LY.length;i++){$('load').textContent=`Painting the town… ${Math.round(i/LY.length*60)}%`;await new Promise(r=>setTimeout(r,16));LY[i].bake()}}while(want!=s);if(soft&&soft==sizeNow()&&!paused){if(GP)GP.snap();else{snap=mkc(cv.width,cv.height);snap.getContext('2d').drawImage(cv,0,0)}fade=1}mood=moodGoal();recolor();while(todo.length){$('load').textContent=`Painting the town… ${Math.round(100-todo.length/LY.length*36)}%`;await new Promise(r=>setTimeout(r,8));paintNext()}baked=true;busy=false;$('load').hidden=true;document.body.classList.remove('fresh');frame(.016)}
 let fpsN=0,fpsT=0;
 function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000;last=t;if(paused||busy)return;const dt=Math.min(raw,.05);
  fpsN++;fpsT+=raw;if(fpsT>1){if(!document.body.classList.contains('idle'))$('fps').textContent=Math.round(fpsN/fpsT)+' fps';fpsN=fpsT=0}
@@ -887,8 +893,11 @@ $('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():doc
 $('time').value=set.time;$('snow').value=set.snow;$('style').value=set.style;$('style').hidden=false;$('names').setAttribute('aria-pressed',set.names);showP();
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(size,200)});
 if(ONLINE)window.ROOM.scene={seats:F.length,looks:LOOKS.length,
- set(list){F.forEach((f,i)=>{const m=list.find(m=>m.seat==i);if(m)Object.assign(f,{name:m.name,task:m.task,st:m.status,look:m.look,...LOOKS[m.look]});else Object.assign(f,{name:'',task:'',st:'off',look:i})});if(paused&&baked&&!busy)frame(0)},wake};
+ set(list){F.forEach((f,i)=>{const m=list.find(m=>m.seat==i);if(m)Object.assign(f,{name:m.name,task:m.task,st:m.status,look:m.look,...LOOKS[m.look]});else Object.assign(f,{name:'',task:'',st:'off',look:i})});if(paused&&baked&&!busy)frame(0)},
+ choose(on,seat){choosing=on;chosen=on?seat??-1:-1;if(paused&&baked&&!busy)frame(0)},wake};
 const start=()=>{if(ready)return;near1.push(mkTram(300));if(set.gpu!==false)try{GP=makeGPU()}catch(e){console.warn('GPU drawing is off:',e.message)}
  if(GP){cv.after(GP.el);cv.style.opacity=0}$('gpu').hidden=!GP&&set.gpu!==false;$('fps').hidden=false;showG();size();ready=true;wake();requestAnimationFrame(loop)};
-Promise.race([Promise.all(['700 17px Caveat','700 18px Nunito'].map(f=>document.fonts.load(f))),new Promise(r=>setTimeout(r,2500))]).then(start,start);
+start();
+/* the letters are drawn every frame, so the town does not wait for the fonts */
+Promise.all(['700 17px Caveat','700 18px Nunito'].map(f=>document.fonts.load(f))).then(()=>{if(paused&&baked&&!busy)frame(0)},()=>{});
 }

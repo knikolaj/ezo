@@ -34,7 +34,8 @@ The town also opens on a phone, so it can be mirrored to a projector without a c
 
 ## How it works for friends
 
-- A window lights up while the page is open and goes dark about 20 seconds after it closes.
+- On the invite page the free windows glow: click one to choose it (your figure appears there at once), or let the town pick.
+- A window lights up while the page is open and goes dark about 20 seconds after it closes. It stays yours until you give it up or the host removes you.
 - The people button in the bar frames the windows of everyone who is here and shows their names.
 - Status (Working, Tea break, Away) is the first menu in the bar at the bottom; click your own window to change name, task or look.
 - **Use on another device** gives a personal one-time link, for example for the computer behind the projector.

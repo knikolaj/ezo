@@ -25,15 +25,29 @@ async function copy(link, done) {
 const linkBox = el('input', { id: 'linkbox', readOnly: true });
 const linkCard = el('section', { className: 'card hold', hidden: true }, el('label', {}, 'Copy this link', linkBox), el('button', { type: 'button', className: 'main', textContent: 'Done', onclick: () => { linkCard.hidden = true; } }));
 
-/* ---------- joining ---------- */
-const jName = el('input', { id: 'jname', maxLength: 14, autocomplete: 'nickname', required: true }), jTask = el('input', { id: 'jtask', maxLength: 30, autocomplete: 'off' });
+/* ---------- joining: the free windows glow in the town, a click on one chooses it ---------- */
+const jName = el('input', { id: 'jname', maxLength: 14, autocomplete: 'nickname', required: true, oninput: () => show() }), jTask = el('input', { id: 'jtask', maxLength: 30, autocomplete: 'off', oninput: () => show() });
+const jPick = el('p', { id: 'jpick', role: 'status' }), jGo = el('button', { className: 'main' });
+const jForm = el('div', { className: 'fields' }, el('label', {}, 'Your name', jName), el('label', {}, 'Working on (optional)', jTask), jGo);
 const join = el('form', { id: 'join', className: 'card hold', hidden: true },
-  el('h1', { id: 'jtitle' }), el('p', { textContent: 'Take a window and your light goes on for everyone here while this page is open.' }),
-  el('label', {}, 'Your name', jName), el('label', {}, 'Working on (optional)', jTask),
-  el('button', { className: 'main', textContent: 'Take a window' }), el('button', { type: 'button', textContent: 'Just look', onclick: () => { join.hidden = true; joinBtn.hidden = false; } }));
+  el('h1', { id: 'jtitle' }), el('p', { id: 'jhint', textContent: 'Your light goes on for everyone here while this page is open.' }), jPick, jForm,
+  el('button', { type: 'button', textContent: 'Just look', onclick: () => { wantSeat = null; ask(false); } }));
 let joining = false;
-join.onsubmit = async e => { e.preventDefault(); if (joining) return; joining = true; try { await act('join', { name: jName.value, task: jTask.value, look, seat: wantSeat }); join.hidden = true; connect(); } catch { /* shown in the message line */ } finally { joining = false; } };
-const joinBtn = el('button', { type: 'button', textContent: 'Take a window', hidden: true, onclick: () => { join.hidden = false; joinBtn.hidden = true; jName.focus(); } });
+join.onsubmit = async e => { e.preventDefault(); if (joining) return; joining = true; try { await act('join', { name: jName.value, task: jTask.value, look, seat: wantSeat }); wantSeat = null; ask(false); connect(); } catch { /* shown in the message line */ } finally { joining = false; } };
+const joinBtn = el('button', { type: 'button', textContent: 'Take a window', hidden: true, onclick: () => ask(true) });
+// on a touch screen the keyboard would cover the windows, so there it waits for a tap
+function ask(on) { join.hidden = !on; joinBtn.hidden = on || !!mineNow(); if (on && matchMedia('(any-pointer: fine)').matches) jName.focus(); show(); }
+const mineNow = () => state?.members.find(m => m.id === state.me);
+// what the town shows: the friends, and for somebody who is choosing also the free windows and their own figure in the chosen one
+function show() {
+  if (!state) return; const picking = !join.hidden && !mineNow(), list = [...state.members], full = list.length >= state.seats;
+  if (wantSeat !== null && list.some(m => m.seat === wantSeat)) { wantSeat = null; if (picking) say('Somebody has just taken that window. Choose another one.'); }
+  jForm.hidden = full;
+  jPick.textContent = full ? 'All the windows are taken for now, but you are welcome to look around.' : wantSeat === null ? 'Click a glowing window to choose it, or we will find one for you.' : 'This window will be yours. Click another one to change.';
+  jGo.textContent = wantSeat === null ? 'Take any window' : 'Take this window';
+  if (picking && wantSeat !== null) list.push({ seat: wantSeat, name: jName.value.trim() || 'You', task: jTask.value.trim(), status: 'work', look });
+  const scene = window.ROOM.scene; scene?.set(list); scene?.choose(picking, wantSeat);
+}
 
 /* ---------- in the bar: my status first, the town at the top of the atmosphere menu, sharing next to full screen ---------- */
 const icon = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); for (const q of d) { const p = document.createElementNS(s.namespaceURI, 'path'); p.setAttribute('d', q); s.append(p); } return s; };
@@ -52,6 +66,7 @@ const close = () => { card.hidden = true; };
 let shown = null;
 function click(i, x, y) {
   if (!state) return; const m = state.members.find(m => m.seat === i), me = state.members.find(m => m.id === state.me);
+  if (!m && !me) { wantSeat = i; close(); ask(true); return; }
   shown = m?.id ?? null; card.replaceChildren(); const btn = (t, f, c = '') => el('button', { type: 'button', textContent: t, className: c, onclick: f });
   if (m && m === me) {
     const n = el('input', { id: 'mname', maxLength: 14, value: m.name }), t = el('input', { id: 'mtask', maxLength: 30, value: m.task });
@@ -66,8 +81,7 @@ function click(i, x, y) {
     card.append(el('h2', { textContent: m.name }), el('p', { textContent: STATUS[m.status] + (m.task && m.status !== 'off' ? ': ' + m.task : '') }));
     if (state.host) card.append(sure('Remove from town', `Remove ${m.name} and replace the link?`, async () => { moved(await act('remove', { id: m.id })); say('Removed. The old invite link no longer works.'); close(); }));
   } else {
-    card.append(el('p', { textContent: 'This window is free.' }), me ? btn('Move here', async () => { try { await act('me', { seat: i }); close(); } catch { /* shown */ } }, 'main')
-      : btn('Take this window', () => { wantSeat = i; close(); join.hidden = false; jName.focus(); }, 'main'));
+    card.append(el('p', { textContent: 'This window is free.' }), btn('Move here', async () => { try { await act('me', { seat: i }); close(); } catch { /* shown */ } }, 'main'));
   }
   card.append(btn('Close', close)); card.hidden = false;
   const w = card.offsetWidth, h = card.offsetHeight;
@@ -82,12 +96,13 @@ let es;
 function moved(v) { if (v.token === token) return; token = v.token; history.replaceState(null, '', '/t/' + token); connect(); }
 function apply() {
   if (!state) return; const me = state.members.find(m => m.id === state.me);
-  window.ROOM.scene?.set(state.members); document.title = state.name; $('jtitle').textContent = state.name;
+  document.title = state.name; $('jtitle').textContent = state.name;
   mine.hidden = invite.hidden = !me; if (me) { joinBtn.hidden = join.hidden = true; for (const s of ['work', 'tea', 'away']) $('my-' + s).setAttribute('aria-pressed', me.status === s); mine.replaceChildren(dot(me.status), STATUS[me.status], up); mine.ariaLabel = 'My status: ' + STATUS[me.status]; }
   if (shown && !state.members.some(m => m.id === shown)) { close(); shown = null; }
   if (state.token) moved(state);
-  if (first) { first = false; if (!me) { join.hidden = false; jName.focus(); } }
+  if (first) { first = false; if (!me) ask(true); }
   else if (!me && join.hidden) joinBtn.hidden = false;
+  show();
 }
 let fails = 0, again;
 function connect() {

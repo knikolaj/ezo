@@ -3,6 +3,7 @@
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
+import { gzipSync } from 'node:zlib';
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
@@ -157,10 +158,16 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
     req.on('end', () => { try { const v = JSON.parse(Buffer.concat(parts).toString() || '{}'); v && typeof v === 'object' && !Array.isArray(v) ? ok(v) : no(new Fail(400, 'Bad request.')); } catch { no(new Fail(400, 'Bad request.')); } });
     req.on('error', no);
   });
-  const file = (res, name, code = 200) => {
+  const small = new Map(); // text files, compressed once per version
+  const file = (req, res, name, code = 200) => {
     const f = path.join(PUBLIC, name), type = TYPES[path.extname(f)];
     if (!f.startsWith(PUBLIC + path.sep) || !type || !fs.existsSync(f)) throw new Fail(404, 'Not found.');
-    res.writeHead(code, { 'Content-Type': type, 'Cache-Control': type === TYPES['.mp3'] ? 'public, max-age=604800' : 'no-cache' }); fs.createReadStream(f).pipe(res);
+    const audio = type === TYPES['.mp3'], head = { 'Content-Type': type, 'Cache-Control': audio ? 'public, max-age=604800' : 'no-cache' };
+    if (audio) { res.writeHead(code, head); return void fs.createReadStream(f).pipe(res); }
+    head.Vary = 'Accept-Encoding';
+    if (!/\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) { res.writeHead(code, head); return void fs.createReadStream(f).pipe(res); }
+    const at = fs.statSync(f).mtimeMs; let z = small.get(f); if (z?.at !== at) small.set(f, z = { at, data: gzipSync(fs.readFileSync(f)) });
+    res.writeHead(code, { ...head, 'Content-Encoding': 'gzip', 'Content-Length': z.data.length }); res.end(z.data);
   };
   const json = (res, v, code = 200) => { res.writeHead(code, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' }); res.end(JSON.stringify(v)); };
 
@@ -168,10 +175,10 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
     const url = new URL(req.url, 'http://town'), p = url.pathname;
     if (req.method === 'GET') {
       if (p === '/healthz') return json(res, { ok: true });
-      if (p === '/') return file(res, 'index.html');
+      if (p === '/') return file(req, res, 'index.html');
       if (p === '/api/config') return json(res, { hostKey: !!hostKey });
       let m = p.match(/^\/t\/([\w-]{10,64})$/);
-      if (m) { try { findRoom(req, m[1]); } catch (e) { if (e.code === 404) return file(res, 'gone.html', 404); throw e; } return file(res, 'town.html'); }
+      if (m) { try { findRoom(req, m[1]); } catch (e) { if (e.code === 404) return file(req, res, 'gone.html', 404); throw e; } return file(req, res, 'town.html'); }
       m = p.match(/^\/api\/t\/([\w-]{10,64})\/events$/);
       if (m) {
         const room = findRoom(req, m[1]), s = { res, member: memberOf(req, room)?.id ?? null, key: keyOf(req, room) }, id = s.member;
@@ -191,7 +198,7 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
         });
         return;
       }
-      return file(res, p.slice(1));
+      return file(req, res, p.slice(1));
     }
     if (req.method !== 'POST') throw new Fail(405, 'Not allowed.');
     limit(req, 'post', 240, 60000);

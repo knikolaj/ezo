@@ -39,6 +39,10 @@ test('café recordings are served as audio', async t => {
   const { base } = await up(t), r = await fetch(base + '/sounds/cup1.mp3'); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'audio/mpeg'); assert.ok((await r.arrayBuffer()).byteLength > 10000);
   assert.equal((await fetch(base + '/sounds/none.mp3')).status, 404);
 });
+test('scripts travel compressed when the browser can read that', async t => {
+  const { base } = await up(t), a = await fetch(base + '/net.js'), b = await fetch(base + '/net.js', { headers: { 'accept-encoding': 'identity' } });
+  assert.equal(a.headers.get('content-encoding'), 'gzip'); assert.equal(b.headers.get('content-encoding'), null); assert.equal(await a.text(), await b.text());
+});
 test('a quick reload does not switch the light off', async t => {
   const { base, post } = await up(t, { graceMs: 400 }), { token } = await post('/api/rooms'), a = await post(`/api/t/${token}/join`, { name: 'Ann' }), b = await post(`/api/t/${token}/join`, { name: 'Bob' });
   const ea = await listen(base, token, a.cookie), seen = []; let eb = await listen(base, token, b.cookie); await ea.next(s => by(s, 'Bob').status === 'work');
