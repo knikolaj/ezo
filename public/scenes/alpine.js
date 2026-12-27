@@ -49,6 +49,8 @@ const save=()=>{try{localStorage.setItem('cozy-town',JSON.stringify({set,...(ONL
 
 let S=1;
 const mkc=(w,h)=>{const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);return c};
+/* Safari gives picture memory back only when a canvas is made tiny */
+const drop=(...l)=>{for(const c of l)if(c)c.width=c.height=1};
 const world=()=>{const c=mkc((W+2*M)*S,H*S),x=c.getContext('2d');x.setTransform(S,0,0,S,M*S,0);return[c,x]};
 /* ---------- watercolour ---------- */
 /* tileable 512px noise fields: big = washes, mid = wobble, fine = pigment grain */
@@ -64,11 +66,11 @@ function watercolour(cn,c,amt=1,wob=3.6,soft=1){const w=cn.width,h=cn.height,sm=
   if(bd[o+3]>200){const l=(r*3+g0*6+bb)/10,lb=(bd[o]*3+bd[o+1]*6+bd[o+2])/10,e=(l-lb)*(l<lb?.5+.3*(1-soft):.1+.12*(1-soft))*amt,m=ss(.55,.85,big2)*.34*amt*soft;r+=e+(bd[o]-r)*m;g0+=e+(bd[o+1]-g0)*m;bb+=e*.8+(bd[o+2]-bb)*m}
   const lum=(r+g0+bb)/765,hue=(at(BIG,u+300,v+210)-.5)*.2*amt;let t=1+((big-.5)*.34+(big2-.5)*.3)*amt+(fi-.5)*(.34-.2*lum);const k=(big2*6)%1;if(k<.09)t*=.94;
   r*=t*(1+hue);g0*=t;bb*=t*(1-hue);const pw=ss(.58,.95,big)*.27*amt;d[o]=r+(255-r)*pw;d[o+1]=g0+(252-g0)*pw;d[o+2]=bb+(246-bb)*pw;d[o+3]=a}}
- c.putImageData(out,0,0)}
+ c.putImageData(out,0,0);drop(sm,bc)}
 
 /* ---------- layers ---------- */
 class Layer{constructor(par,fog,draw,o={}){this.par=par;this.fog=fog;this.draw=draw;this.o=o}
- bake(){this.wins=[];this.lights=[];this.shops=[];const cn=mkc((W+2*M)*S,H*S),c=cn.getContext('2d',{willReadFrequently:true});c.setTransform(S,0,0,S,M*S,0);this.alb=cn;this.draw(c,this);watercolour(cn,c,1,this.o.wob,this.o.soft);[this.lit,this.l]=world()}
+ bake(){this.wins=[];this.lights=[];this.shops=[];const cn=mkc((W+2*M)*S,H*S),c=cn.getContext('2d',{willReadFrequently:true});c.setTransform(S,0,0,S,M*S,0);drop(this.alb,this.lit,this.img);this.img=null;this.alb=cn;this.draw(c,this);watercolour(cn,c,1,this.o.wob,this.o.soft);[this.lit,this.l]=world();if(!this.wins.length&&!this.shops.length)drop(this.lit)}
  tint(){const [o,c]=world(),full=im=>c.drawImage(im,-M,0,W+2*M,H);full(this.alb);
   c.globalCompositeOperation='multiply';rect(c,-M,0,W+2*M,H,pal.amb);
   c.globalCompositeOperation='source-over';c.globalAlpha=this.fog;const f=c.createLinearGradient(0,150,0,900);f.addColorStop(0,mix(pal.fog,pal.sky[1],.3));f.addColorStop(1,mix(pal.fog,pal.sky[2],.35));rect(c,-M,0,W+2*M,H,f);c.globalAlpha=1;
@@ -77,8 +79,8 @@ class Layer{constructor(par,fog,draw,o={}){this.par=par;this.fog=fog;this.draw=d
   if(this.lights.length&&pal.lamp>.05){const [q,k]=world();rect(k,-M,0,W+2*M,H,'#000');k.globalCompositeOperation='lighter';
    for(const[x,y,r,a,sy=1]of this.lights){k.save();k.translate(x,y);k.scale(1,sy);const d=k.createRadialGradient(0,0,0,0,0,r);d.addColorStop(0,`rgba(255,196,118,${a*.86})`);d.addColorStop(.35,`rgba(255,164,86,${a*.4})`);d.addColorStop(1,'rgba(255,130,60,0)');k.fillStyle=d;k.fillRect(-r,-r,2*r,2*r);k.restore()}
    k.globalCompositeOperation='multiply';k.drawImage(this.alb,-M,0,W+2*M,H);k.globalCompositeOperation='destination-in';k.drawImage(this.alb,-M,0,W+2*M,H);
-   c.globalCompositeOperation='lighter';c.globalAlpha=pal.lamp;full(q);c.globalAlpha=1}
-  this.img=o;this.halo=this.glow=null;
+   c.globalCompositeOperation='lighter';c.globalAlpha=pal.lamp;full(q);c.globalAlpha=1;drop(q)}
+  drop(this.img);this.img=o;this.halo=this.glow=null;
   const s=mkc(510,270),y=s.getContext('2d',{willReadFrequently:true});y.drawImage(o,0,0,510,270);{const d=y.getImageData(0,0,510,270).data;this.al=new Uint8Array(137700).map((_,i)=>d[i*4+3])}y.globalCompositeOperation='source-in';rect(y,0,0,510,270,'#000');this.sil=s;
   this.l.clearRect(-M,0,W+2*M,H);for(const s of this.shops)s(this.l);
   for(const w of this.wins){w.on=w.home?true:w.r<pal.on;w.lv=w.on?1:0;w.next=ur(5,240);litWin(this.l,w)}
@@ -513,8 +515,8 @@ const glow=(x,y,r,a)=>{g.globalCompositeOperation='lighter';g.globalAlpha=a*pal.
    TOP and BOT are the extra world units above and below the usual 1080, DEEP the strength of that depth, CX the world x in mid-screen */
 const RISE=280;let TOP=0,BOT=0,DEEP=0,CX=W/2,HALF=W/2;
 /* while the arrow keys move the view every layer lands on whole screen pixels, so thin window bars do not shimmer */
-const tf=p=>{const n=Math.min(p,1),a=1+DEEP*(1-n);let x=CX-(W/2+(CX-W/2)*n)*a-drift*p,y=lift(p)+700*(1-a);const k=view.k;if(sideways)x=(Math.round(view.ox+x*k)-view.ox)/k;if(!gliding||p>=.45)y=(Math.round(view.oy+y*k)-view.oy)/k;return{a,x,y}};
-/* layers sit on whole pixels, so windows keep their sharpness while we steer: up and down always, sideways only while panning (the slow drift would make houses hop by a pixel). In the slow automatic lift only the houses do that, the mountains glide */
+const tf=p=>{const n=Math.min(p,1),a=1+DEEP*(1-n);let x=CX-(W/2+(CX-W/2)*n)*a-drift*p,y=lift(p)+700*(1-a);const k=view.k;if(sideways)x=(Math.round(view.ox+x*k)-view.ox)/k;if(!gliding)y=(Math.round(view.oy+y*k)-view.oy)/k;return{a,x,y}};
+/* layers sit on whole pixels, so windows keep their sharpness while we steer: up and down always, sideways only while panning (the slow drift would make houses hop by a pixel). The slow automatic lift glides: whole-pixel steps show there as a tremble */
 let moving=false,sideways=false,gliding=false;
 let cy=0,camU=0,camT=0,camUp=false;const lift=p=>cy*RISE*p,cam=p=>{const t=tf(p);g.translate(t.x,t.y);g.scale(t.a,t.a)};
 /* after the arrow keys the camera rests where it was left: for a minute when it drifts by itself, otherwise until another view is chosen */
@@ -756,7 +758,7 @@ function tram(o){const{x,d}=o,K=TRAMS[o.k],y=1006,L=348,L2=252,X2=-(L/2+16+L2/2)
  if(o.door>.01)for(const q of[-134,100]){rect(g,q+3,-112,24,87,'#f8dba0');shadeV(g,q+3,-112,24,87,0,.35);rect(g,q+3,-31,24,6,A('#7c5a48',l));const w=12*(1-o.door);for(const e of[q+3,q+27-w]){rect(g,e,-112,w,87,A(K.door,l));if(w>5)rect(g,e+2,-107,w-4,52,'#f0cc88')}}
  if(K.lights)for(let i=0;i<25;i++){const u=i/24,q=-L/2+8+u*(L-16),v=-121+Math.abs(Math.sin(u*Math.PI*6))*6,a=.55+.45*Math.sin(T*1.7+i*2.3);g.globalAlpha=.5+.5*a;ell(g,q,v,2,2.3,MIXED[i%5]);if(i%3==0)glow(q,v,13,.6*a);g.globalAlpha=1}
  g.restore();
- if(pal.lamp>.1){glow(x+d*(L/2),y-42,96,.8);g.globalCompositeOperation='lighter';g.globalAlpha=.16*pal.lamp;poly(g,[[x+d*L/2,y-44],[x+d*(L/2+250),y-14],[x+d*(L/2+250),y+16],[x+d*L/2,y-34]],'#ffd58a');g.globalAlpha=.1*pal.lamp;ell(g,x,y+4,L*.52,20,'#ffb860');if(K.trail)ell(g,x+d*X2,y+4,L2*.52,18,'#ffb860');g.globalAlpha=1;g.globalCompositeOperation='source-over'}}
+ if(pal.lamp>.1){glow(x+d*(L/2),y-42,96,.8);beams(x+d*L/2,y,d,39,260);pool(x,y+4,L*.62,24,.3);if(K.trail)pool(x+d*X2,y+4,L2*.62,22,.3)}}
 /* ---------- cars: side elevations of 1960s models, nose to the right ---------- */
 const CARS={
  sedan:{len:82,w:[-49,50],b:c=>{c.moveTo(-81,-13);c.bezierCurveTo(-85,-24,-84,-35,-78,-38);c.bezierCurveTo(-68,-41,-55,-41.5,-46,-41.5);c.bezierCurveTo(-39,-52,-32,-59.5,-19,-60.5);c.bezierCurveTo(-9,-61.5,0,-61,6,-60);c.bezierCurveTo(16,-58,24,-49,31,-41.5);c.bezierCurveTo(50,-40.5,70,-38,77,-33);c.bezierCurveTo(83,-28,83,-18,80,-12.5)},
@@ -768,6 +770,10 @@ const CARS={
  van:{len:78,w:[-45,47],two:1,b:c=>{c.moveTo(-75,-12.5);c.bezierCurveTo(-79,-36,-78,-66,-72,-76);c.bezierCurveTo(-68,-83,-60,-84,-48,-84.5);c.bezierCurveTo(-20,-85.5,20,-85.5,44,-84);c.bezierCurveTo(56,-83,62,-76,67,-62);c.bezierCurveTo(73,-48,77,-38,77.5,-28);c.bezierCurveTo(78,-20,78,-16,76,-12)},
   g:[c=>c.rect(-67,-73,24,20),c=>c.rect(-38,-73,24,20),c=>c.rect(-9,-73,24,20),c=>{c.moveTo(21,-53);c.lineTo(21,-73);c.lineTo(42,-73);c.lineTo(42,-53)},c=>{c.moveTo(46,-53);c.lineTo(46,-73);c.lineTo(54,-73);c.bezierCurveTo(59,-68,62,-60,64.5,-53)}],door:[18,44],roof:[-62,48,-84.6]}};
 function wheel(x,r,turn,l){ell(g,x,-r,r,r,A('#2a2833',l));ell(g,x,-r,r*.7,r*.7,A('#4a4854',l));ell(g,x,-r,r*.58,r*.58,A('#c3c4ce',l));ell(g,x-r*.12,-r*1.12,r*.36,r*.34,A('#e6e6ea',l));for(let i=0;i<5;i++){const a=turn+i*TAU/5;ell(g,x+Math.cos(a)*r*.42,-r+Math.sin(a)*r*.42,1.1,1.1,A('#5b5966',l))}ell(g,x,-r,1.7,1.7,A('#7d7c88',l))}
+/* headlights: a soft cone in the air and a blurred patch on the wet road, painted once and moved with the car */
+const beamS=(()=>{const c=mkc(256,96),x=c.getContext('2d'),im=x.createImageData(256,96),d=im.data;for(let j=0;j<96;j++)for(let i=0;i<256;i++){const u=i/255,v=(j-47.5)/(7+37*u),o=(j*256+i)*4;d[o]=255;d[o+1]=213;d[o+2]=138;d[o+3]=255*Math.exp(-v*v*2.6)*Math.pow(1-u,1.5)*ss(0,.07,u)*ss(0,.12,1-Math.abs(j-47.5)/48)}x.putImageData(im,0,0);return c})();
+function beams(X,y,d,h,len){g.save();g.translate(X,y-h);g.scale(d,1);g.globalCompositeOperation='lighter';g.globalAlpha=.27*pal.lamp;g.rotate(h/len*.8);g.drawImage(beamS,-4,-30,len,60);g.restore();pool(X+d*len*.36,y+3,len*.42,9,.2)}
+const pool=(x,y,rx,ry,a)=>{g.globalCompositeOperation='lighter';g.globalAlpha=a*pal.lamp;g.drawImage(glowS,x-rx,y-ry,2*rx,2*ry);g.globalAlpha=1;g.globalCompositeOperation='source-over'};
 function carBody(o){const m=CARS[o.t],l=.34,c=o.c,n=m.len,shape=()=>{g.beginPath();m.b(g);g.closePath()};
  shape();g.fillStyle=A(c,l);g.fill();g.save();g.clip();
  if(m.two){rect(g,-90,-90,180,40,A('#e9dfca',l));g.beginPath();g.moveTo(-90,-48);g.lineTo(46,-48);g.quadraticCurveTo(68,-47,80,-26);g.lineTo(80,-60);g.lineTo(-90,-60);g.closePath();g.fillStyle=A('#e9dfca',l);g.fill();line(g,[[-90,-49],[46,-49],[62,-44],[79,-25]],A('#d9dae2',.3),1.6)}
@@ -793,7 +799,7 @@ function carBody(o){const m=CARS[o.t],l=.34,c=o.c,n=m.len,shape=()=>{g.beginPath
 function car(o){const{x,d,y}=o,m=CARS[o.t],n=m.len;g.save();g.translate(x,y);g.scale(d,1);g.globalAlpha=.4;ell(g,0,1,n+3,5.5,'#1d1d42');g.globalAlpha=1;o.sp||=sprite(200,120,100,112,()=>carBody(o));const j=o.cv>5?Math.sin(T*9+x*.05)*.35:0;g.translate(0,j);stamp(o.sp);g.translate(0,-j);for(const w of m.w)wheel(w,12.4,o.x*o.d/12.4,.3);
  if(o.br){g.globalAlpha=.9;round(g,-n+.4,-32,4,8.5,1.8,'#f0604c');g.globalAlpha=1}
  for(let i=0;i<3;i++){const z=(T*.7+i/3+x*.001)%1;g.globalAlpha=.2*(1-z);ell(g,-n-3-z*16,-10-z*7,2+z*6,2+z*5,A('#e6e4ee',.2))}g.globalAlpha=1;g.restore();
- if(pal.lamp>.1){const X=x+d*(n-2);glow(X,y-28,52,.62);if(o.br){g.globalAlpha=1}g.globalCompositeOperation='lighter';g.globalAlpha=.13*pal.lamp;poly(g,[[X,y-30],[X+d*170,y-8],[X+d*170,y+8],[X,y-24]],'#ffd58a');g.globalAlpha=1;g.globalCompositeOperation='source-over'}}
+ if(pal.lamp>.1){const X=x+d*(n-2);glow(X,y-28,52,.62);beams(X,y,d,27,185)}}
 function drawTrain(){if(!train)return;const y=VY-7;g.save();beforeArch();g.clip();train.sp||=sprite(420,60,360,50,()=>{const y=0,train={x:0,d:1};for(let i=0;i<5;i++){const x=train.x-i*78*train.d;if(i==0){round(g,x-34,y-20,68,20,3,A('#8f3a40'));round(g,x-train.d*12-14,y-33,28,16,3,A('#7a3038'));rect(g,x+train.d*20-4,y-33,8,14,A('#3b3553'));round(g,x-train.d*12-8,y-29,16,8,1,'#ffd277');continue}round(g,x-36,y-29,72,28,4,A(i%2?'#3f6a6a':'#456f86'));rect(g,x-34,y-31,68,4,A(SNOW));for(let j=0;j<5;j++)round(g,x-30+j*12.6,y-22,9,10,1.5,'#ffd277')}for(let i=0;i<5;i++)for(const q of[-22,22])ell(g,train.x-i*78*train.d+q,y-1,4.6,4.6,A('#2b2945'))});g.translate(train.x,y);g.scale(train.d,1);stamp(train.sp);g.restore();{const{x,rx,ry,sp,fl}=TUN,f=g.createLinearGradient(x-rx,0,x+rx,0);f.addColorStop(0,'rgba(28,22,42,0)');f.addColorStop(.8,'rgba(28,22,42,.85)');g.save();g.beginPath();g.ellipse(x,sp,rx,ry,0,Math.PI,0);g.lineTo(x+rx,fl+3);g.lineTo(x-rx,fl+3);g.closePath();g.clip();rect(g,x-rx,sp-ry,2*rx,ry+30,f);g.restore()}if(train.x+train.d*36<TUN.x-4)glow(train.x+train.d*36,y-13,46,.8)}
 function drawCat(){const y=386-13,x=cat.x,mv=cat.sit<=0;g.save();g.translate(x,y+4);g.scale(cat.d,1);const c=A('#3b3048');if(mv){const s=Math.sin(T*8)*4;round(g,-14,-13,26,9,4.5,c);for(const q of[-11,-7,6,10])line(g,[[q,-6],[q+(q%2?s:-s)*.6,3]],c,2.6);ell(g,15,-15,6,5.4,c);poly(g,[[11,-18],[12,-24],[15,-19]],c);poly(g,[[15,-19],[19,-24],[20,-17]],c);g.beginPath();g.moveTo(-13,-10);g.quadraticCurveTo(-24,-14,-22+s*.3,-25);g.strokeStyle=c;g.lineWidth=3;g.stroke()}
  else{ell(g,0,-5,8,9,c);ell(g,3,-17,6,5.4,c);poly(g,[[-2,-20],[0,-27],[3,-21]],c);poly(g,[[4,-21],[8,-27],[9,-19]],c);ell(g,5,-17.4,1,1.3,'#ffd884');g.beginPath();g.moveTo(-6,1);g.quadraticCurveTo(-18,3,-19,-6+Math.sin(T*1.7)*5);g.strokeStyle=c;g.lineWidth=3;g.stroke()}g.restore()}
@@ -865,16 +871,16 @@ function frame(dt){T+=dt;fr++;life(dt);indoor(dt);wind=.75+Math.sin(T*.11)*.7+Ma
  snowfall(2,dt);labA+=((document.body.classList.contains('idle')?0:1)-labA)*.06;g.save();cam(1);for(let i=0;i<F.length;i++)mark(i);for(let i=0;i<F.length;i++)label(i);g.restore();
  /* paper grain over everything */
  g.setTransform(view.d,0,0,view.d,0,0);g.globalCompositeOperation='multiply';g.fillStyle=paperP;g.fillRect(0,0,cv.width/view.d+1,cv.height/view.d+1);g.globalCompositeOperation='source-over';
- if(fade>0){g.setTransform(1,0,0,1,0,0);g.globalAlpha=fade;g.drawImage(snap,0,0);g.globalAlpha=1;fade-=dt/1.6}}
+ if(fade>0){g.setTransform(1,0,0,1,0,0);g.globalAlpha=fade;g.drawImage(snap,0,0);g.globalAlpha=1;fade-=dt/1.6;if(fade<=0)drop(snap)}}
 
 /* ---------- run ---------- */
 let snap=mkc(1,1),fade=0,clockT=0,last=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,ready=false,slow=0,q=1;
 const curPal=()=>{if(set.time!='clock')return P[set.time];const d=new Date();return atHour(d.getHours()+d.getMinutes()/60)};
 function recolor(soft){if(soft&&baked){snap=mkc(cv.width,cv.height);snap.getContext('2d').drawImage(cv,0,0);fade=1}pal=curPal();cache={};snowman=bank=null;puff=puffS();near1.forEach(o=>o.sp=o.s2=0);far1.forEach(o=>o.sp=0);if(train)train.sp=0;paintSky();for(const l of LY)l.tint();hidden();if(paused&&baked){fade=0;frame(0)}}
-function size(){const d=Math.min(devicePixelRatio||1,Math.max(1,2560/innerWidth))*q,w=innerWidth,h=innerHeight;cv.width=w*d;cv.height=h*d;
+function size(){const d=Math.min(devicePixelRatio||1,Math.max(1,2560/innerWidth),(window.LIGHT?.side||1/0)/Math.max(innerWidth,innerHeight))*q,w=innerWidth,h=innerHeight;cv.width=w*d;cv.height=h*d;
  /* 0 on a wide screen, 1 at 9:16 upright */
  const z=cl((1.2-w/h)/(1.2-9/16)),more=H*.5*z;TOP=more*.8;BOT=more*.2;DEEP=.42*z;const k=Math.max(w/W,h/(H+more));view.k=k*d;const spare=W*k-w;view.max=spare/2;view.pan=cl((set.pan||0)*spare/2,-spare/2,spare/2);view.oy=(z?TOP*k:(h-H*k)*(h<H*k?.72:1))*d;view.d=d;pan();
- const s=cl(view.k/q,.6,1.4);if(!baked||Math.abs(s-S)/S>.12)build(s);else if(paused&&!busy)frame(0)}
+ const s=Math.min(cl(view.k/q,.6,1.4),window.LIGHT?.s||9);if(!baked||Math.abs(s-S)/S>.12)build(s);else if(paused&&!busy)frame(0)}
 function pan(){view.ox=(-view.max+view.pan)*view.d;HALF=cv.width/view.k/2;CX=(cv.width/2-view.ox)/view.k}
 let baked=false,busy=false,want=0;
 /* paints the layers one by one, so the progress text can update */

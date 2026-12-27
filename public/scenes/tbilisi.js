@@ -47,6 +47,8 @@ const save=()=>{try{localStorage.setItem('cozy-tbilisi',JSON.stringify({set,...(
 
 let S=1;
 const mkc=(w,h)=>{const c=document.createElement('canvas');c.width=Math.ceil(w);c.height=Math.ceil(h);return c};
+/* Safari gives picture memory back only when a canvas is made tiny */
+const drop=(...l)=>{for(const c of l)if(c)c.width=c.height=1};
 const world=()=>{const c=mkc((W+2*M)*S,H*S),x=c.getContext('2d');x.setTransform(S,0,0,S,M*S,0);return[c,x]};
 /* ---------- watercolour ---------- */
 /* tileable 512px noise fields: big = washes, mid = wobble, fine = pigment grain */
@@ -62,11 +64,11 @@ function watercolour(cn,c,amt=1,wob=3.6){const w=cn.width,h=cn.height,sm=mkc(w/7
   if(bd[o+3]>200){const l=(r*3+g0*6+bb)/10,lb=(bd[o]*3+bd[o+1]*6+bd[o+2])/10,e=(l-lb)*(l<lb?.5:.1)*amt,m=ss(.55,.85,big2)*.34*amt;r+=e+(bd[o]-r)*m;g0+=e+(bd[o+1]-g0)*m;bb+=e*.8+(bd[o+2]-bb)*m}
   const lum=(r+g0+bb)/765,hue=(at(BIG,u+300,v+210)-.5)*.2*amt;let t=1+((big-.5)*.34+(big2-.5)*.3)*amt+(fi-.5)*(.34-.2*lum);const k=(big2*6)%1;if(k<.09)t*=.94;
   r*=t*(1+hue);g0*=t;bb*=t*(1-hue);const pw=ss(.58,.95,big)*.27*amt;d[o]=r+(255-r)*pw;d[o+1]=g0+(252-g0)*pw;d[o+2]=bb+(246-bb)*pw;d[o+3]=a}}
- c.putImageData(out,0,0)}
+ c.putImageData(out,0,0);drop(sm,bc)}
 
 /* ---------- layers ---------- */
 class Layer{constructor(par,fog,draw,o={}){this.par=par;this.fog=fog;this.draw=draw;this.o=o;this.dirty=new Set()}
- bake(){this.wins=[];this.lights=[];this.shops=[];const cn=mkc((W+2*M)*S,H*S),c=cn.getContext('2d',{willReadFrequently:true});c.setTransform(S,0,0,S,M*S,0);this.alb=cn;this.draw(c,this);watercolour(cn,c,1,this.o.wob);this.al=null;this.lit=mkc((W+2*M)*S,H*S);this.l=this.lit.getContext('2d',{willReadFrequently:!!GP});this.l.setTransform(S,0,0,S,M*S,0)}
+ bake(){this.wins=[];this.lights=[];this.shops=[];const cn=mkc((W+2*M)*S,H*S),c=cn.getContext('2d',{willReadFrequently:true});c.setTransform(S,0,0,S,M*S,0);drop(this.alb,this.lit);this.alb=cn;this.draw(c,this);watercolour(cn,c,1,this.o.wob);this.al=null;this.lit=mkc((W+2*M)*S,H*S);this.l=this.lit.getContext('2d',{willReadFrequently:!!GP});this.l.setTransform(S,0,0,S,M*S,0)}
  tint(){const [o,c]=world(),full=im=>c.drawImage(im,-M,0,W+2*M,H);full(this.alb);
   c.globalCompositeOperation='multiply';rect(c,-M,0,W+2*M,H,pal.amb);
   c.globalCompositeOperation='source-over';c.globalAlpha=this.fog;const f=c.createLinearGradient(0,150,0,900);f.addColorStop(0,mix(pal.fog,pal.sky[1],.3));f.addColorStop(1,mix(pal.fog,pal.sky[2],.35));rect(c,-M,0,W+2*M,H,f);c.globalAlpha=1;
@@ -75,7 +77,7 @@ class Layer{constructor(par,fog,draw,o={}){this.par=par;this.fog=fog;this.draw=d
   if(this.lights.length&&pal.lamp>.05){const [q,k]=world();rect(k,-M,0,W+2*M,H,'#000');k.globalCompositeOperation='lighter';
    for(const[x,y,r,a,sy=1]of this.lights){k.save();k.translate(x,y);k.scale(1,sy);const d=k.createRadialGradient(0,0,0,0,0,r);d.addColorStop(0,`rgba(255,196,118,${a*.86})`);d.addColorStop(.35,`rgba(255,164,86,${a*.4})`);d.addColorStop(1,'rgba(255,130,60,0)');k.fillStyle=d;k.fillRect(-r,-r,2*r,2*r);k.restore()}
    k.globalCompositeOperation='multiply';k.drawImage(this.alb,-M,0,W+2*M,H);k.globalCompositeOperation='destination-in';k.drawImage(this.alb,-M,0,W+2*M,H);
-   c.globalCompositeOperation='lighter';c.globalAlpha=pal.lamp;full(q);c.globalAlpha=1}
+   c.globalCompositeOperation='lighter';c.globalAlpha=pal.lamp;full(q);c.globalAlpha=1;drop(q)}
   this.a=o;this.b=null;this.mx=-1;if(!GP){if(!this.img||this.img.width!=o.width)[this.img,this.imC]=world();blendLayer(this)}todo.push(this);
   const s=mkc(510,270),y=s.getContext('2d',{willReadFrequently:true});y.drawImage(o,0,0,510,270);if(!this.al){const d=y.getImageData(0,0,510,270).data;this.al=new Uint8Array(137700).map((_,i)=>d[i*4+3])}y.globalCompositeOperation='source-in';rect(y,0,0,510,270,'#000');this.sil=s;
   this.l.clearRect(-M,0,W+2*M,H);for(const s of this.shops)s(this.l);
@@ -845,8 +847,8 @@ function frame(dt){T+=dt;fr++;styleStep(dt);life(dt);indoor(dt);wind=.75+Math.si
 let snap=mkc(1,1),fade=0,clockT=0,last=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,ready=false,slow=0,q=1;
 const curPal=()=>{if(set.time!='clock')return P[set.time];const d=new Date();return atHour(d.getHours()+d.getMinutes()/60)};
 function recolor(soft){if(soft&&baked&&GP){GP.snap();fade=1}else if(soft&&baked){snap=mkc(cv.width,cv.height);snap.getContext('2d').drawImage(cv,0,0);fade=1}pal=curPal();cache={};if(GP)for(const im of[puff,skyI,...cloudI])GP.forget(im);puff=puffS();near1.forEach(o=>o.sp=0);far1.forEach(o=>o.sp=0);paintSky();newSky();todo.length=0;for(const l of LY)l.tint();hidden();roomY=Math.max(...seats.map(z=>z.y+z.h))+8;if(paused&&baked){while(todo.length)paintNext();fade=0;frame(0)}}
-function size(force){const d=Math.min(devicePixelRatio||1,Math.max(1,2560/innerWidth))*q,w=innerWidth,h=innerHeight;if(GP){cv.width=cv.height=1;fade=0}else{cv.width=w*d;cv.height=h*d}const k=Math.max(w/W,h/H);view.k=k*d;const spare=W*k-w;view.max=spare/2;view.pan=cl(view.pan,-spare/2,spare/2);view.ox=(-spare/2+view.pan)*d;view.oy=(h-H*k)*(h<H*k?.72:1)*d;view.d=d;if(GP){GP.dropStrips();GP.size(Math.floor(w*d),Math.floor(h*d))}
- const s=cl(view.k/q,.6,1.15);if(!baked||force===1||Math.abs(s-S)/S>.12)build(s);else if(paused&&!busy)frame(0)}
+function size(force){const d=Math.min(devicePixelRatio||1,Math.max(1,2560/innerWidth),(window.LIGHT?.side||1/0)/Math.max(innerWidth,innerHeight))*q,w=innerWidth,h=innerHeight;if(GP){cv.width=cv.height=1;fade=0}else{cv.width=w*d;cv.height=h*d}const k=Math.max(w/W,h/H);view.k=k*d;const spare=W*k-w;view.max=spare/2;view.pan=cl(view.pan,-spare/2,spare/2);view.ox=(-spare/2+view.pan)*d;view.oy=(h-H*k)*(h<H*k?.72:1)*d;view.d=d;if(GP){GP.dropStrips();GP.size(Math.floor(w*d),Math.floor(h*d))}
+ const s=Math.min(cl(view.k/q,.6,1.15),(window.LIGHT?.s||9)*.75);if(!baked||force===1||Math.abs(s-S)/S>.12)build(s);else if(paused&&!busy)frame(0)}
 let baked=false,busy=false,want=0;
 /* paints the layers one by one, so the progress text can update */
 async function build(s){want=s;if(busy)return;busy=true;$('load').hidden=false;do{S=s=want;smokes.length=0;seed=7;for(let i=0;i<LY.length;i++){$('load').textContent=`Painting the town… ${Math.round(i/LY.length*60)}%`;await new Promise(r=>setTimeout(r,16));LY[i].bake()}}while(want!=s);mood=moodGoal();recolor();while(todo.length){$('load').textContent=`Painting the town… ${Math.round(100-todo.length/LY.length*36)}%`;await new Promise(r=>setTimeout(r,8));paintNext()}baked=true;busy=false;$('load').hidden=true;frame(.016)}

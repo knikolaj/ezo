@@ -28,6 +28,10 @@ Open the page, create a town, then send friends the link copied by the share ico
 
 Settings are environment variables, listed in `.env.example`. To load them from a file: `node --env-file=.env server.js`. Data is one file, `data/town.json`.
 
+## Phones and wireless projectors
+
+The town also opens on a phone, so it can be mirrored to a projector without a cable: open the link, turn the phone sideways and start screen mirroring. On a phone the picture is painted smaller to fit the browser's memory, and the screen stays on while the page is open. On an iPhone, *Share → Add to Home Screen* opens the town without the browser bars. The icon counts as a separate browser: to see your own window there, use **Use on another device**.
+
 ## How it works for friends
 
 - A window lights up while the page is open and goes dark about 20 seconds after it closes.

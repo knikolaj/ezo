@@ -1,7 +1,27 @@
 // The control bar: small menus that open upwards, icon states, focus. Shared by all towns.
+/* phones: a page there gets a few hundred megabytes for pictures, and a desktop-sized town would be closed by the browser.
+   LIGHT limits the scale of the painted layers (s) and the longer side of the screen picture (side); after a crash the next try is smaller still */
+{
+const touch = matchMedia('(pointer: coarse)').matches && !matchMedia('(any-pointer: fine)').matches, load = document.getElementById('load');
+if (touch) {
+  let tries = 0; try { tries = +sessionStorage.getItem('painting') || 0; sessionStorage.setItem('painting', tries + 1); } catch { /* private mode */ }
+  window.LIGHT = [{ s: .8, side: 1700 }, { s: .6, side: 1280 }, { s: .45, side: 960 }][Math.min(tries, 2)];
+  new MutationObserver((_, o) => { if (!load.hidden) return; o.disconnect(); setTimeout(() => { try { sessionStorage.removeItem('painting'); } catch { /* private mode */ } }, 6000); }).observe(load, { attributes: true });
+}
+/* a phone that feeds a projector must not fall asleep; the same in full screen anywhere */
+let lock = null, asking = false;
+const awake = async () => {
+  const want = !document.hidden && (touch || !!document.fullscreenElement);
+  if (!want) { lock?.release().catch(() => {}); lock = null; return; }
+  if (asking || (lock && !lock.released) || !navigator.wakeLock) return;
+  asking = true; try { lock = await navigator.wakeLock.request('screen'); } catch { /* low battery, or the browser wants a tap first */ } asking = false;
+};
+for (const k of ['visibilitychange', 'fullscreenchange', 'pointerup']) document.addEventListener(k, awake); awake();
+}
 {
 const bar = document.getElementById('bar'), full = document.getElementById('full');
 let open = null, idle;
+if (!document.documentElement.requestFullscreen) full.hidden = true; // iPhone: the Home Screen icon opens the page without the browser bars
 const shut = back => { if (!open) return; const b = open; open = null; clearTimeout(idle); document.getElementById(b.getAttribute('aria-controls')).hidden = true; b.setAttribute('aria-expanded', 'false'); if (back) b.focus(); dispatchEvent(new PointerEvent('pointermove')); };
 // a menu left open closes by itself, so it does not stay on a projector
 const rest = () => { clearTimeout(idle); if (open) idle = setTimeout(shut, 20000); };
