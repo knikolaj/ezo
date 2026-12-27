@@ -4,9 +4,11 @@
 
 A living watercolour town for a second screen or projector. *Ezo* (ეზო) is Georgian for a shared courtyard, where neighbours see each other's windows. Friends join by an invite link; each gets a window in the town, and the light, the figure and the name tag show who is working, on a tea break, away or offline.
 
-There are two towns to choose from in the bar: a snowy Alpine town, and Old Tbilisi, whose picture slowly drifts from watercolour to late Van Gogh brushwork and back. Everyone picks their own view; the windows are shared. Old Tbilisi is drawn by the graphics card when the browser has one (the GPU button switches this off); the frame rate is shown at the end of the bar.
+There are two towns to choose from under **Atmosphere** in the bar: a snowy Alpine town, and Old Tbilisi, whose picture slowly drifts from watercolour to late Van Gogh brushwork and back. Everyone picks their own view; the windows are shared. Old Tbilisi is drawn by the graphics card when the browser has one (the **Graphics card** switch under **Atmosphere** turns this off and shows the frame rate).
 
-In the Alpine town the camera slowly rises to the rooftops and back. Hold the arrow keys to look around yourself: up and down move the camera, left and right follow the street when it does not fit the screen. **C** switches between street and rooftops, and the bar has fixed views and the automatic one. On an upright (portrait) screen the camera steps back, so more of the town, the mountains and the sky fit in; dragging sideways works too.
+In the Alpine town the camera slowly rises to the rooftops and back. The arrow keys always work: up and down move the camera, left and right follow the street when it does not fit the screen. **C** switches between street and rooftops, and **Atmosphere** has fixed views and the automatic one. On an upright (portrait) screen the camera steps back, so more of the town, the mountains and the sky fit in; dragging sideways works too.
+
+The Alpine town has sound, off at every visit until you turn it on: wind, steps in the snow, the tram, the train, shop doors, and the church clock on the hour. Use the speaker button and slider, or **M** to mute and **+** / **-** for volume.
 
 ![Old Tbilisi](docs/tbilisi.jpg)
 
@@ -20,14 +22,15 @@ Node.js 22 or newer. No packages to install.
 npm start          # http://127.0.0.1:4180
 ```
 
-Open the page, create a town, then send friends the link from **Copy invite link**. On this address only your own computer can reach it; friends need a public deployment.
+Open the page, create a town, then send friends the link copied by the share icon in the bar. On this address only your own computer can reach it; friends need a public deployment.
 
 Settings are environment variables, listed in `.env.example`. To load them from a file: `node --env-file=.env server.js`. Data is one file, `data/town.json`.
 
 ## How it works for friends
 
 - A window lights up while the page is open and goes dark about 20 seconds after it closes.
-- Status (Working, Tea break, Away) is one click in the bar at the bottom; click your own window to change name, task or look.
+- The people button in the bar frames the windows of everyone who is here and shows their names.
+- Status (Working, Tea break, Away) is the first menu in the bar at the bottom; click your own window to change name, task or look.
 - **Use on another device** gives a personal one-time link, for example for the computer behind the projector.
 - The first person to join is the host: they can remove people and replace the invite link.
 - Anyone with the invite link can see names, tasks and statuses.

@@ -18,24 +18,30 @@
   <div id="fst"></div>
 </section>
 <nav id="bar" aria-label="Scene settings">
-  <select id="time" aria-label="Time of day">
-    <option value="dusk">Dusk</option><option value="night">Night</option><option value="day">Day</option><option value="clock">Local time</option>
-  </select>
-  <select id="snow" aria-label="Snow">
-    <option value="1">Light snow</option><option value="2.6">Heavy snow</option><option value="0">No snow</option>
-  </select>
-  <select id="style" aria-label="Painting style" hidden>
-    <option value="drift">Drifting</option><option value="water">Watercolour</option><option value="gogh">Van Gogh</option>
-  </select>
-  <select id="camera" aria-label="Camera (key C, arrow keys)" title="Key C, or hold the arrow keys to look around" hidden>
-    <option value="auto">Camera drifts</option><option value="low">Street view</option><option value="high">Rooftop view</option><option value="free">Arrow keys</option>
-  </select>
-  <button id="gpu" aria-pressed="false" title="Draw with the graphics card" hidden>GPU</button>
-  <button id="names" aria-pressed="true">Names</button>
-  <button id="pause" aria-pressed="false">Pause</button>
-  <button id="full">Full screen</button>
-  <span id="fps" hidden></span>
+  <button id="mood" aria-expanded="false" aria-controls="moods">Atmosphere <svg viewBox="0 0 24 24" aria-hidden="true" class="up"><path d="m7 14 5-5 5 5"/></svg></button>
+  <div id="moods" class="panel hold" hidden>
+    <label class="row"><span>Time of day</span><select id="time">
+      <option value="dusk">Dusk</option><option value="night">Night</option><option value="day">Day</option><option value="clock">Local time</option>
+    </select></label>
+    <label class="row"><span>Weather</span><select id="snow">
+      <option value="1">Light snow</option><option value="2.6">Heavy snow</option><option value="0">No snow</option>
+    </select></label>
+    <label class="row"><span>Painting</span><select id="style" hidden>
+      <option value="drift">Drifting</option><option value="water">Watercolour</option><option value="gogh">Van Gogh</option>
+    </select></label>
+    <label class="row"><span>Camera</span><select id="camera" title="Key C switches; the arrow keys always move the view" hidden>
+      <option value="auto">Drifts by itself</option><option value="low">Street view</option><option value="high">Rooftop view</option>
+    </select></label>
+    <label class="row"><span>Graphics card <small id="fps" hidden></small></span><button id="gpu" class="switch" aria-pressed="false" title="Draw with the graphics card" hidden></button></label>
+  </div>
+  <button id="names" class="icon" aria-pressed="false" aria-label="Show who is here" title="Show who is here"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.3"/><path d="M2.8 19c.4-3.6 2.9-5.6 6.2-5.6s5.8 2 6.2 5.6M15.6 5.5a3.2 3.2 0 0 1 0 6M17.6 13.9c2 .7 3.3 2.5 3.6 5.1"/></svg></button>
+  <button id="sound" class="icon" aria-pressed="false" aria-label="Sound" title="Sound: key M, louder and quieter with + and -" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="yes" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="no" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
+  <input id="vol" type="range" min="0" max="100" step="1" aria-label="Volume" hidden>
+  <button id="pause" class="icon" aria-pressed="false" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="no" d="M9 6v12M15 6v12"/><path class="yes" d="M8.5 5.5v13l10-6.5z"/></svg></button>
+  <button id="full" class="icon" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="no" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="yes" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
 </nav>
+<script src="/bar.js"></script>
+<script src="/sound.js"></script>
 <script src="/net.js"></script>
 </body>
 </html>

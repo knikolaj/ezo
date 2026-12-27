@@ -34,11 +34,15 @@ const join = el('form', { id: 'join', className: 'card hold', hidden: true },
 join.onsubmit = async e => { e.preventDefault(); try { await act('join', { name: jName.value, task: jTask.value, look, seat: wantSeat }); join.hidden = true; connect(); } catch { /* shown in the message line */ } };
 const joinBtn = el('button', { type: 'button', textContent: 'Take a window', hidden: true, onclick: () => { join.hidden = false; joinBtn.hidden = true; jName.focus(); } });
 
-/* ---------- my status, first in the bar ---------- */
-const mine = el('div', { id: 'mine', hidden: true, role: 'group', ariaLabel: 'My status' });
-for (const s of ['work', 'tea', 'away']) mine.append(el('button', { type: 'button', id: 'my-' + s, textContent: STATUS[s], onclick: () => quiet(act('me', { status: s })) }));
-const invite = el('button', { type: 'button', id: 'invite', textContent: 'Copy invite link', hidden: true, onclick: () => copy(`${location.origin}/t/${token}`, 'Invite link copied.') });
-const place = el('select', { id: 'scene', ariaLabel: 'Town' }, ...SCENES().map(([v, t]) => el('option', { value: v, textContent: t })));
+/* ---------- in the bar: my status first, the town at the top of the atmosphere menu, sharing next to full screen ---------- */
+const icon = d => { const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); for (const q of d) { const p = document.createElementNS(s.namespaceURI, 'path'); p.setAttribute('d', q); s.append(p); } return s; };
+const up = icon(['m7 14 5-5 5 5']); up.setAttribute('class', 'up');
+const dot = s => el('span', { className: 'dot ' + s });
+const mine = el('button', { type: 'button', id: 'mystate', hidden: true, ariaExpanded: 'false' }), states = el('div', { id: 'states', className: 'panel hold', hidden: true });
+mine.setAttribute('aria-controls', 'states'); states.dataset.pick = '';
+for (const s of ['work', 'tea', 'away']) states.append(el('button', { type: 'button', id: 'my-' + s, onclick: () => quiet(act('me', { status: s })) }, dot(s), STATUS[s]));
+const invite = el('button', { type: 'button', id: 'invite', className: 'icon', ariaLabel: 'Copy invite link', title: 'Copy invite link', hidden: true, onclick: () => copy(`${location.origin}/t/${token}`, 'Invite link copied.') }, icon(['M12 15V4', 'm8 8 4-4 4 4', 'M5 12v7h14v-7']));
+const place = el('select', { id: 'scene' }, ...SCENES().map(([v, t]) => el('option', { value: v, textContent: t })));
 function SCENES() { return [['alpine', 'Alpine town'], ['tbilisi', 'Old Tbilisi']]; }
 
 /* ---------- a click on a window ---------- */
@@ -76,7 +80,7 @@ let es;
 function apply() {
   if (!state) return; const me = state.members.find(m => m.id === state.me);
   window.ROOM.scene?.set(state.members); document.title = state.name; $('jtitle').textContent = state.name;
-  mine.hidden = invite.hidden = !me; if (me) { joinBtn.hidden = join.hidden = true; for (const s of ['work', 'tea', 'away']) $('my-' + s).setAttribute('aria-pressed', me.status === s); }
+  mine.hidden = invite.hidden = !me; if (me) { joinBtn.hidden = join.hidden = true; for (const s of ['work', 'tea', 'away']) $('my-' + s).setAttribute('aria-pressed', me.status === s); mine.replaceChildren(dot(me.status), STATUS[me.status], up); mine.ariaLabel = 'My status: ' + STATUS[me.status]; }
   if (shown && !state.members.some(m => m.id === shown)) { close(); shown = null; }
   if (state.token && state.token !== token) { token = state.token; history.replaceState(null, '', '/t/' + token); connect(); }
   if (first) { first = false; if (!me) { join.hidden = false; jName.focus(); } }
@@ -99,7 +103,7 @@ window.ROOM = { click, scene: null };
 let scene = 'alpine'; try { scene = localStorage.getItem('town-scene') || scene; } catch { /* private mode */ }
 if (!SCENES().some(s => s[0] === scene)) scene = 'alpine';
 place.value = scene; place.onchange = () => { try { localStorage.setItem('town-scene', place.value); } catch { /* private mode */ } location.reload(); };
-$('bar').prepend(mine, joinBtn, invite, place); document.body.append(join, card, linkCard, note);
+$('bar').prepend(mine, states, joinBtn); $('full').before(invite); $('moods').prepend(el('label', { className: 'row' }, el('span', { textContent: 'Town' }), place)); document.body.append(join, card, linkCard, note);
 addEventListener('keydown', e => { if (e.key === 'Escape') { close(); linkCard.hidden = true; } });
 $('cv').addEventListener('pointerdown', close);
 const s = el('script', { src: `/scenes/${scene}.js` }); s.onload = apply; s.onerror = () => say('This town could not be loaded.', true); document.body.append(s);

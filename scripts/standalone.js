@@ -7,6 +7,8 @@ const out = new URL('../dist/', import.meta.url); fs.mkdirSync(out, { recursive:
 for (const f of fs.readdirSync(new URL('../public/scenes/', import.meta.url)).filter(f => f.endsWith('.js'))) {
   const put = (s, a, b) => { if (!s.includes(a)) throw new Error('missing in town.html: ' + a); return s.replace(a, () => b); };
   let s = put(read('town.html'), '<link rel="stylesheet" href="/town.css">', `<style>\n${read('town.css')}</style>`);
+  s = put(s, '<script src="/bar.js"></script>', `<script>\n${read('bar.js')}</script>`);
+  s = put(s, '<script src="/sound.js"></script>', `<script>\n${read('sound.js')}</script>`);
   s = put(s, '<script src="/net.js"></script>', `<script>\n${read('scenes/' + f)}</script>`);
   const own = HEAD[f.replace(/\.js$/, '')];
   if (own) { s = put(s, s.match(/<title>.*?<\/title>\n<meta name="claude:search".*?>/s)[0], own.head); s = put(s, s.match(/aria-label="([^"]*friends work[^"]*)"/)[1], own.label); }
