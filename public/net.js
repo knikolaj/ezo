@@ -121,7 +121,7 @@ function connect() {
 window.ROOM = { click, scene: null };
 let scene = 'alpine'; try { scene = localStorage.getItem('town-scene') || scene; } catch { /* private mode */ }
 if (!SCENES().some(s => s[0] === scene)) scene = 'alpine';
-place.value = scene; place.onchange = () => { try { localStorage.setItem('town-scene', place.value); } catch { /* private mode */ } location.reload(); };
+document.body.dataset.town = place.value = scene; place.onchange = () => { try { localStorage.setItem('town-scene', place.value); } catch { /* private mode */ } location.reload(); };
 $('bar').prepend(mine, states, joinBtn); $('full').before(invite); $('moods').prepend(el('label', { className: 'row' }, el('span', { textContent: 'Town' }), place)); document.body.append(join, card, linkCard, note);
 addEventListener('keydown', e => { if (e.key === 'Escape') { close(); linkCard.hidden = true; } });
 $('cv').addEventListener('pointerdown', close);

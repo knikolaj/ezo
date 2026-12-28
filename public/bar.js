@@ -1,4 +1,25 @@
 // The control bar: small menus that open upwards, icon states, focus. Shared by all towns.
+/* what is seen while a town is being painted (#veil in town.css). It starts here, before the scene has even arrived, in the light and the weather chosen last time.
+   look(canvas): the first quick painting is ready, so show it evenly out of focus: shrunk to a hundred or so points and stretched back by doubling, which leaves no thin line sharp.
+   off(): the town is there, let the veil melt away */
+{
+const veil = document.getElementById('veil'), soft = document.getElementById('soft'), page = document.body, read = k => { try { return localStorage.getItem(k); } catch { return null; } };
+page.dataset.town ||= read('town-scene') || 'alpine';
+let set = {}; try { set = JSON.parse(read(page.dataset.town === 'tbilisi' ? 'cozy-tbilisi' : 'cozy-town'))?.set || {}; } catch { /* damaged settings: the scene starts afresh too */ }
+const h = new Date().getHours(), time = set.time === 'clock' ? h >= 9 && h < 16 ? 'day' : h === 8 || h === 16 ? 'dusk' : h >= 6 && h < 23 ? 'night' : 'deep' : set.time || 'dusk';
+page.dataset.time = time; page.dataset.snow = set.snow ?? '1';
+window.townVeil = {
+  look(cv) {
+    const copy = (from, w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const x = c.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(from, 0, 0, w, h); return c; };
+    const f = 112 / Math.max(cv.width, cv.height), W = Math.max(1, Math.round(cv.width * f)), H = Math.max(1, Math.round(cv.height * f));
+    let k = 1; while (W * k * 2 < cv.width) k *= 2;
+    let c = cv; for (; k >= 1; k /= 2) c = copy(c, W * k, H * k);
+    for (k = 2; k <= 4; k *= 2) c = copy(c, W * k, H * k);
+    soft.width = c.width; soft.height = c.height; soft.getContext('2d').drawImage(c, 0, 0); soft.classList.add('on');
+  },
+  off() { page.classList.add('painted'); veil.classList.add('off'); setTimeout(() => veil.remove(), 1700); },
+};
+}
 /* phones: a page there gets a few hundred megabytes for pictures, and a desktop-sized town would be closed by the browser.
    LIGHT limits the scale of the painted layers (s) and the longer side of the screen picture (side); after a crash the next try is smaller still */
 {
