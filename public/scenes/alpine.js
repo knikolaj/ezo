@@ -74,7 +74,7 @@ function watercolour(cn,c,amt=1,wob=3.6,soft=1){const w=cn.width,h=cn.height,sm=
 /* ---------- layers ---------- */
 /* a layer is W wide with a margin on both sides; wide ones go on to the right by EX. n: columns of its small maps, one per four units */
 class Layer{constructor(par,fog,draw,o={}){this.par=par;this.fog=fog;this.draw=draw;this.o=o;this.w=W+2*M+(o.wide?EX:0);this.n=this.w/4}
- bake(){this.wins=[];this.lights=[];this.shops=[];this.homes=[];this.hung=null;const cn=mkc(this.w*S+1,H*S),c=cn.getContext('2d',{willReadFrequently:true});c.setTransform(S,0,0,S,MX()*S,0);drop(this.alb,this.lit,this.img);this.img=null;this.alb=cn;this.draw(c,this);watercolour(cn,c,1,this.o.wob,this.o.soft);[this.lit,this.l]=world(this.w);if(!this.wins.length&&!this.shops.length)drop(this.lit)}
+ bake(){this.wins=[];this.lights=[];this.ridges=[];this.shops=[];this.homes=[];this.hung=null;const cn=mkc(this.w*S+1,H*S),c=cn.getContext('2d',{willReadFrequently:true});c.setTransform(S,0,0,S,MX()*S,0);drop(this.alb,this.lit,this.img);this.img=null;this.alb=cn;this.draw(c,this);watercolour(cn,c,1,this.o.wob,this.o.soft);[this.lit,this.l]=world(this.w);if(!this.wins.length&&!this.shops.length)drop(this.lit)}
  tint(){const {w,n}=this,[o,c]=world(w),full=im=>c.drawImage(im,-MX(),0,im.width/S,im.height/S);full(this.alb);
   c.globalCompositeOperation='multiply';rect(c,-M,0,w,H,pal.amb);
   c.globalCompositeOperation='source-over';c.globalAlpha=this.fog;const f=c.createLinearGradient(0,150,0,900);f.addColorStop(0,mix(pal.fog,pal.sky[1],.3));f.addColorStop(1,mix(pal.fog,pal.sky[2],.35));rect(c,-M,0,w,H,f);c.globalAlpha=1;
@@ -216,6 +216,7 @@ function wallTex(c,o,x,y,w,b,s,col){const h=b-y,m=o.mat;
  for(let i=0;i<w/(9*s);i++){c.globalAlpha=rr(.04,.13);const Y=y+R()*h*.8;rect(c,x+R()*w,Y,rr(2,8)*s,rr(20,80)*s,sh(col,-.6))}c.globalAlpha=1}
 function house(c,L,o){const{x,w,base,s}=o,col=o.col,fl=o.floors,fh=o.fh*s,sp=o.shop?116*s:12*s,top=base-fl*fh-sp,rh=(o.rh||105)*s,mx=x+w/2,mans=o.type=='mans',stone=o.stone||sh(col,.34);
  for(let i=0;i<(o.ch||1);i++)chimney(c,L,x+w*(mans?[o.chx??.14,.78][i]:pick([.1,.82])),top-rh*(mans?1:.12),s);
+ L.ridges.push(mans?[x+w*.1,x+w*.8,top-rh,s]:[mx-w*.16,mx+w*.12,top-rh*({step:1.05,gable:1.15,bell:1.1}[o.type]??1),s]);
  const half=(f,n)=>{const l=[];for(let i=0;i<=n;i++)l.push(f(i/n));return[[x,base],[x,top],...l,...l.slice().reverse().map(([a,b])=>[2*mx-a,b]),[x+w,top],[x+w,base]]};
  let steps=[];if(o.type=='step'){for(let i=0;i<5;i++){const a=x+w*.084*i,y=top-rh*(i+1)/5*1.05;steps.push([a,y],[a+w*.084,y])}}
  const face=o.type=='step'?[[x,base],[x,top],...steps,...steps.slice().reverse().map(([a,b])=>[2*mx-a,b]),[x+w,top],[x+w,base]]:o.type=='gable'?[[x,base],[x,top],[mx,top-rh*1.15],[x+w,top],[x+w,base]]:o.type=='bell'?half(t=>[x+w*.03+w*.36*(.5-.5*Math.cos(t*Math.PI)),top-rh*1.1*t],12):[[x,base],[x,top],[x+w,top],[x+w,base]];
@@ -426,7 +427,7 @@ function cottage(c,L,x,y){const s=rr(.42,.5),chalet=R()<.5,w=(chalet?rr(68,80):r
  rect(c,x,y-h,w,h,col);for(let i=0;i<7;i++){c.globalAlpha=.16;ell(c,x+rr(2,w-2),y-rr(3,h),rr(2,6),rr(.8,2),pick(['#fff4e0','#7a5a5a']))}c.globalAlpha=1;
  rect(c,x,y-4*s-1,w,4*s+1,st);for(let q=x+1;q<x+w-1;q+=rr(2.4,4))rect(c,q,y-rr(1.4,2.6),rr(1.4,2.4),1,pick(['#8c858f','#bdb5b4']));
  const chim=(X,Y)=>{rect(c,X,Y-8*s-2,5.6*s+1,10*s+3,'#9b7467');shadeH(c,X+2,Y-8*s-2,5.6*s-1,10*s+3,0,.3);for(let q=0;q<3;q++)rect(c,X,Y-q*2.2,5.6*s+1,.4,'#6b4c4a');rect(c,X-.6,Y-8*s-2.6,5.6*s+2.2,1.2,'#77564f');snowOn(c,X-.7,Y-8*s-2.4,X+5.6*s+1.7,Y-8*s-2.4,1.7);if(R()<.6)smokes.push({x:X+2,y:Y-9*s-4,s:.26,li:L,t:R()})};
- if(chalet){const px=x+w/2,py=y-h-w*.36,ex=5*s+1.4,ey=ex*.72;
+ if(chalet){const px=x+w/2,py=y-h-w*.36,ex=5*s+1.4,ey=ex*.72;L.ridges.push([px-3,px+3,py,s]);
   poly(c,[[x,my],[x,y-h],[px,py],[x+w,y-h],[x+w,my]],wood);c.save();c.beginPath();c.moveTo(x,my);c.lineTo(x,y-h);c.lineTo(px,py);c.lineTo(x+w,y-h);c.lineTo(x+w,my);c.clip();slats(x,py,w,my-py);shadeH(c,px,py,w/2,my-py,0,.3);c.restore();shadeH(c,px,my,w/2,h*.5,0,.26);
   chim(x+w*.7,y-h-w*.12);
   for(const d of[-1,1]){line(c,[[px,py-.6],[px+d*(w/2+ex),y-h+ey-.2]],dk,2.4);line(c,[[px,py-1.8],[px+d*(w/2+ex),y-h+ey-1.4]],d<0?SNOW:SNOWS,2.8);ell(c,px+d*(w/2+ex-.6),y-h+ey-1,2,1.6,d<0?SNOW:SNOWS)}ell(c,px,py-2,2.4,1.6,SNOW);
@@ -435,7 +436,7 @@ function cottage(c,L,x,y){const s=rr(.42,.5),chalet=R()<.5,w=(chalet?rr(68,80):r
   /* balcony with snow on its rail and boxes of fir twigs */
   rect(c,x-1.2,my,w+2.4,1.3,dk);for(let q=x-.6;q<x+w+1;q+=1.9)rect(c,q,my-2.6,.7,2.8,sh(wood,.12));rect(c,x-1.2,my-3,w+2.4,.8,dk);snowOn(c,x-1.4,my-2.9,x+w+1.4,my-2.9,1.3);rect(c,x,my+1.3,w,1.4,'rgba(50,34,60,.3)');
   door(x+w*.42);win(x+w*.12,y-h*.36,4.8,4);win(x+w*.74,y-h*.36,4.8,4)}
- else{const rh=25*s,ex=5*s,half=R()<.55,X0=x-ex,X1=x+w+ex,a=x+w*.12,b=x+w*.88;
+ else{const rh=25*s,ex=5*s,half=R()<.55,X0=x-ex,X1=x+w+ex,a=x+w*.12,b=x+w*.88;L.ridges.push([a,b,y-h-rh,s]);
   if(half){for(const q of[0,.24,.5,.76,1])rect(c,x+w*q-(q?q<1?.5:1:0),y-h,1,h-3,wood);rect(c,x,my-.4,w,1,wood);line(c,[[x+w*.02,my],[x+w*.22,y-h]],wood,.8);line(c,[[x+w*.98,my],[x+w*.78,y-h]],wood,.8)}else{rect(c,x,y-h,w,h*.42,wood);slats(x,y-h,w,h*.42)}
   shadeH(c,x+w*.5,y-h,w*.5,h,0,.32);const n=h*.5;for(const q of[.08,.36,.8]){const X=x+w*q,Y=y-h+n*.42;shut(X,Y,4.8,5.2,pick(['#5f7560','#7a4038','#48647a']));win(X,Y,4.8,5.2)}
   door(x+w*.62);win(x+w*.14,y-h*.38,5,4.2);win(x+w*.36,y-h*.38,5,4.2);
@@ -543,7 +544,7 @@ function details(c,L){const sled=(x,b)=>{line(c,[[x-15,b-1],[x+13,b-1],[x+18,b-7
   keep(x,()=>hang(c,GREEN,'#b8473f'));const w=L.wins.find(w=>x>w.x&&x<w.x+w.w&&y+r>w.y&&y-r<w.y+w.h);if(w)w.over=c=>keep(x,()=>hang(c,GREEN.map(q=>A(q,.3)),A('#b8473f',.3)))};
  wreath(231,640-100,11);wreath(1673,436,11);wreath(1472,612-30,10);
  /* weather vane, aerials, a string of lights under two cornices */
- const vane=(x,y)=>{line(c,[[x,y],[x,y-26]],'#4a4450',1.6);line(c,[[x-9,y-15],[x+9,y-15]],'#4a4450',1.1);poly(c,[[x-13,y-24],[x-5,y-30],[x+2,y-25],[x+9,y-31],[x+8,y-22],[x-6,y-20]],'#5a5260')};vane(231,470);vane(1673,374);
+ const vane=(x,y)=>{line(c,[[x,y],[x,y-26]],'#4a4450',1.6);line(c,[[x-9,y-15],[x+9,y-15]],'#4a4450',1.1);};for(const q of VANES)vane(...q);
  for(const[x,y]of[[600,376],[1262,376],[70,374]]){line(c,[[x,y],[x,y-34]],'#5a5664',1.2);for(let i=0;i<4;i++)line(c,[[x-9+i*1.2,y-32+i*5],[x+9-i*1.2,y-32+i*5]],'#5a5664',.9)}
  for(const[x,w,y]of[[528,232,488],[1160,214,488],[1776,206,586]])for(let i=0;i<w/11;i++){const t=i*11/w,X=x+4+i*11,Y=y+7+Math.abs(Math.sin(t*Math.PI*4))*5;ell(c,X,Y,1.7,2.2,['#ffd98e','#e88a6a','#9cc4d8','#f3e3b0'][i%4]);if(i%2)L.shops.push(k=>{k.globalAlpha=cl(pal.lamp);ell(k,X,Y,1.7,2.2,'#ffe3a0');k.globalAlpha=1})}
  /* footprints, a manhole, tyre marks */
@@ -627,6 +628,11 @@ const LY=[mount,hill,viad,back,mid,front,tree,street],SEEDS=[7,573382324,8822625
 /* ---------- live drawing ---------- */
 const glowS=(()=>{const c=mkc(128,128),x=c.getContext('2d'),d=x.createRadialGradient(64,64,0,64,64,64);d.addColorStop(0,'rgba(255,214,140,1)');d.addColorStop(.25,'rgba(255,176,96,.42)');d.addColorStop(1,'rgba(255,140,70,0)');x.fillStyle=d;x.fillRect(0,0,128,128);return c})();
 const puffS=()=>{const c=mkc(64,64),x=c.getContext('2d'),d=x.createRadialGradient(32,32,0,32,32,32),k=rgb(mix(mix(pal.amb,'#ffffff',.35),pal.sky[2],.35)).join();d.addColorStop(0,`rgba(${k},.75)`);d.addColorStop(.5,`rgba(${k},.35)`);d.addColorStop(1,`rgba(${k},0)`);x.fillStyle=d;x.fillRect(0,0,64,64);return c};
+/* powder snow torn off a roof: thin threads and grains that fan out down the wind, three pictures of it */
+const wispS=()=>[0,1,2].map(()=>{const c=mkc(224,80),x=c.getContext('2d'),k=rgb(mix(mix(pal.amb,'#ffffff',.72),pal.sky[2],.1)).join(),row=(u,f)=>56-u*18+Math.sin(u*5)*3+f*(4+u*22);x.lineCap='round';
+ for(let i=0;i<26;i++){const u=Math.pow(Math.random(),1.3)*.8,f=Math.random()+Math.random()-1,X=14+u*180,Y=row(u,f),r=ur(6,13)*(.6+u);x.save();x.translate(X,Y);x.rotate(ur(-.3,.05));x.scale(2.1,1);const d=x.createRadialGradient(0,0,0,0,0,r);d.addColorStop(0,`rgba(${k},${.2*(1-u*.7)})`);d.addColorStop(1,`rgba(${k},0)`);x.fillStyle=d;x.fillRect(-r,-r,2*r,2*r);x.restore()}
+ for(let i=0;i<70;i++){const u=Math.pow(Math.random(),1.4)*.78,f=(Math.random()+Math.random()-1)*1.1,X=8+u*200,Y=row(u,f),l=ur(12,46);x.strokeStyle=`rgba(${k},${ur(.12,.42)*(1-u*.8)})`;x.lineWidth=ur(.6,1.9);x.beginPath();x.moveTo(X,Y);x.quadraticCurveTo(X+l*.5,Y-ur(1,7),X+l,row(u+l/200,f)-ur(-2,4));x.stroke()}
+ for(let i=0;i<150;i++){const u=Math.random(),f=(Math.random()+Math.random()-1)*1.4;x.fillStyle=`rgba(${k},${ur(.4,1)*(1-u*.6)})`;x.beginPath();x.arc(10+u*204,row(u,f),ur(.5,1.25),0,TAU);x.fill()}return c});
 const flakeS=(()=>{const c=mkc(32,32),x=c.getContext('2d'),d=x.createRadialGradient(16,16,0,16,16,16);d.addColorStop(0,'rgba(255,255,255,1)');d.addColorStop(.45,'rgba(250,250,255,.8)');d.addColorStop(1,'rgba(240,244,255,0)');x.fillStyle=d;x.fillRect(0,0,32,32);return c})();
 const glow=(x,y,r,a)=>{g.globalCompositeOperation='lighter';g.globalAlpha=a*pal.lamp;g.drawImage(glowS,x-r,y-r,2*r,2*r);g.globalAlpha=1;g.globalCompositeOperation='source-over'};
 /* the camera can rise from the third floor to the sixth: near things sink faster than far ones, so roofs and mountains open up */
@@ -647,7 +653,7 @@ const HIGH=1.66;let rest=0,top=1,lifts=0;
 function camStep(dt){if(rest>0){rest-=dt;if(rest<=0){camT=0;camUp=camU>.5}}else{if(set.cam=='auto'&&choosing){camT=0;camUp=false}else if(set.cam=='auto'){camT+=dt;if(camT>(camUp?46+17*(top-1):80)){camT=0;camUp=!camUp;if(camUp&&!camU)top=++lifts%3?1:HIGH}}else camUp=set.cam=='high';camU=cl(camU+(camUp?1:-1)*dt/(17*top))}
  const t0=top;if(set.cam!='auto'&&!rest)top=Math.max(1,top-dt/20);cy=ss(0,1,camU)*top;return camU>0&&camU<1||top!=t0}
 /* flap: how far scarves have waved. Never multiply T by a speed that changes: the wave would jump */
-let puff,flap=0,T=0,wind=0,drift=0,view={k:1,ox:0,oy:0,pan:0,lo:0};
+let wisps=[],puff,flap=0,T=0,wind=0,drift=0,view={k:1,ox:0,oy:0,pan:0,lo:0};
 
 let labA=1;
 function friend(i){const f=F[i],z=seats[i];if(!z)return;const t=T+f.ph*10,on=f.st!='off',K=z.w/82,x=0,y=0,w=82,h=70,top=-(z.h/K-h)-1;f.lv+=((on?(f.st=='away'?.45:1):0)-f.lv)*.03;
@@ -1063,6 +1069,14 @@ function strings(l){const t=tf(l.par),f=tf(1),near=l==mid;
  g.globalAlpha=1;g.restore()}
 function fairyLights(){for(let i=0;i<fairy.length;i++){const[x,y,q,p,z]=fairy[i],a=.72+.28*Math.sin(T*1.3+p);g.globalAlpha=.45+.55*a*cl(pal.lamp+.25);ell(g,x,y,z,z*1.15,pal.lamp>.3?mix(q,'#fffaf0',.3):q);if(i%2==0)glow(x,y,8.5,.62*a)}g.globalAlpha=1}
 function railing(){const c=A('#3b3648',.2),y=UP+7;for(const[x0,x1]of[[GAP[0],SX-46],[SX+46,GAP[1]]]){line(g,[[x0,y-17],[x1,y-17]],c,1.8);line(g,[[x0,y-3],[x1,y-3]],c,1.1);g.beginPath();for(let x=x0+3;x<x1;x+=6){g.moveTo(x,y-17);g.lineTo(x,y)}g.strokeStyle=c;g.lineWidth=.9;g.stroke();line(g,[[x0,y-18.6],[x1,y-18.6]],A(SNOW,.2),2)}}
+/* the gale takes powder snow off the roofs: gusts run across the town, far roofs give a little, near ones only a pale veil */
+function roofPowder(l){if(gale<.03)return;g.save();cam(l.par);const near=l==front,step=near||l==mid?1:l==back?2:3;for(let i=0;i<l.ridges.length;i+=step){const[x0,x1,y,s]=l.ridges[i],gust=ss(-.35,.55,Math.sin(T*1.15-x0*.0052)+.35*Math.sin(T*2.7+i));if(gust<.03)continue;
+  for(let j=0;j<(near?3:1);j++){const v=(i*.618+j*.377)%1,r=T*(.42+v*.2)+v*7,z=r%1,h=(Math.floor(r)*.618+v)%1,w=(120+110*z)*Math.pow(s,.8),X=x0+(x1-x0)*h+z*(70+v*50)*s-w*.05,Y=y-3*s-w*.25+z*z*20*s,im=wisps[(i+j+Math.floor(r))%3],al=Math.min(1,gale*gust*Math.min(1,z*6)*(1-z)*(near?1.5:2.6));g.globalAlpha=al;g.drawImage(im,X,Y,w,w*.36)}}g.globalAlpha=1;g.restore()}
+/* weather vanes point into the wind: it backs and veers now and then, and they swing past before they settle. a = 0: the cock looks to the right */
+const VANES=[[231,470],[1673,374]];let vaneA=Math.PI,vaneV=0;
+function vanes(dt){const w=wind+.5*Math.sin(T*.043+1),to=Math.PI*ss(-.45,.85,w)+.1*Math.sin(T*1.3)*(1+wind)+gale*.3*Math.sin(T*5.1);dt=Math.min(dt,.1);vaneV+=((to-vaneA)*7-vaneV*1.9)*dt;vaneA+=vaneV*dt;const c=A('#4a4450'),d=A('#5a5260');
+ VANES.forEach(([x,y],i)=>{const k=Math.cos(vaneA+(i?.16*Math.sin(T*.7):0));g.save();g.translate(x,y-22);line(g,[[-15*k,0],[13*k,0]],c,1.5);g.scale(k,1);poly(g,[[11,-3.4],[18,0],[11,3.4]],c);poly(g,[[-10,0],[-17,-4],[-20,-4],[-16,0],[-20,4],[-17,4]],c);
+  g.beginPath();g.moveTo(-2,-1);g.quadraticCurveTo(-7,-3,-7.4,-8);g.quadraticCurveTo(-13,-6,-12.4,-13);g.quadraticCurveTo(-9.6,-17.4,-5.6,-12.6);g.quadraticCurveTo(-2,-8.6,2,-12);g.quadraticCurveTo(3,-17.4,6.4,-16.6);g.lineTo(10.4,-14.4);g.lineTo(7.4,-13);g.quadraticCurveTo(8.6,-4,2,-1);g.closePath();g.fillStyle=d;g.fill();for(const q of[3.4,5.6,7.6])ell(g,q,-17.2,1.4,1.7,d);g.restore();ell(g,x,y-22,1.8,1.8,c)})}
 /* everything that moves by itself and can be heard; a hidden tab runs this without drawing */
 function live(dt){T+=dt;life(dt);wind=.75+Math.sin(T*.11)*.7+Math.sin(T*.37)*.35+squall*.9+gale*2.3;
  if(sleigh){sleigh.x+=dt*44;if(sleigh.x>W+240)sleigh=null}else if((sleighAt-=dt)<0){sleigh={x:-40};sleighAt=ur(150,320)}
@@ -1074,11 +1088,11 @@ function frame(dt){fr++;live(dt);indoor(dt);flap+=dt*(3+squall*4+gale*7);drift=M
  if(pal.star>.02){const mx=1050,my=high(128);g.globalAlpha=pal.star*.5+.5*cl(pal.star*2);glow(mx,my,170,.3);ell(g,mx,my,35,35,'#fbeed0');g.globalAlpha*=.35;ell(g,mx-12,my-8,9,7,'#d9bf9c');ell(g,mx+12,my+11,11,8,'#d9bf9c');ell(g,mx+10,my-17,5,4,'#d9bf9c');g.globalAlpha=1}
  if(sleigh)ride(sleigh.x,q=>high(170-Math.sin(q/W*Math.PI)*80));
  for(const c of clouds){c.x+=dt*c.v*(.7+wind*.35+squall*.7);if(c.x>W+450){c.x=-450;c.y=ur(50,255)}g.globalAlpha=.8;const q=cloudI[c.i],w=420*c.s*1.3*(1+Math.sin(T*.05+c.p)*.07),h=w*.36*(1+Math.sin(T*.037+c.p*2)*.12);g.drawImage(q,c.x-w/2,high(c.y)-h/2,w,h)}g.globalAlpha=1;g.restore();
- for(const l of[mount,hill])put(l,l.img);wins(hill,dt);put(hill,hill.lit);shine(hill);smoke(hill,dt);g.save();cam(hill.par);clockHands();churchgoers(dt);skiing(dt);if(inside()=='church')glow(CH.x+20,CH.y-42,95,.5+.06*Math.sin(T*.9));g.restore();
+ for(const l of[mount,hill])put(l,l.img);wins(hill,dt);put(hill,hill.lit);shine(hill);smoke(hill,dt);roofPowder(hill);g.save();cam(hill.par);clockHands();churchgoers(dt);skiing(dt);if(inside()=='church')glow(CH.x+20,CH.y-42,95,.5+.06*Math.sin(T*.9));g.restore();
  put(viad,viad.img);g.save();cam(viad.par);drawTrain();g.restore();
- for(const l of[back,mid]){smoke(l,dt);put(l,l.img);wins(l,dt);put(l,l.lit);shine(l);strings(l);if(l==back){haze(.26);snowfall(0,dt)}}haze(.1);
- smoke(front,dt);put(front,front.img);wins(front,dt);put(front,front.lit);g.save();cam(1);for(const k in VENUES)guests(VENUES[k],dt);g.restore();shine(front);
- g.save();cam(1);
+ for(const l of[back,mid]){smoke(l,dt);put(l,l.img);wins(l,dt);put(l,l.lit);shine(l);strings(l);roofPowder(l);if(l==back){haze(.26);snowfall(0,dt)}}haze(.1);
+ smoke(front,dt);put(front,front.img);wins(front,dt);put(front,front.lit);g.save();cam(1);for(const k in VENUES)guests(VENUES[k],dt);g.restore();shine(front);roofPowder(front);
+ g.save();cam(1);vanes(dt);
  /* cat strolls along the ridge above the toy shop */
  if(cat.sit>0)cat.sit-=dt;else{cat.x+=dt*20*cat.d;if(cat.x>1312||cat.x<1232||Math.random()<dt*.12){if(cat.x>1312)cat.d=-1;if(cat.x<1232)cat.d=1;cat.nap=Math.random()<.4;cat.sit=cat.nap?ur(24,60):ur(8,26)}}drawCat();
  for(let i=0;i<F.length;i++)friend(i);
@@ -1092,8 +1106,6 @@ function frame(dt){fr++;live(dt);indoor(dt);flap+=dt*(3+squall*4+gale*7);drift=M
  shopDoors(dt);
  for(const[,f]of[...people.filter(p=>p.y<916).map(p=>[p.y,()=>{if(p.y>850)return inDoor(p);g.save();g.beginPath();g.rect(GAP[0],0,GAP[1]-GAP[0],H);g.clip();person(p);g.restore()}]),[UP+3,railing]].sort((a,b)=>a[0]-b[0]))f();for(const[x,y,r]of posts)glow(x,y,r,.7);g.restore();
  put(tree,tree.img);g.save();cam(1);
- /* the gale takes powder snow off the roofs */
- if(gale>.03)for(let i=0;i<54;i++){const[x0,w,y0]=[[-50,170,380],[545,200,384],[1178,180,384]][i%3],v=(i*.618)%1,z=(T*(.34+v*.22)+v*7)%1,X=x0+((i*.377)%1)*w+z*(150+v*130),Y=y0-6-Math.sin(z*3)*(8+v*16)+z*z*46,r=9+z*24;g.globalAlpha=gale*(1-z)*Math.min(1,z*8)*.85;g.drawImage(flakeS,X-r*2.4,Y-r*.5,r*4.8,r)}g.globalAlpha=1;
  for(let i=0;i<bulbs.length;i++){const b=bulbs[i],a=.45+.55*Math.sin(T*1.5+b[3]);g.globalAlpha=.35+.65*cl(a);ell(g,b[0],b[1],b[4],b[4],b[2]);if(i%3==0&&a>.2)glow(b[0],b[1],15,.6*a)}g.globalAlpha=1;
  {g.save();g.translate(TX,561);const z=1+Math.sin(T*1.6)*.04;g.scale(z,z);g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?6.6:14.6;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.fillStyle=g.strokeStyle='#ffe08a';g.lineJoin='round';g.lineWidth=5;g.stroke();g.fill();g.restore();glow(TX,561,70,.7)}
  /* the road: vehicles and people crossing, sorted by depth */
@@ -1109,7 +1121,7 @@ function frame(dt){fr++;live(dt);indoor(dt);flap+=dt*(3+squall*4+gale*7);drift=M
 /* ---------- run ---------- */
 let snap=mkc(1,1),fade=0,clockT=0,last=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,ready=false,slow=0,q=1,lag=0,softT=0,softFor=90;
 const curPal=()=>{if(set.time!='clock')return P[set.time];const d=new Date();return atHour(d.getHours()+d.getMinutes()/60)};
-function recolor(soft){if(soft&&baked){snap=mkc(cv.width,cv.height);snap.getContext('2d').drawImage(cv,0,0);fade=1}pal=curPal();cache={};snowman=bank=apron=null;puff=puffS();near1.forEach(o=>o.sp=o.s2=0);far1.forEach(o=>o.sp=0);if(train)train.sp=0;paintSky();for(const l of LY)l.tint();hidden();if(paused&&baked){fade=0;frame(0)}}
+function recolor(soft){if(soft&&baked){snap=mkc(cv.width,cv.height);snap.getContext('2d').drawImage(cv,0,0);fade=1}pal=curPal();cache={};snowman=bank=apron=null;puff=puffS();wisps=wispS();near1.forEach(o=>o.sp=o.s2=0);far1.forEach(o=>o.sp=0);if(train)train.sp=0;paintSky();for(const l of LY)l.tint();hidden();if(paused&&baked){fade=0;frame(0)}}
 function size(){const d=Math.min(devicePixelRatio||1,Math.max(1,2560/innerWidth),(window.LIGHT?.side||1/0)/Math.max(innerWidth,innerHeight))*q,w=innerWidth,h=innerHeight;cv.width=w*d;cv.height=h*d;
  /* 0 on a wide screen, 1 at 9:16 upright */
  const z=cl((1.2-w/h)/(1.2-9/16)),more=H*.5*z;TOP=more*.8;BOT=more*.2;DEEP=.42*z;const k=Math.max(w/W,h/(H+more));view.k=k*d;const spare=W*k-w;view.max=spare/2;
