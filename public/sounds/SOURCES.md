@@ -37,9 +37,10 @@ These were cut from the previews too, then levelled, with loud clicks rounded of
 
 # Gramophone records
 
-Published before 1926 and so in the public domain in the United States; both composers died long before 1955. Transfers from the Internet Archive's 78 rpm collection, treated the same way.
+Published before 1926 and so in the public domain in the United States; all the composers died long before 1955. Transfers from the Internet Archive's 78 rpm collection, treated the same way.
 
 | File | Record |
 |---|---|
 | `danube.mp3` | [Blue Danube Waltz](https://archive.org/details/78_blue-danube-waltz_the-aeolian-light-orchestra-strauss_gbia0331303a) by Johann Strauss II, The Aeolian Light Orchestra, Vocalion, 1922 |
 | `barcarolle.mp3` | [Barcarolle](https://archive.org/details/78_barcarolle_longo-trio-offenbach_gbia0009373a) by Jacques Offenbach, Longo Trio, Emerson, 1921 |
+| `ohio.mp3` | [Beautiful Ohio](https://archive.org/details/78_beautiful-ohio_fritz-kreisler-mary-earl_gbia0010965a), a waltz by Mary Earl (Robert A. King, died 1932), Fritz Kreisler with orchestra, Victrola 64817, 1919 |

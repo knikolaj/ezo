@@ -68,7 +68,7 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
     /* open: outdoors, so the street stays clear. pieces play one after another, each fetched when its turn comes and forgotten afterwards */
     square: { tapes: ['square'], open: true },
     church: { tapes: ['nave'], pieces: ['bach1', 'bach2', 'bach3'], gap: [7, 14], loud: 'organ' },
-    music: { tapes: ['winding'], pieces: ['danube', 'barcarolle'], gap: [5, 9], loud: 'music' },
+    music: { tapes: ['winding'], pieces: ['danube', 'barcarolle', 'ohio'], gap: [5, 9], loud: 'music' },
     /* Old Tbilisi */
     baths: { tapes: ['bath'] }, bakery: { tapes: ['oven', 'fire'], street: .3 },
     choir: { tapes: ['nave'], pieces: ['choir1', 'choir2'], gap: [9, 18], loud: 'choir' },
@@ -83,7 +83,7 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
   HIT.robin = cut('robin', [0, 2.75, 8.25, 11.2, 13.95, 16.7, 19.45, 22.4], 2.6);
   /* somebody plays behind a window: heard through the glass, from second `from` of the piece */
   const homes = gain(1, air); let homesTill = 0;
-  const tune = async (name, pan, from = 0, most = Infinity) => { const t0 = ctx.currentTime, b = TAPE[name] ?? await tape(name), t = ctx.currentTime + .05; from += t - t0; if (from > b.duration - 2) return; const sec = Math.min(most, b.duration - from); play(b, t, LOUD.tune, filter('lowpass', 1900, .3, panner(Math.max(-1, Math.min(1, pan)), homes)), { from, sec, up: from > .3 ? .8 : .05, down: .8 }); homesTill = t + sec; };
+  const tune = async (name, pan, from = 0, most = Infinity) => { const t0 = ctx.currentTime, b = TAPE[name] ?? await tape(name), t = ctx.currentTime + .05; from += t - t0; if (from > b.duration - 2) return; const sec = Math.min(most, b.duration - from); play(b, t, name.startsWith('violin') ? LOUD.violin : LOUD.tune, filter('lowpass', 1900, .3, panner(Math.max(-1, Math.min(1, pan)), homes)), { from, sec, up: from > .3 ? .8 : .05, down: .8 }); homesTill = t + sec; };
   /* the end of a recording fades into its beginning. An mp3 has a little silence at both ends, and not every browser cuts it off */
   const ring = b => {
     const c = b.getChannelData(0), quiet = i => Math.abs(c[i]) < 1e-4; let from = 0, to = b.length; while (from < to && quiet(from)) from++; while (to > from && quiet(to - 1)) to--;
@@ -154,7 +154,7 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
     steps: () => several('step', 5, .5, .6), tram: () => { several('joint', 2, .7); several('doors', 1, 0, 1, 1.5); }, train: () => { several('whistle', 1, 0, .9); several('chuff', 6, .26, .8, 1.6); },
     clock: () => several('church', 1, 0, .96), bells: () => { several('shop', 1, 0, 1); several('jingle', 8, .12, .5, 1); }, fires: () => several('crackle', 9, .13, 1),
     birds: () => tape('robin').then(() => several('robin', 1, 0, .8)), work: () => tape('shovel').then(() => { several('shovel', 1, 0, 1); several('snowball', 1, 0, .7, 1.5); }),
-    homes: () => { if (ctx.currentTime > homesTill) return tune('violin1', 0, 4, 6); },
+    homes: () => { if (ctx.currentTime > homesTill) return tune('piano1', 0, 2, 6); },
   };
   let tasted = 0;
   const taste = k => { if (!TASTE[k] || lv(k) < .001 || ctx.currentTime < tasted) return; tasted = ctx.currentTime + 1.2; Promise.resolve(TASTE[k]()).catch(() => {}); };
@@ -194,4 +194,4 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
     },
   };
 };
-const LOUD = { tune: .3, shovel: .24, robin: .5, step: .2, crackle: .11, joint: .2, doors: .035, shop: .028, chuff: .14, whistle: .028, jingle: .022, snowball: .16, room: .35, fire: 3.4, cup: .3, grinder: .3, brew: .4, steam: .4, square: 1, church: .19, hymn: .7, nave: .8, organ: 1, music: 1, winding: .5, bath: .5, oven: .55, choir: .9, feast: .7, vault: 1, clink: .6, pour: .9 };
+const LOUD = { tune: .3, violin: .2, shovel: .24, robin: .5, step: .2, crackle: .11, joint: .2, doors: .035, shop: .028, chuff: .14, whistle: .028, jingle: .022, snowball: .16, room: .35, fire: 3.4, cup: .3, grinder: .3, brew: .4, steam: .4, square: 1, church: .19, hymn: .7, nave: .8, organ: 1, music: 1, winding: .5, bath: .5, oven: .55, choir: .9, feast: .7, vault: 1, clink: .6, pour: .9 };
