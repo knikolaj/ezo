@@ -27,9 +27,14 @@ const shut = back => { if (!open) return; const b = open; open = null; clearTime
 const rest = () => { clearTimeout(idle); if (open) idle = setTimeout(shut, 20000); };
 const show = b => {
   shut(); open = b; b.setAttribute('aria-expanded', 'true');
-  const p = document.getElementById(b.getAttribute('aria-controls')), r = bar.getBoundingClientRect(); p.hidden = false;
-  p.style.left = Math.max(12 - r.left, Math.min(b.offsetLeft, innerWidth - 12 - r.left - p.offsetWidth)) + 'px'; rest();
+  document.getElementById(b.getAttribute('aria-controls')).hidden = false; lay(); rest();
 };
+/* over its button, inside the screen; on a phone the bar takes two rows and leaves less room above */
+const lay = () => {
+  if (!open) return; const b = open, p = document.getElementById(b.getAttribute('aria-controls')), r = bar.getBoundingClientRect();
+  p.style.maxHeight = Math.max(120, r.top - 18) + 'px'; p.style.left = Math.max(12 - r.left, Math.min(b.offsetLeft, innerWidth - 12 - r.left - p.offsetWidth)) + 'px';
+};
+addEventListener('resize', lay);
 bar.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.hasAttribute('aria-controls')) { if (open === b) shut(); else show(b); }
@@ -46,4 +51,26 @@ const unfolded = s => { try { return s.matches(':open'); } catch { return false;
 window.freeKeys = e => { const s = e.target; if (!mouse || s.tagName !== 'SELECT' || !/^Arrow/.test(e.key) || unfolded(s)) return false; s.blur(); return true; };
 addEventListener('keydown', e => { if (e.key === 'Escape') shut(bar.contains(document.activeElement)); });
 document.addEventListener('fullscreenchange', () => { const on = !!document.fullscreenElement; full.classList.toggle('on', on); full.ariaLabel = full.title = on ? 'Exit full screen' : 'Full screen'; });
+}
+{
+/* the mixer: every kind of sound of the town has its own loudness. The slider is squared, so an even step is an even step to the ear; a click on the name mutes it.
+   keep: where the choice is stored, {kind: [slider 0..150, off]}; tell(levels, kind) passes it on */
+const KINDS = { steps: 'Footsteps', wind: 'Wind and snow', road: 'Cars', tram: 'Tram', train: 'Train', clock: 'Church clock', homes: 'Music at home', birds: 'Birds', bells: 'Shops and sleigh', fires: 'Street fires', work: 'Shovel, snowballs', place: 'Café, church…' };
+window.townMixer = (names, keep, tell) => {
+  const box = document.getElementById('kinds'), rows = {}, at = k => { const v = keep[k]; return Array.isArray(v) && v[0] >= 0 && v[0] <= 150 ? v : [100, 0]; };
+  const levels = () => Object.fromEntries(Object.keys(rows).map(k => { const [v, off] = at(k); return [k, off ? 0 : (v / 100) ** 2]; }));
+  const show = () => { for (const [k, { name, range }] of Object.entries(rows)) { const [v, off] = at(k); name.setAttribute('aria-pressed', !off); range.value = v; range.classList.toggle('off', !!off); } };
+  const put = (k, v, off, done) => { keep[k] = [v, off ? 1 : 0]; show(); tell(levels(), done && !off && v ? k : null); };
+  for (const [k, name] of Object.entries({ ...KINDS, ...names })) {
+    if (!name) continue;
+    const row = document.createElement('div'), b = document.createElement('button'), r = document.createElement('input');
+    row.className = 'row'; b.className = 'kind'; b.textContent = name; b.title = 'Click to mute or bring back';
+    Object.assign(r, { type: 'range', min: 0, max: 150, step: 5, ariaLabel: name }); row.append(b, r); box.append(row); rows[k] = { name: b, range: r };
+    b.onclick = () => { const [v, off] = at(k); put(k, v || 100, !off, true); };
+    r.oninput = () => put(k, +r.value, 0); r.onchange = () => { put(k, +r.value, 0, true); r.blur(); };
+  }
+  document.getElementById('hush').onclick = () => { for (const k in rows) keep[k] = [at(k)[0], 1]; show(); tell(levels()); };
+  document.getElementById('even').onclick = () => { for (const k in rows) delete keep[k]; show(); tell(levels()); };
+  show(); return levels;
+};
 }

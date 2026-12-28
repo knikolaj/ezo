@@ -1317,14 +1317,16 @@ function bathSteam(){const t=tf(mid.par),k=inside()=='baths'?1:.6;for(const[x,y,
 /* the place we listen to is lit a little warmer */
 function spotLight(p){const on=inside(),s=SPOTS[on];if(!s||on=='baths'||(s.par||1)!=p)return;g.save();slide(p);glow(s.x+s.w/2,s.y+s.h*.6,on=='choir'?110:84,.36+.05*Math.sin(T*(on=='bakery'?5.3:1.1)));g.restore()}
 /* ---------- sound: the street as it is on the screen, heard from where the camera is; every hour a quiet church bell ---------- */
-let snd=null,sndT=0,hour=new Date().getHours(),heard=new WeakMap();
+let snd=null,sndT=0,hour=new Date().getHours(),heard=new WeakMap(),ears=[],earAt=1;
 const once=(o,k,v)=>{let m=heard.get(o);if(!m)heard.set(o,m={});if(m[k]===v)return false;const was=k in m;m[k]=v;return was};
 /* at: the moment on the audio clock these sounds belong to, when the town runs a little ahead of the ear */
 let birdAt=ur(6,30);const SPOTMUSIC={choir:1,wine:1};
 function sounds(dt,at){if(!snd||!set.sound||snd.ctx.state!='running')return;const hit=(k,p,v)=>snd.hit(k,p,v,at),side=x=>cl((x-CX)/HALF*.8,-.9,.9),near=x=>1/(1+(Math.max(0,Math.abs(x-CX)-HALF*.6)/330)**2);
  /* a robin sings when the sun is up and the air is calm, most of all in the morning */if((birdAt-=dt)<0){birdAt=morning()?ur(9,26):ur(70,200);if(pal.star<.6&&squall<.3&&gale<.2)hit('robin',ur(-.8,.8),ur(.45,1))}
  if(playing&&!playing.on&&playing.t>2.4&&!SPOTMUSIC[inside()]){playing.on=1;snd.tune(playing.name,side(tf(1).x+playing.w.x),playing.t-2.4).catch(()=>{})}
- let steps=0;for(const p of people){if(p.pose=='dig'&&p.u>=0&&p.u<.3&&once(p,'dig',p.n1)&&!away(p.x,p.y,200))hit('shovel',side(p.x),near(p.x));if(p.s>4&&p.al>.5&&!(p.hold>0)&&once(p,'step',Math.floor(p.g/Math.PI))&&steps<3){const v=near(p.x)*(p.y>1000?.75:.32)*(p.kid?.6:1)*ur(.7,1);if(v>.06){steps++;hit('step',side(p.x),v)}}const c=p.q[0];if(c?.a=='in'&&once(p,'door',c)&&c.w<1)hit('shop',side(p.x),near(p.x))}
+ /* of the whole crowd only one or two walkers are heard at a time, each until they stop or go away: every step of everybody is just a rustle */
+ {const walks=p=>p.s>4&&p.al>.5&&!(p.hold>0)&&near(p.x)>.55;ears=ears.filter(p=>walks(p)&&people.includes(p));if((earAt-=dt)<0&&ears.length<2){earAt=ur(2,7);const l=people.filter(p=>walks(p)&&!ears.includes(p)),n=l.filter(p=>p.y>1000);if(l.length)ears.push(up(n.length?n:l))}}
+ for(const p of people){if(p.pose=='dig'&&p.u>=0&&p.u<.3&&once(p,'dig',p.n1)&&!away(p.x,p.y,200))hit('shovel',side(p.x),near(p.x));if(ears.includes(p)&&once(p,'step',Math.floor(p.g/Math.PI)))hit('step',side(p.x),near(p.x)*(p.y>1000?.65:.35)*(p.kid?.6:1)*ur(.75,1));const c=p.q[0];if(c?.a=='in'&&once(p,'door',c)&&c.w<1)hit('shop',side(p.x),near(p.x))}
  let road=0,rp=0;for(const o of[...far1,...near1]){const v=near(o.x)*cl(o.cv/90);road+=v;rp+=v*side(o.x);if(o.pas&&once(o,'open',o.door>.02))hit('doors',side(o.x),near(o.x))}
  if(Math.random()<dt*1.6)hit('crackle',side(1086),near(1086));for(const b of balls)if(b.t>b.f-.02&&!b.hit&&(b.hit=1))hit('snowball',side(b.x),.7*near(b.x));
  if((sndT-=dt)<0){sndT=.12;snd.state({wind:cl(squall*.75+wind*.16+gale*.4,0,1.5),snow:+set.snow?cl(.3+squall):0,high:Math.min(1,cy),road:[cl(road,0,1.4),road?rp/road:0],place:set.place,at});const h=new Date().getHours();if(h!=hour){hour=h;bell()}}}
@@ -1335,8 +1337,8 @@ function quiet(k=.4){if(snd)snd.volume(set.sound&&!paused?set.vol:0,k)}
 let behind=0,ahead=0;
 function unseen(){if(!snd||!set.sound||paused||busy||snd.ctx.state!='running')return;const now=snd.ctx.currentTime;for(ahead=Math.max(ahead,now);ahead<now+2.4;ahead+=.05){live(.05);sounds(.05,ahead)}}
 function background(){clearInterval(behind);if(document.hidden){ahead=0;unseen();behind=setInterval(unseen,1000)}}
-function sound(on){set.sound=on;if(on&&!snd&&window.townSound)snd=townSound(new AudioContext({latencyHint:'playback'}),window.TAPES&&(async n=>Uint8Array.from(atob(window.TAPES[n]),c=>c.charCodeAt(0)).buffer));if(on)snd?.ctx.resume();else if(snd)setTimeout(()=>{if(!set.sound)snd.ctx.suspend()},900);quiet(on?.9:.25);showSnd()}
-const showSnd=()=>{$('sound').setAttribute('aria-pressed',!!set.sound);$('vol').hidden=!set.sound;$('vol').value=Math.round(set.vol*100)};
+function sound(on){set.sound=on;if(on&&!snd&&window.townSound)snd=townSound(new AudioContext({latencyHint:'playback'}),window.TAPES&&(async n=>Uint8Array.from(atob(window.TAPES[n]),c=>c.charCodeAt(0)).buffer));if(on){snd?.mix(levels());snd?.ctx.resume()}else if(snd)setTimeout(()=>{if(!set.sound)snd.ctx.suspend()},900);quiet(on?.9:.25);showSnd()}
+const showSnd=()=>{$('sound').setAttribute('aria-pressed',!!set.sound);$('vol').hidden=$('mix').hidden=!set.sound;$('vol').value=Math.round(set.vol*100)};
 const louder=d=>{set.vol=cl(Math.round((set.vol+d)*20)/20);if(!set.sound&&d>0)sound(true);quiet(.15);showSnd();save()};
 /* controls */
 const pop=$('pop');let sel=-1,timer;
@@ -1376,7 +1378,8 @@ const showG=()=>$('gpu').setAttribute('aria-pressed',!!GP);
 $('names').onclick=()=>{set.names=!set.names;$('names').setAttribute('aria-pressed',set.names);save();if(paused&&!busy)frame(0)};
 const showP=()=>{$('pause').setAttribute('aria-pressed',paused);$('pause').ariaLabel=$('pause').title=paused?'Resume':'Pause'};
 $('pause').onclick=()=>{paused=!paused;showP();quiet()};
-/* every visit starts silent; only the volume is remembered */
+if(!set.mix||typeof set.mix!='object')set.mix={};const levels=window.townMixer({tram:'Bus doors',train:'',bells:'Shop doors',place:'Baths, cellar…'},set.mix,(l,k)=>{snd?.mix(l);sndT=0;if(k)snd?.taste(k);save()});
+/* every visit starts silent; only the volume and the mixer are remembered */
 set.sound=false;$('sound').hidden=false;$('sound').onclick=()=>sound(!set.sound);$('vol').oninput=e=>{set.vol=e.target.value/100;quiet(.15);save()};$('vol').addEventListener('change',()=>$('vol').blur());showSnd();document.addEventListener('visibilitychange',background);
 /* where we listen from: the street or one of SPOTS; the place itself and the Atmosphere menu both switch it */
 const listen=p=>{set.place=$('place').value=p;sndT=0;if(!set.sound)sound(true);save()};

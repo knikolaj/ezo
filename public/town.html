@@ -58,6 +58,11 @@
   <button id="names" class="icon" aria-pressed="false" aria-label="Show who is here" title="Show who is here"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.3"/><path d="M2.8 19c.4-3.6 2.9-5.6 6.2-5.6s5.8 2 6.2 5.6M15.6 5.5a3.2 3.2 0 0 1 0 6M17.6 13.9c2 .7 3.3 2.5 3.6 5.1"/></svg></button>
   <button id="sound" class="icon" aria-pressed="false" aria-label="Sound" title="Sound: key M, louder and quieter with + and -" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="yes" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="no" d="m16 9.5 5 5m0-5-5 5"/></svg></button>
   <input id="vol" type="range" min="0" max="100" step="1" aria-label="Volume" hidden>
+  <button id="mix" class="icon" aria-expanded="false" aria-controls="mixer" aria-label="Sound mixer" title="Which sounds are heard, and how loud" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 4v9m0 5v2M12 4v2m0 5v9M18 4v7m0 5v4"/><circle cx="6" cy="15.5" r="2.3"/><circle cx="12" cy="8.5" r="2.3"/><circle cx="18" cy="13.5" r="2.3"/></svg></button>
+  <div id="mixer" class="panel hold" hidden>
+    <div id="kinds"></div>
+    <div class="two"><button id="hush">All off</button><button id="even">As it was</button></div>
+  </div>
   <button id="pause" class="icon" aria-pressed="false" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="no" d="M9 6v12M15 6v12"/><path class="yes" d="M8.5 5.5v13l10-6.5z"/></svg></button>
   <button id="full" class="icon" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="no" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="yes" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
 </nav>

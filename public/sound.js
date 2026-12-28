@@ -46,6 +46,8 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
   const crunch = (t, v, to) => { const k = rnd(.85, 1.15); burst(t, 'lowpass', 260 * k, .5, v * .8, .012, .09, to); for (let i = 0; i < 5; i++) burst(t + .008 + i * rnd(.012, .022), 'bandpass', rnd(1500, 3300) * k, 1.2, v * rnd(.35, .8), .002, .028, to); };
   const BOOTS = 16; let boots = null;
   { const o = new OfflineAudioContext(1, Math.ceil(BOOTS * .3 * rate), rate); for (let i = 0; i < BOOTS; i++) crunch(i * .3 + .001, 1, o.destination); o.startRendering().then(b => { boots = b; }).catch(() => {}); }
+  /* the listener's own mixer: how loud each kind of sound is, 1 = as painted. The names are those of KINDS in bar.js */
+  const level = {}, lv = k => level[k] ?? 1, OF = { step: 'steps', joint: 'tram', doors: 'tram', chuff: 'train', whistle: 'train', shop: 'bells', jingle: 'bells', robin: 'birds', crackle: 'fires', shovel: 'work', snowball: 'work' };
   const HIT = {
     step(t, v, to) {
       if (!boots) return crunch(t, v, to);
@@ -80,7 +82,8 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
   HIT.shovel = cut('shovel', [0, 1.3, 2.55, 3.8], 1.1);
   HIT.robin = cut('robin', [0, 2.75, 8.25, 11.2, 13.95, 16.7, 19.45, 22.4], 2.6);
   /* somebody plays behind a window: heard through the glass, from second `from` of the piece */
-  const tune = async (name, pan, from = 0) => { const t0 = ctx.currentTime, b = TAPE[name] ?? await tape(name), t = ctx.currentTime + .05; from += t - t0; if (from > b.duration - 2) return; play(b, t, LOUD.tune, filter('lowpass', 1900, .3, panner(Math.max(-1, Math.min(1, pan)), air)), { from, up: from > .3 ? .8 : .05, down: .8 }); };
+  const homes = gain(1, air); let homesTill = 0;
+  const tune = async (name, pan, from = 0, most = Infinity) => { const t0 = ctx.currentTime, b = TAPE[name] ?? await tape(name), t = ctx.currentTime + .05; from += t - t0; if (from > b.duration - 2) return; const sec = Math.min(most, b.duration - from); play(b, t, LOUD.tune, filter('lowpass', 1900, .3, panner(Math.max(-1, Math.min(1, pan)), homes)), { from, sec, up: from > .3 ? .8 : .05, down: .8 }); homesTill = t + sec; };
   /* the end of a recording fades into its beginning. An mp3 has a little silence at both ends, and not every browser cuts it off */
   const ring = b => {
     const c = b.getChannelData(0), quiet = i => Math.abs(c[i]) < 1e-4; let from = 0, to = b.length; while (from < to && quiet(from)) from++; while (to > from && quiet(to - 1)) to--;
@@ -131,6 +134,7 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
   const hit = (name, pan = 0, v = 1, t = ctx.currentTime + .005) => {
     const high = AWAY[name] > .5, inside = name in INSIDE, room = ROOM[TABLE[name] ?? 'cafe'], p = panner(Math.max(-1, Math.min(1, pan)), inside ? room.out : name === 'church' ? tower : high ? air : street);
     if (inside) { if (room.ready) INSIDE[name](t, v * LOUD[name], p); return; }
+    if (OF[name]) { v *= lv(OF[name]); if (v < .001) return; }
     if (AWAY[name]) { const s = gain(AWAY[name], name === 'church' ? towerFar : echo); p.connect(s); }
     HIT[name](t, v * LOUD[name], p);
   };
@@ -144,12 +148,24 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
     } catch { /* the bell strikes without it */ }
     for (let i = 0; i < strokes; i++) hit('church', pan, v, t + i * 2.6);
   };
+  /* a taste of one kind of sound, for the mixer: many of them are rare. Wind, traffic and places are heard all the time and need none */
+  const several = (name, n, gap, v = .75, from = .05) => { for (let i = 0; i < n; i++) hit(name, 0, v, ctx.currentTime + from + i * gap); };
+  const TASTE = {
+    steps: () => several('step', 5, .5, .6), tram: () => { several('joint', 2, .7); several('doors', 1, 0, 1, 1.5); }, train: () => { several('whistle', 1, 0, .9); several('chuff', 6, .26, .8, 1.6); },
+    clock: () => several('church', 1, 0, .96), bells: () => { several('shop', 1, 0, 1); several('jingle', 8, .12, .5, 1); }, fires: () => several('crackle', 9, .13, 1),
+    birds: () => tape('robin').then(() => several('robin', 1, 0, .8)), work: () => tape('shovel').then(() => { several('shovel', 1, 0, 1); several('snowball', 1, 0, .7, 1.5); }),
+    homes: () => { if (ctx.currentTime > homesTill) return tune('violin1', 0, 4, 6); },
+  };
+  let tasted = 0;
+  const taste = k => { if (!TASTE[k] || lv(k) < .001 || ctx.currentTime < tasted) return; tasted = ctx.currentTime + 1.2; Promise.resolve(TASTE[k]()).catch(() => {}); };
   const AWAY = { robin: .35, church: 1, whistle: 1, chuff: .7, jingle: .8, shop: .2 }; // how much of it comes back from the hills
   return {
     ctx, master,
     /* cubed: an even step on the slider is an even step to the ear */
     volume(v, k = .12) { ease(master.gain, 1.1 * v ** 3, k); },
-    hit, coffee, open, clock, tune,
+    hit, coffee, open, clock, tune, taste,
+    /* {kind: loudness}; long sounds follow at the next state() */
+    mix(o) { Object.assign(level, o); },
     /* the name of the piece that plays now, if any */
     playing(name) { const p = ROOM[name]?.now; return p && ctx.currentTime < p.until ? p.piece : null; },
     /* slow state of the town, a few times a second */
@@ -165,15 +181,16 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
       if (seated && place === 'wine' && now > nextToast) { if (nextToast) { const x = rnd(-.6, .6); if (Math.random() < .5) hit('pour', x, rnd(.6, 1), now); hit('clink', x, rnd(.5, 1), now + rnd(5, 9)); } nextToast = now + rnd(14, 34); }
       if (seated && here.pieces && now >= (here.next ?? 0)) perform(here);
       for (const r of Object.values(ROOM)) {
-        const on = r === here && seated; ease(r.out.gain, on ? 1 : 0, .5);
+        const on = r === here && seated; ease(r.out.gain, on ? lv('place') : 0, .4);
         if (on) { r.left = 0; for (const q of r.loops) if (!q.s) spin(q); } else if (r.loops.length) { r.left ||= now; if (now - r.left > 8) for (const q of r.loops) if (q.s) halt(q); }
       }
       const shut = seated && !here.open; ease(outside.gain, shut ? here.street ?? .12 : seated ? .7 : 1, .5); ease(pane.frequency, shut ? 520 : 15000, .4);
-      for (const g of [tower, towerFar]) ease(g.gain, shut ? 1.2 : 1, .5);
-      ease(indoors.gain, shut ? .2 : 0, .5); // the window pane would swallow the melody of the organ, so in a closed room some of it comes in directly
-      ease(wind.g, .14 + .2 * w + .1 * high, .8); ease(wind.f, 300 + 260 * w, 1.2); ease(gust.g, .01 + .1 * w * w, .9); ease(gust.f, 620 + 520 * w, 1.5); ease(hush.g, .014 + .026 * snow, 1);
+      for (const g of [tower, towerFar]) ease(g.gain, (shut ? 1.2 : 1) * lv('clock'), .3);
+      ease(homes.gain, lv('homes'), .2); ease(indoors.gain, shut ? .2 * lv('clock') : 0, .5); // the window pane would swallow the melody of the organ, so in a closed room some of it comes in directly
+      const W = lv('wind'), R = lv('road'), Q = lv('tram');
+      ease(wind.g, W * (.14 + .2 * w + .1 * high), .8); ease(wind.f, 300 + 260 * w, 1.2); ease(gust.g, W * (.01 + .1 * w * w), .9); ease(gust.f, 620 + 520 * w, 1.5); ease(hush.g, W * (.014 + .026 * snow), 1);
       ease(streetTone.frequency, 9000 - 6800 * high, .4); ease(street.gain, 1 - .55 * high, .4);
-      ease(road.g, .13 * r); ease(road.p, rp); ease(wet.g, .03 * r); ease(wet.p, rp); ease(rails.g, .24 * tr); ease(rails.p, tp); ease(humG.gain, .012 * tr); ease(hum.frequency, 62 + 74 * sp, .3); due = 0;
+      ease(road.g, R * .13 * r); ease(road.p, rp); ease(wet.g, R * .03 * r); ease(wet.p, rp); ease(rails.g, Q * .24 * tr); ease(rails.p, tp); ease(humG.gain, Q * .012 * tr); ease(hum.frequency, 62 + 74 * sp, .3); due = 0;
     },
   };
 };

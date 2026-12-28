@@ -8,7 +8,7 @@ There are two towns to choose from under **Atmosphere** in the bar: a snowy Alpi
 
 In the Alpine town the camera slowly rises to the rooftops and back. The arrow keys always work: up and down move the camera, left and right follow the street when it does not fit the screen. **C** switches between street and rooftops, and **Atmosphere** has fixed views and the automatic one. On an upright (portrait) screen the camera steps back, so more of the town, the mountains and the sky fit in; dragging sideways works too.
 
-Both towns have sound, off at every visit until you turn it on: wind, steps in the snow, traffic, the tram and the train, shop doors, and the church clock on the hour. Use the speaker button and slider, or **M** to mute and **+** / **-** for volume.
+Both towns have sound, off at every visit until you turn it on: wind, steps in the snow, traffic, the tram and the train, shop doors, and the church clock on the hour. Use the speaker button and slider, or **M** to mute and **+** / **-** for volume. The mixer button next to the slider sets every kind of sound apart: click a name to mute it, drag its slider to make it louder or quieter (rare sounds play a short sample).
 
 In the Alpine town, click the café (the shop with steam over its sign) to listen from inside: a murmur of voices, cups, the coffee machine now and then, and the street muffled behind the glass. Click the window with the fireplace, just above the café, for a crackling fire. More places to listen from: the stalls by the tree (a Christmas square), the music shop (two gramophone records from 1921 and 1922) and the church on the hill (Bach on a church organ).
 
