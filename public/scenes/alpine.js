@@ -485,6 +485,15 @@ function church(c,L){const X=CH.x,Y=CH.y,st='#d8ccc0',sd='#c3b5ab',lt='#ece3d8';
 /* the clock hands */
 function clockHands(){const d=new Date(),m=d.getMinutes()/60,h=d.getHours()/12+m/12,x=CH.tx,y=CH.y+CH.ty,k=(a,r,w)=>line(g,[[x-Math.sin(a*TAU)*2,y+Math.cos(a*TAU)*2],[x+Math.sin(a*TAU)*r,y-Math.cos(a*TAU)*r]],A(INK,.2),w);k(h,6.6,1.8);k(m,10,1.2);ell(g,x,y,1.3,1.3,A('#b99655',.3))}
 /* a hillside cottage, x is its left corner and y the ground: a long house with a dormer, or a chalet with its gable and balcony to the valley */
+const hutDoor=i=>{let d;keep(700+i*37,()=>{const s=rr(.42,.5),chalet=R()<.5,w=(chalet?rr(68,80):rr(78,94))*s;d=w*(chalet?.42:.62)+2.4});return d};
+/* somebody has already been through the snow: from every door a narrow path runs to the lane, to the door of a neighbour below, or down the slope */
+function trodden(c,huts){const D=huts.map(([x,y],i)=>[x+hutDoor(i),y+1.5]),out=[];
+ D.forEach(([x,y],i)=>{let to=null,m=150;for(const[a,b]of[...PATH.map(p=>[p[0],p[1]]),...D.filter((q,j)=>j!=i&&q[1]>y+9).map(q=>[q[0]+(q[0]<x?5:-5),q[1]+3.5])]){const d=Math.hypot(a-x,(b-y)*1.6);if(b>y+7&&d<m){m=d;to=[a,b]}}to||=[x+rr(-34,34),y+rr(56,84)];
+  const[a,b]=to,e=Math.min(9,(b-y)*.5),bend=rr(-7,7),n=Math.ceil(Math.hypot(a-x,b-y)/1.5),p=[];for(let j=0;j<=n;j++){const t=j/n,u=1-t;p.push([u*u*u*x+3*u*u*t*(x+bend*.3)+3*u*t*t*(x+(a-x)*.62+bend)+t*t*t*a+Math.sin(t*9+i)*.8*Math.sin(t*Math.PI),u*u*u*y+3*u*u*t*(y+e)+3*u*t*t*(b-e*.6)+t*t*t*b])}out.push(...p);
+  const z=.75+(y-380)/420;c.lineCap=c.lineJoin='round';for(const[w,q,dy,al]of[[5.4,'#fbfcff',-.7,.95],[3.8,'#8f9ac2',.1,.9],[2.5,'#b3bcd9',.8,.95]]){c.globalAlpha=al;line(c,p.map(q=>[q[0],q[1]+dy]),q,w*z)}
+  /* the footprints themselves, left and right by turns */
+  c.globalAlpha=.75;for(let j=1;j<p.length-1;j+=2){const[u,v]=p[j],[u1,v1]=p[j+1],l=Math.hypot(u1-u,v1-v)||1,k=(j>>1)%2?.62:-.62;ell(c,u-(v1-v)/l*k*z,v+(u1-u)/l*k*z*.7,.72*z,.6*z,'#67729e')}
+  /* the doorstep, trodden flat */c.globalAlpha=.8;ell(c,x,y+.8,5*z,1.5*z,'#b3bbd8');c.globalAlpha=1});return out}
 function cottage(c,L,x,y){const s=rr(.42,.5),chalet=R()<.5,w=(chalet?rr(68,80):rr(78,94))*s,h=(chalet?46:43)*s,col=pick(FACADE),wood=pick(['#8b6248','#775544','#9a7050','#6d5550']),dk=sh(wood,-.32),roof=pick(ROOF),st='#a59da2',my=y-h*.5;
  const win=(X,Y,a,b,lit)=>{rect(c,X-.7,Y-.7,a+1.4,b+1.4,'#efe4d2');rect(c,X,Y,a,b,'#4c5470');L.wins.push({x:X,y:Y,w:a,h:b,col:pick(WARM),r:lit??R()*.8,cur:1,fr:'#e8c8a0',s:.2})},
   shut=(X,Y,a,b,k)=>{for(const q of[X-3,X+a+.9]){rect(c,q,Y-.4,2.1,b+.8,k);rect(c,q,Y+b*.45,2.1,.5,sh(k,-.3))}},
@@ -519,9 +528,12 @@ function cottage(c,L,x,y){const s=rr(.42,.5),chalet=R()<.5,w=(chalet?rr(68,80):r
  for(let i=0;i<4;i++)ell(c,x+rr(0,w),y+rr(1.2,2.4),rr(3,7),rr(.7,1.3),SNOW)}
 const hill=new Layer(.25,.26,(c,L)=>{L.firs=[];const p=[[-M,H]];for(let x=-M;x<=W+M;x+=16)p.push([x,hillY(x)]);p.push([W+M,H]);const e=wash(c,p,'#e6eaf6',26,.06);for(let i=0;i<130;i++){const x=rr(-M,W+M),y=hillY(x)+rr(4,130);c.globalAlpha=rr(.1,.35);ell(c,x,y,rr(20,70),rr(1.5,5),'#a9b4d4')}c.globalAlpha=1;keep(41,()=>trail(c,L));e();
  /* trees, cottages and the church, painted back to front */
- const t0=[];for(let i=0;i<330;i++){const x=rr(-M,W+M),y=hillY(x)+rr(-1,120);if(x>1282&&x<1546&&y<446||onPath(x,y,7,30))continue;t0.push([y,()=>{const s=rr(.55,.95)*(.62+(y-350)/420);L.firs.push([x,y,s]);fir(c,x,y,s)},x])}
+ const t0=[];for(let i=0;i<330;i++){const x=rr(-M,W+M),y=hillY(x)+rr(-1,120);if(x>1282&&x<1546&&y<446||onPath(x,y,7,30))continue;t0.push([y,(to=c)=>{const s=rr(.55,.95)*(.62+(y-350)/420);if(to==c)L.firs.push([x,y,s]);fir(to,x,y,s)},x])}
  /* lit windows are drawn over the whole layer, so nothing may stand in front of a cottage */
  const huts=[];for(let i=0;i<120&&huts.length<30;i++){const x=rr(700,1900),y=hillY(x)+rr(18,112);if(huts.some(q=>Math.abs(q[0]-x)<54&&Math.abs(q[1]-y)<46)||x>1262&&x<1556&&y<446||onPath(x+12,y,18,26))continue;huts.push([x,y]);t0.push([y,()=>keep(700+huts.findIndex(h=>h[0]==x)*37,()=>cottage(c,L,x,y))])}
+ let way=[];keep(1707,()=>{way=trodden(c,huts)});
+ /* a fir that would hide a path is painted on nothing, so the others keep their random numbers */
+ const dry=mkc(1,1).getContext('2d');for(const q of t0)if(q.length>2&&way.some(p=>Math.abs(p[0]-q[2])<5&&p[1]<q[0]+2&&p[1]>q[0]-15)){const f=q[1];q[1]=()=>f(dry)}
  {const free=t0.filter(q=>q.length<3||!huts.some(h=>q[0]>h[1]&&q[0]-56<h[1]&&q[2]>h[0]-13&&q[2]<h[0]+55));t0.length=0;t0.push(...free)}
  t0.push([CH.y-3,()=>church(c,L)]);
  t0.sort((a,b)=>a[0]-b[0]).forEach(q=>q[1]());L.lights.push([CH.x,CH.y-30,150,.55])},{mist:[430,640,.7],wob:1.1,soft:.45});
@@ -634,6 +646,9 @@ function ground(c,L,X){const k=(X+M)/(W+2*M);
  for(let i=0;i<190*k;i++){c.globalAlpha=.4;ell(c,rr(-M,X),rr(1034,1078),rr(3,7),rr(1.2,2.2),'#a9b3d0')}c.globalAlpha=1;}
 /* the side of a house on the square, seen at a slant: the floors, bands and windows of its front go on round the corner and run together towards the horizon.
    x is the corner, k the way the wall goes; d is the depth along the wall, 0 at the corner and 1 at the back */
+const cornerW=[];
+/* a friend's room shines round the corner as bright as the friend's own window */
+function corners(){for(const z of cornerW){z.of||=front.wins.filter(w=>Math.abs(w.y+w.h/2-z.row)<12&&(z.k>0?w.x+w.w<=z.edge:w.x>=z.edge)).sort((a,b)=>z.k*(b.x-a.x))[0];const w=z.of,a=taken(w)?cl(F[w.seat].lv*1.15):w.lv*(1-.45*(w.shut||0));if(a>.01){g.globalAlpha=a;g.drawImage(z.cn,z.x,z.y,z.w,z.h)}}g.globalAlpha=1}
 function flank(c,L,x,k,o){const HZ=668,W0=46,s1=.811,sc=d=>1/(1+(1/s1-1)*d),X=(d,out=0)=>x+k*(W0*(1-sc(d))/(1-s1)+out*sc(d)),Y=(y,d)=>HZ+(y-HZ)*sc(d),P=(d,y,out)=>[X(d,out),Y(y,d)],Q=(d0,d1,y0,y1,f,out=0,g=c)=>poly(g,[P(d0,y0,out),P(d1,y0,out),P(d1,y1,out),P(d0,y1,out)],f);
  const fh=96,top=BASE-3*fh-116,rh=104,col=sh(o.col,-.17),stone=sh(o.col,.16),st=sh(stone,-.12);
  const e=wash(c,[P(0,top),P(1,top),P(1,BASE),P(0,BASE)],col,14,.1);
@@ -646,7 +661,9 @@ function flank(c,L,x,k,o){const HZ=668,W0=46,s1=.811,sc=d=>1/(1+(1/s1-1)*d),X=(d
  /* windows on the same lines as those of the front */
  for(let i=0;i<3;i++)for(const d of[.2,.56]){const y=BASE-116-(i+1)*fh+21,h=61,a=d,b=d+.2,t=.028;Q(a-t*.4,b+t*1.6,y-3,y+h+7,'rgba(45,28,62,.28)');Q(a-t,b+t,y-4,y+h+3,stone);Q(a-t*1.5,b+t*1.5,y-10,y-4,sh(stone,.12));Q(a-t*1.5,b+t*1.5,y+h+2,y+h+6,sh(stone,.16));
   const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#63748f');g.addColorStop(1,'#38425c');Q(a,b,y,y+h,g);const bars=q=>{const F='#e6dac6';Q(a,a+.022,y,y+h,F,0,q);Q(b-.022,b,y,y+h,F,0,q);Q((a+b)/2-.013,(a+b)/2+.013,y,y+h,F,0,q);for(const v of[0,.29,.64,.965])Q(a,b,y+h*v,y+h*v+1.8,F,0,q)};bars(c);Q(a,a+.012,y,y+h,'rgba(45,28,62,.4)');
-  const r=R(),w=pick(WARM);L.shops.push(q=>{if(r>pal.on)return;const f=q.createLinearGradient(0,y,0,y+h);f.addColorStop(0,sh(w,.1));f.addColorStop(1,sh(w,-.16));Q(a,b,y,y+h,f,0,q);q.globalAlpha=.55;Q(a,a+.055,y,y+h,'#c98f6a',0,q);Q(b-.055,b,y,y+h,'#c98f6a',0,q);q.globalAlpha=1;bars(q)});
+  const r=R(),w=pick(WARM),glass=q=>{const f=q.createLinearGradient(0,y,0,y+h);f.addColorStop(0,sh(w,.1));f.addColorStop(1,sh(w,-.16));Q(a,b,y,y+h,f,0,q);q.globalAlpha=.55;Q(a,a+.055,y,y+h,'#c98f6a',0,q);Q(b-.055,b,y,y+h,'#c98f6a',0,q);q.globalAlpha=1;bars(q)};
+  /* the window by the corner looks out of the same room as the last window of the front: they are lit together (corners()) */
+  if(d<.5){const X0=k>0?x:x-W0,cn=mkc(W0*S,(h+4)*S),q=cn.getContext('2d');q.setTransform(S,0,0,S,-X0*S,-(y-2)*S);glass(q);cornerW.push({cn,x:X0,y:y-2,w:W0,h:h+4,edge:x,k,row:y+h/2})}else L.shops.push(q=>{if(r<=pal.on)glass(q)});
   snowOn(c,...(k>0?[...P(a-t*1.5,y+h+2),...P(b+t*1.5,y+h+2)]:[...P(b+t*1.5,y+h+2),...P(a-t*1.5,y+h+2)]),2);snowOn(c,...(k>0?[...P(a-t*1.5,y-10),...P(b+t*1.5,y-10)]:[...P(b+t*1.5,y-10),...P(a-t*1.5,y-10)]),2.2)}
  /* the board of the shop goes on round the corner, below it a plinth */
  Q(0,1,BASE-112,BASE-84,sh(o.shop,-.2));Q(0,1,BASE-112,BASE-109,sh(o.shop,.2));Q(0,1,BASE-87,BASE-84,sh(o.shop,.08));c.globalAlpha=.35;Q(0,1,BASE-84,BASE-74,'#2d1c3e');c.globalAlpha=1;Q(0,1,BASE-20,BASE,sh(st,-.18));Q(0,1,BASE-22,BASE-19,sh(st,.1));e();
@@ -659,9 +676,9 @@ function flank(c,L,x,k,o){const HZ=668,W0=46,s1=.811,sc=d=>1/(1+(1/s1-1)*d),X=(d
   poly(c,[P(d0-.07,y0+2,u),m,[m[0]-k*21,m[1]+2],[a[0]-k*17,a[1]+1]],SNOWS);poly(c,[P(d0-.07,y0,u),[m[0],m[1]-2],[m[0]-k*20,m[1]-1],[a[0]-k*15,a[1]-2]],SNOW);line(c,[[m[0],m[1]-1],P(d1+.07,y0+1,u)],SNOW,3);if(R()<.9)L.shops.push(q=>{if(pal.on<.3)return;poly(q,[g0,g1,g2,g3],'#f3bd6c');line(q,[[(g0[0]+g1[0])/2,(g0[1]+g1[1])/2],[(g3[0]+g2[0])/2,(g3[1]+g2[1])/2]],'#e6dac6',1)})}
  /* cornice, gutter snow and the ridge */
  poly(c,[P(0,top-3,6),P(1,top-3,6),P(1,top+4,3),P(0,top+4,3)],sh(stone,.12));for(let i=0;i<12;i++)Q(i/12,i/12+.045,top+4,top+9,sh(stone,-.14));c.globalAlpha=.34;Q(0,1,top+9,top+26,'#2d1c3e');c.globalAlpha=1;
- const S=(A,B,t)=>k>0?snowOn(c,A[0],A[1],B[0],B[1],t):snowOn(c,B[0],B[1],A[0],A[1],t);S(P(0,top-3,8),P(1,top-3,8),5);S(C(0,1),C(1,1),7);line(c,[C(0,0),C(0,1)],SNOW,3.4);line(c,[C(1,0),C(1,1)],SNOWS,2.4);for(let i=0;i<9;i++){const[a,b]=P(R(),top,7);poly(c,[[a-1.2,b],[a+1.2,b],[a,b+rr(4,11)]],'rgba(226,235,250,.85)')}
+ const SN=(A,B,t)=>k>0?snowOn(c,A[0],A[1],B[0],B[1],t):snowOn(c,B[0],B[1],A[0],A[1],t);SN(P(0,top-3,8),P(1,top-3,8),5);SN(C(0,1),C(1,1),7);line(c,[C(0,0),C(0,1)],SNOW,3.4);line(c,[C(1,0),C(1,1)],SNOWS,2.4);for(let i=0;i<9;i++){const[a,b]=P(R(),top,7);poly(c,[[a-1.2,b],[a+1.2,b],[a,b+rr(4,11)]],'rgba(226,235,250,.85)')}
  line(c,[P(1,top+6),P(1,BASE)],'#6e6f7d',2.4)}
-const front=new Layer(1,0,(c,L)=>{seats.length=0;leaves.length=0;posts.length=0;fairy.length=0;
+const front=new Layer(1,0,(c,L)=>{seats.length=0;cornerW.forEach(z=>drop(z.cn));cornerW.length=0;leaves.length=0;posts.length=0;fairy.length=0;
  /* square, pavements and road */
  upper(c);
  /* the ground is painted wider than W; a first pass over nothing uses up the random numbers the houses are used to */
@@ -1327,7 +1344,7 @@ function frame(dt){fr++;live(dt);indoor(dt);flap+=dt*(3+squall*4+gale*7);drift=M
  for(const l of[mount,hill])put(l,l.img);wins(hill,dt);put(hill,hill.lit);putOwn(hill);shine(hill);smoke(hill,dt);roofPowder(hill);g.save();cam(hill.par);clockHands();churchgoers(dt);skiing(dt);if(inside()=='church')glow(CH.x+20,CH.y-42,95,.5+.06*Math.sin(T*.9));g.restore();
  put(viad,viad.img);g.save();cam(viad.par);drawTrain();g.restore();
  for(const l of[back,mid]){smoke(l,dt);put(l,l.img);wins(l,dt);put(l,l.lit);putOwn(l);shine(l);strings(l);roofPowder(l);if(l==back){haze(.26);snowfall(0,dt)}}haze(.1);
- smoke(front,dt);put(front,front.img);wins(front,dt);put(front,front.lit);putOwn(front);g.save();cam(1);for(const k in VENUES)guests(VENUES[k],dt);shelves();g.restore();shine(front);roofPowder(front);
+ smoke(front,dt);put(front,front.img);wins(front,dt);put(front,front.lit);putOwn(front);g.save();cam(1);corners();for(const k in VENUES)guests(VENUES[k],dt);shelves();g.restore();shine(front);roofPowder(front);
  g.save();cam(1);vanes(dt);
  /* cat strolls along the ridge above the toy shop */
  if(cat.sit>0)cat.sit-=dt;else{cat.x+=dt*20*cat.d;if(cat.x>1312||cat.x<1232||Math.random()<dt*.12){if(cat.x>1312)cat.d=-1;if(cat.x<1232)cat.d=1;cat.nap=Math.random()<.4;cat.sit=cat.nap?ur(24,60):ur(8,26)}}drawCat();fox(dt);
