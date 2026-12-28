@@ -42,7 +42,7 @@ let F=[['Anna','writing an essay','work','#7a4636','#6f9490','#eebd7c'],['Mike',
 ['Mila','sketching a poster','tea','#3f7f86','#c9775a','#d9a5a0'],['Felix','reading a thesis','work','#c79a5e','#6a6f9a','#c6b98e'],
 ['Emma','baking plans','away','#e6c98c','#9c5a68','#b58d92']]
 .map(a=>({name:a[0],task:a[1],st:a[2],hair:a[3],top:a[4],wall:a[5],lv:a[2]=='off'?0:1,ph:Math.random()*9}));
-let set={time:'dusk',snow:'1',names:false,style:'drift',cam:'auto',sound:false,vol:.5,place:'town'};
+let set={time:'dusk',snow:'1',names:false,style:'drift',cam:'auto',sound:false,vol:.5,place:'town',fps:60};
 /* settings and English edits saved by the first version still load */
 try{const o=JSON.parse(localStorage.getItem('cozy-tbilisi-old')||'{}'),n=JSON.parse(localStorage.getItem('cozy-tbilisi')||'null'),s=n||{set:{...o.set,names:false},f:(o.f||[]).map(f=>/[\u0400-\u04ff]/.test((f.name||'')+(f.task||''))?{}:f)};Object.assign(set,s.set);(s.f||[]).forEach((o,i)=>F[i]&&Object.assign(F[i],o))}catch{}
 /* window.ROOM is set by net.js on an invite page: friends then come from the server, not from the demo list */
@@ -87,7 +87,7 @@ class Layer{constructor(par,fog,draw,o={}){this.par=par;this.fog=fog;this.draw=d
   this.a=o;this.b=null;this.mx=-1;if(!GP){if(!this.img||this.img.width!=o.width)[this.img,this.imC]=world();blendLayer(this)}todo.push(this);
   const s=mkc(510,270),y=s.getContext('2d',{willReadFrequently:true});y.drawImage(o,0,0,510,270);if(!this.al){const d=y.getImageData(0,0,510,270).data;this.al=new Uint8Array(137700).map((_,i)=>d[i*4+3])}y.globalCompositeOperation='source-in';rect(y,0,0,510,270,'#000');this.sil=s;
   this.l.clearRect(-M,0,W+2*M,H);for(const s of this.shops)s(this.l);
-  for(const w of this.wins){w.on=!taken(w)&&w.r<pal.on;w.lv=w.on?1:0;w.next=ur(5,240);litWin(this.l,w)}
+  for(const w of this.wins){w.own=null;w.on=!taken(w)&&w.r<pal.on;w.lv=w.on?1:0;w.next=ur(5,240);litWin(this.l,w)}
   this.ml=-1;this.newA=this.litAll=true;this.newB=false
  }}
 /* sky: warped gradient with blooms and drying lines */
@@ -144,7 +144,7 @@ const impasto=mkc(512,512);{const c=impasto.getContext('2d');rect(c,0,0,512,512,
 /* a layer keeps both paintings; the blended copy is refreshed now and then, because the drift is so slow */
 function blendLayer(l){const c=l.imC;c.clearRect(-M,0,W+2*M,H);c.globalAlpha=1;c.drawImage(l.a,-M,0,W+2*M,H);if(l.b){c.globalAlpha=mood;c.drawImage(l.b,-M,0,W+2*M,H);c.globalAlpha=1}l.mx=l.b?mood:-1;if(Math.abs(mood-(l.ml??-1))>.06){l.ml=mood;relight(l)}}
 /* lamplight and shop interiors get dashes of yellow too */
-function relight(l){l.litAll=true;l.l.clearRect(-M,0,W+2*M,H);for(const f of l.shops)f(l.l);if(mood>.2&&(l==front||l==mid)){const c=l.l,g0=seed;seed=77;c.save();c.globalCompositeOperation='source-atop';for(let y=l==mid?700:798;y<890;y+=6)for(let x=l==mid?780:0;x<(l==mid?1150:W);x+=9){const a=1.35+Math.sin(x*.03+y*.05)*.5,X=x+rr(-4,4),Y=y+rr(-3,3),q=rr(3.4,6);c.globalAlpha=(mood-.2)*rr(.2,.62);line(c,[[X-Math.cos(a)*q,Y-Math.sin(a)*q],[X+Math.cos(a)*q,Y+Math.sin(a)*q]],pick(['#ffd23c','#f39a2a','#ffe98a','#d8622c','#f8b62e']),2.4)}c.restore();seed=g0}for(const w of l.wins)if(w.lv>.01||w.ev||w.str)litWin(l.l,w)}
+function relight(l){l.litAll=true;for(const w of l.wins)w.own=null;l.l.clearRect(-M,0,W+2*M,H);for(const f of l.shops)f(l.l);if(mood>.2&&(l==front||l==mid)){const c=l.l,g0=seed;seed=77;c.save();c.globalCompositeOperation='source-atop';for(let y=l==mid?700:798;y<890;y+=6)for(let x=l==mid?780:0;x<(l==mid?1150:W);x+=9){const a=1.35+Math.sin(x*.03+y*.05)*.5,X=x+rr(-4,4),Y=y+rr(-3,3),q=rr(3.4,6);c.globalAlpha=(mood-.2)*rr(.2,.62);line(c,[[X-Math.cos(a)*q,Y-Math.sin(a)*q],[X+Math.cos(a)*q,Y+Math.sin(a)*q]],pick(['#ffd23c','#f39a2a','#ffe98a','#d8622c','#f8b62e']),2.4)}c.restore();seed=g0}for(const w of l.wins)if(w.lv>.01||w.ev||w.str)litWin(l.l,w)}
 const show=l=>{if(GP)return GP.layer(l,0);if(l.b&&Math.abs(mood-l.mx)<.03)return put(l,l.img);put(l,l.a);if(l.b){g.globalAlpha=mood;put(l,l.b);g.globalAlpha=1}};
 let todo=[],turn=0;
 const paintNext=()=>{const l=todo.shift();l.b=brush(l.a,W+2*M,H,-M,l.o);if(GP){l.newB=true;l.ml=mood;relight(l)}else{l.mx=-1;blendLayer(l)}};
@@ -697,10 +697,18 @@ function hairFront(g,st,hx,hy,c){if(st=='bald'){ell(g,hx-6.4,hy+.4,2,3.9,c);ell(
  else{g.beginPath();g.ellipse(hx-1,hy-3,8.4,7.4,0,Math.PI*.9,TAU*1.02);if(st=='fringe'){g.lineTo(hx+7,hy-2.4);g.lineTo(hx-7.4,hy-1.6)}else g.quadraticCurveTo(hx+3,hy-5.6,hx-7,hy);g.closePath();g.fillStyle=c;g.fill();line(g,[[hx-5,hy-7],[hx+2,hy-9]],shK(c,.2),1);
   if(st=='side'){g.beginPath();g.moveTo(hx-7,hy-7);g.quadraticCurveTo(hx-1,hy-16,hx+9,hy-9);g.quadraticCurveTo(hx+7,hy-5,hx-7,hy-7);g.fillStyle=shK(c,.08);g.fill()}else if(st=='curly'||st=='curls')for(let j=0;j<5;j++)ell(g,hx-6+j*3,hy-8+Math.abs(j-2)*.9,2.7,2.5,j%2?shK(c,.1):c)}
  if(st=='beard'||st=='bald'){g.beginPath();g.ellipse(hx+.3,hy+2.6,7,6.7,0,-.08,Math.PI*1.02);g.quadraticCurveTo(hx+.6,hy+3.6,hx+7.2,hy+2.2);g.closePath();g.fillStyle=shK(c,-.06);g.fill();rect(g,hx+1.6,hy+5,4,.8,'#a5584a')}}
-function friend(i){const f=F[i],z=seats[i];if(!z)return;const t=T+f.ph*10,on=f.st!='off',K=z.w/82,x=0,y=0,w=82,h=70,top=-(z.h/K-h)-1;f.lv+=((on?(f.st=='away'?.45:1):0)-f.lv)*.03;
- if(f.lv>.02){const al=cl(f.lv*1.15),[dl,dr,lamp,dim]=NEST[i%NEST.length],look0=f.look??i,wood=WOODS[(i*3+(i>>2))%4];g.save();g.beginPath();g.rect(z.x,z.y,z.w,z.h);g.clip();g.translate(z.x,z.y+z.h);g.scale(K,K);g.translate(0,-h);g.globalAlpha=al;
-  const wl=f.st=='away'?mixK(f.wall,'#7a5550',.4):f.wall,q=g.createRadialGradient(x+16,y+34,4,x+26,y+34,84);q.addColorStop(0,shK(wl,.42));q.addColorStop(.45,wl);q.addColorStop(1,mixK(wl,'#9a5545',.5));rect(g,x,top,w,h-top,q);
-  const dk=mixK(wl,'#6d3a34',.6);decoRight(g,dr,i,wl,dk,top);decoLeft(g,dl,i,wl,dk,top);
+function friend(i){const f=F[i],z=seats[i];if(!z)return;const t=T+f.ph*10,on=f.st!='off',K=z.w/82,x=0,y=0,w=82,h=70,top=-(z.h/K-h)-1;const aim=on?(f.st=='away'?.45:1):0;f.lv=Math.abs(aim-f.lv)<.003?aim:f.lv+(aim-f.lv)*.03;
+ const m=g.getTransform(),off=!GP&&((z.x+z.w+75)*m.a+m.e<0||(z.x-75)*m.a+m.e>cv.width);
+ if(f.lv>.02&&!off){const al=cl(f.lv*1.15),[dl,dr,lamp,dim]=NEST[i%NEST.length],look0=f.look??i,wood=WOODS[(i*3+(i>>2))%4];room=()=>{g.translate(z.x,z.y+z.h);g.scale(K,K);g.translate(0,-h);g.globalAlpha=al};
+  /* what stands still in the room is painted once, on the pixel grid of the screen, and laid down like a stamp in every frame.
+     A picture painted at another fraction of a pixel is painted again as soon as the town rests */
+  const PX=(z.x-6)*m.a+m.e,PY=(z.y-6)*m.a+m.f,key=[f.st,f.wall,f.look,z.fr,m.a,al,z.x,z.y].join(),fx=PX-Math.floor(PX),fy=PY-Math.floor(PY),q0=f.pics;
+  if(f.lv!=aim)f.pics=null;else if(!q0||q0.key!=key||f.px==PX&&f.py==PY&&(Math.abs(q0.fx-fx)>.04||Math.abs(q0.fy-fy)>.04))f.pics={key,fx,fy};f.px=PX;f.py=PY;
+  const still=(n,fn,inside=1)=>{const p=f.pics;if(!p)return fn();if(!p[n]){const cn=p[n]=mkc((z.w+12)*m.a+2,(z.h+12)*m.a+2),G=g;g=cn.getContext('2d',{willReadFrequently:!!GP});g.setTransform(m.a,0,0,m.a,fx-(z.x-6)*m.a,fy-(z.y-6)*m.a);try{if(inside)room();else g.globalAlpha=al;fn()}finally{g=G}}g.save();g.setTransform(1,0,0,1,0,0);g.globalAlpha=1;g.drawImage(p[n],PX-p.fx,PY-p.fy);g.restore()};
+  g.save();g.beginPath();g.rect(z.x,z.y,z.w,z.h);g.clip();room();
+  const wl=f.st=='away'?mixK(f.wall,'#7a5550',.4):f.wall,dk=mixK(wl,'#6d3a34',.6),moveR=dr==2||dr==3,moveL=dl==6||dl==10;
+  still('back',()=>{const q=g.createRadialGradient(x+16,y+34,4,x+26,y+34,84);q.addColorStop(0,shK(wl,.42));q.addColorStop(.45,wl);q.addColorStop(1,mixK(wl,'#9a5545',.5));rect(g,x,top,w,h-top,q);if(!moveR)decoRight(g,dr,i,wl,dk,top);if(!moveL)decoLeft(g,dl,i,wl,dk,top)});
+  if(moveR)decoRight(g,dr,i,wl,dk,top);if(moveL)decoLeft(g,dl,i,wl,dk,top);
   const work=f.st=='work',tea=f.st=='tea',cx=x+38,br=Math.sin(t*1.5)*.7,look=Math.sin(t*.23)>.86?1:0,skin=mixK(['#e2ab88','#d79a74','#edbd9c','#c98f6c'][look0*3%4],wl,.2),hair=mixK(f.hair,wl,.12),cloth=mixK(f.top,wl,.24),st=HAIRDO[look0%HAIRDO.length];
   if(f.st=='away'){round(g,cx-11,y+34,22,28,6,dk);ell(g,cx,y+55+br*.4,11,5.4,'#4a3a40');ell(g,cx+9,y+52+br*.4,4.6,4.2,'#4a3a40');poly(g,[[cx+6,y+49],[cx+7,y+45],[cx+10,y+48]],'#4a3a40');poly(g,[[cx+10,y+48],[cx+13,y+46],[cx+13,y+50]],'#4a3a40')}
   else if(on){const hy=y+32+br+(work?Math.sin(t*2.1)*.5:0),hx=cx+(tea?-1:2)-look*3;
@@ -713,16 +721,17 @@ function friend(i){const f=F[i],z=seats[i];if(!z)return;const t=T+f.ph*10,on=f.s
    if(tea){const u=cl(Math.sin(t*.55)*1.6,0,1),my=y+55-u*13;line(g,[[cx+13,y+58],[cx+15,my+5]],shK(cloth,-.12),5.4);round(g,cx+7,my-3,9,8,2,['#f0e4d0','#8fb0b8','#d98a6a'][i%3]);ell(g,cx+14,my+3,2.2,2.2,skin);for(let j=0;j<3;j++){const z=(t*.35+j/3)%1;g.globalAlpha=(1-z)*.5*f.lv;ell(g,cx+12+Math.sin(z*6+j)*2.5,my-6-z*17,2+z*2.6,2.4+z*2.4,'#fff4e0')}g.globalAlpha=al}
    else for(const k of[0,1]){const a=Math.sin(t*(11+k*2)+k*2)*(Math.sin(t*.7)>-.5?1.3:0);line(g,[[cx-8+k*18,y+54],[cx+7+k*9,y+61+a]],shK(cloth,-.12),4.8);ell(g,cx+9+k*9,y+61+a,2.2,1.9,skin)}}
   /* desk, books, lamp, laptop */
-  rect(g,x,y+63,w,9,wood);rect(g,x,y+63,w,1.5,shK(wood,.3));for(let j=0;j<(i%3==1?2:3);j++)rect(g,x+22+j*1.5,y+61.6-j*1.7,11-j*2,1.6,['#944a45','#d9c49a','#4d6d7a','#6a7a55'][(i+j)%4]);
+  still('desk',()=>{rect(g,x,y+63,w,9,wood);rect(g,x,y+63,w,1.5,shK(wood,.3));for(let j=0;j<(i%3==1?2:3);j++)rect(g,x+22+j*1.5,y+61.6-j*1.7,11-j*2,1.6,['#944a45','#d9c49a','#4d6d7a','#6a7a55'][(i+j)%4]);
   if(dim){/* the big light is off: the corners go dark, the lamp keeps a warm circle */const d=g.createRadialGradient(x+17,y+44,8,x+26,y+42,66);d.addColorStop(0,'rgba(46,24,52,0)');d.addColorStop(.45,`rgba(46,24,52,${dim*.62})`);d.addColorStop(1,`rgba(36,20,52,${Math.min(.86,dim*1.45)})`);rect(g,x,top,w,h-top+2,d)}
   if(lamp==0){line(g,[[x+10,y+63],[x+8,y+47],[x+13,y+39]],'#54404a',1.6);poly(g,[[x+6,y+42],[x+11,y+35],[x+20,y+43]],['#a5584a','#c2954f','#5a7a8c'][i%3])}
   else if(lamp==1){rect(g,x+10.4,y+46,1.4,17,'#b98a4c');rect(g,x+6,y+61.6,10,1.6,'#b98a4c');round(g,x+3,y+41,17,6,3,'#3f7a5c');rect(g,x+4,y+46.4,15,1,'#ffe9b0')}
   else if(lamp==2){rect(g,x+7,y+60,8,3,'#7a5a48');ell(g,x+11,y+53,6.4,6.4,'#fff0cc');g.globalAlpha=al*.3;ell(g,x+11,y+53,10,10,'#ffdf9a');g.globalAlpha=al}
-  else for(const[a,b]of[[8,9],[13,6]]){rect(g,x+a-1.3,y+63-b,2.6,b,'#f6ead0');g.globalAlpha=al*.24;ell(g,x+a,y+60-b,6,6,'#ffc460');g.globalAlpha=al;ell(g,x+a+Math.sin(t*5+a)*.2,y+60-b,1,2.1+.3*Math.sin(t*9+a),'#fff0b0')}
+  else for(const[a,b]of[[8,9],[13,6]]){rect(g,x+a-1.3,y+63-b,2.6,b,'#f6ead0');g.globalAlpha=al*.24;ell(g,x+a,y+60-b,6,6,'#ffc460');g.globalAlpha=al}});
+  if(lamp==3)for(const[a,b]of[[8,9],[13,6]])ell(g,x+a+Math.sin(t*5+a)*.2,y+60-b,1,2.1+.3*Math.sin(t*9+a),'#fff0b0');
   if(on&&f.st!='away'){g.globalCompositeOperation='lighter';g.globalAlpha=.2*al;if(lamp<2)poly(g,[[x+9,y+43],[x+18,y+44],[x+34,y+64],[x+1,y+64]],'#ffd284');if(dim&&work){const e=g.createRadialGradient(x+53,y+50,2,x+50,y+45,24);e.addColorStop(0,'rgba(169,200,238,.5)');e.addColorStop(1,'rgba(169,200,238,0)');g.globalAlpha=dim*al;rect(g,x+22,y+18,56,46,e)}g.globalCompositeOperation='source-over';g.globalAlpha=al;const lp=LAPS[(look0*2+1)%5];poly(g,[[x+52,y+64],[x+56,y+49],[x+73,y+49],[x+70,y+64]],lp);line(g,[[x+53,y+63],[x+57,y+49.6]],work?'#dfe9ee':'#8a8c9c',1.6);line(g,[[x+57,y+49.4],[x+72.6,y+49.4]],shK(lp,.3),.7);ell(g,x+63.4,y+56.6,1.2,1.2,shK(lp,lp=='#c3c4ca'?-.25:.35))}
   for(const k of[0,1]){g.beginPath();const a=k?x+w:x,b=k?-1:1,s=Math.sin(T*.6+i+k)*.6;g.moveTo(a,top);g.lineTo(a+b*15,top);g.quadraticCurveTo(a+b*(12+s),y+h*.4,a+b*4,y+h);g.lineTo(a,y+h);const cu=mixK(wl,['#b5694e','#5f7f86','#8a5a6a','#a98a4c'][(i*3+1)%4],.36+dim*.3);g.globalAlpha=.72*al;g.fillStyle=dim?shK(cu,-dim*.4):cu;g.fill();g.globalAlpha=.6*al;for(const m of[5,10])line(g,[[a+b*m,top],[a+b*m*.3,y+h]],mixK(wl,'#8f4a3c',.5),.7)}
   if(on&&[1,3,6,9,10,13].includes(i))for(let j=0;j<13;j++){const u=(j+.5)/13,a=.6+.4*Math.sin(T*1.2+j*1.9+i),X=x+u*w,Y=top+3+30*u*(1-u),q=i%2?'#ffe2a4':MIXED[j%5];g.globalAlpha=.22*a*al;ell(g,X,Y,3.6,3.6,q);g.globalAlpha=a*al;ell(g,X,Y,1.3,1.4,mixK(q,'#fffaf0',.3))}
-  g.restore();g.save();g.globalAlpha=al;bars(g,z.x,z.y,z.w,z.h,1,1,mixK(z.fr,'#7d4a38',.55));shadeV(g,z.x,z.y,z.w,5,.4);shadeH(g,z.x,z.y,3,z.h,.28);g.restore();g.globalAlpha=1;glow(z.x+z.w/2,z.y+z.h/2,70,.1*f.lv*(1-dim*.7))}}
+  g.restore();g.save();g.globalAlpha=al;still('glass',()=>{bars(g,z.x,z.y,z.w,z.h,1,1,mixK(z.fr,'#7d4a38',.55));shadeV(g,z.x,z.y,z.w,5,.4);shadeH(g,z.x,z.y,3,z.h,.28)},0);g.restore();g.globalAlpha=1;glow(z.x+z.w/2,z.y+z.h/2,70,.1*f.lv*(1-dim*.7))}}
 /* paper name tags: shown while the mouse moves, on hover, or always */
 /* the people button: a warm frame round the windows of everyone who is here now */
 /* while a visitor chooses a window (choosing), the free ones breathe softly and carry a "free" tag; the chosen one gets the warm frame */
@@ -972,7 +981,11 @@ let skyEnd=SKH;
 function hidden(){const cov=new Uint8Array(137700);const span=al=>{let a=270,b=-1;for(let y=0;y<270;y++)for(let x=0;x<510;x++){const i=y*510+x;if(al&&al[i]<2)continue;let c=1;for(let d=-6;d<7&&c;d++){const X=x+d;if(X<0||X>509)continue;c=cov[i+d]}if(!c){a=Math.min(a,y);b=y;break}}return[Math.max(0,a*4-8),Math.min(H,b*4+12)]};
  for(let i=LY.length-1;i>=0;i--){const l=LY[i];if(l.o.dy)continue;[l.y0,l.y1]=span(l.al);for(let j=0;j<cov.length;j++)if(l.al[j]>253)cov[j]=1}skyEnd=Math.min(SKH,span(null)[1])}
 let winAt=1;
-function wins(l,dt){for(const w of l.wins){w.next-=dt;/* a friend's window is an ordinary room until somebody takes it */if(taken(w)){w.on=false;w.next=ur(3,14);w.want=0;if(w.lv<.01&&w.ev)w.ev=null}else if(w.next<0){if(w.ev)w.next=w.ev.dur-w.ev.t+ur(2,20);else{w.on=Math.random()<pal.on;w.next=ur(25,170)}}const t=w.on?1:0,cv=w.want||0;let dirty=0;if(Math.abs(w.lv-t)>.005){w.lv+=cl(t-w.lv,-dt*.9,dt*.9);dirty=1}if(Math.abs((w.shut||0)-cv)>.005){w.shut=(w.shut||0)+cl(cv-(w.shut||0),-dt*.45,dt*.45);dirty=1}if(w.ev){w.ev.t+=dt;if(w.ev.t>w.ev.dur){w.ev=null;dirty=1}else if(fr%2==0)dirty=1}if(w.live&&(fr+w.no)%3==0&&(w.lv>.01||w.str&&!taken(w)))dirty=1;if(dirty){litWin(l.l,w);l.dirty.add(w)}}}
+/* A window in which something moves has a small canvas of its own over the big picture with the lights, so that picture stays as it is:
+   changing one window in it would make the browser hand over the whole picture again. It goes back into the big one after a quiet while */
+function ownWin(l,w){let o=w.own;if(!o){const X=Math.floor((w.x-1+M)*S),Y=Math.floor((w.y-1)*S),cn=mkc((w.w+3)*S+1,(w.h+3)*S+1),c=cn.getContext('2d');c.setTransform(S,0,0,S,M*S-X,-Y);o=w.own={cn,c,x:X/S-M,y:Y/S,w:cn.width/S,h:cn.height/S};l.l.clearRect(w.x-.5,w.y-.5,w.w+1,w.h+1)}o.calm=0;litWin(o.c,w)}
+function putOwn(l){const t=tf(l.par),L0=-view.ox/view.k,R1=(cv.width-view.ox)/view.k;for(const{own:o}of l.wins)if(o){const x=t.x+o.x*t.a,w=o.w*t.a;if(x+w>L0&&x<R1)g.drawImage(o.cn,x,t.y+o.y*t.a,w,o.h*t.a)}}
+function wins(l,dt){for(const w of l.wins){w.next-=dt;/* a friend's window is an ordinary room until somebody takes it */if(taken(w)){w.on=false;w.next=ur(3,14);w.want=0;if(w.lv<.01&&w.ev)w.ev=null}else if(w.next<0){if(w.ev)w.next=w.ev.dur-w.ev.t+ur(2,20);else{w.on=Math.random()<pal.on;w.next=ur(25,170)}}const t=w.on?1:0,cv=w.want||0;let dirty=0;if(Math.abs(w.lv-t)>.005){w.lv+=cl(t-w.lv,-dt*.9,dt*.9);dirty=1}if(Math.abs((w.shut||0)-cv)>.005){w.shut=(w.shut||0)+cl(cv-(w.shut||0),-dt*.45,dt*.45);dirty=1}if(w.ev){w.ev.t+=dt;if(w.ev.t>w.ev.dur){w.ev=null;dirty=1}else if(fr%2==0)dirty=1}if(w.live&&(fr+w.no)%3==0&&(w.lv>.01||w.str&&!taken(w)))dirty=1;if(GP){if(dirty){litWin(l.l,w);l.dirty.add(w)}}else if(dirty)ownWin(l,w);else if(w.own&&!w.ev&&++w.own.calm>40){drop(w.own.cn);w.own=null;litWin(l.l,w)}}}
 /* every few seconds something starts in one of the nearer windows */
 function indoor(dt){if((winAt-=dt)>0)return;winAt=ur(1.2,3.6);const all=[...front.wins,...front.wins,...mid.wins].filter(w=>w.s>.55&&!w.ev&&!taken(w)),lit=all.filter(w=>w.lv>.9&&(w.shut||0)<.05);if([...front.wins,...mid.wins].filter(w=>w.ev).length>10)return;
  const r=Math.random();if(r<.13){const w=up(all.filter(w=>!w.ev));w.on=!w.on;w.next=ur(30,150);return}if(r<.24){const w=up(all.filter(w=>w.lv>.9));if(w)w.want=w.want?0:1;return}
@@ -1100,7 +1113,7 @@ function gpuOn(on){if(!on==!GP)return !!GP;if(!on){const o=GP;GP=null;g=CV;o.fre
  else{try{GP=makeGPU()}catch(e){console.warn('GPU drawing is off:',e.message);GP=null}if(GP){cv.after(GP.el);cv.style.opacity=0;todo.length=0;fade=0;job=null;skyC=null}}
  for(const l of LY){l.a=l.b=l.img=null}size(1);return !!GP}
 /* a layer with its lit windows on top */
-const lay=(l,dt)=>{if(GP){wins(l,dt);return GP.layer(l,1)}show(l);wins(l,dt);put(l,l.lit)};
+const lay=(l,dt)=>{if(GP){wins(l,dt);return GP.layer(l,1)}show(l);wins(l,dt);put(l,l.lit);putOwn(l)};
 /* a layer in the little picture of the lights, which covers the whole visible height */
 const small=l=>{const t=at2(l),u=510/(W+2*M),v=270/(H+TOP+BOT);return[(t.x-M*t.a+M)*u,(t.y+TOP)*v,510*t.a,H*t.a*v]};
 let roomY=900;
@@ -1148,7 +1161,7 @@ function frame(dt){flap+=dt*(3+squall*4+gale*7);fr++;styleStep(dt);live(dt);indo
  snowfall(1,dt);pen('near',-M,870,W+M,H+BOT,1.25);if(GP){SH=drift*.25;SV=lift(.25)}g.save();slide(1);for(const[,f]of[...people.filter(p=>p.y>=1022).map(p=>[p.y,()=>person(p)]),...DOGS.filter(o=>o.y>1000).map(o=>[o.y,()=>drawDog(o)])].sort((a,b)=>a[0]-b[0]))f();for(const b of balls)ell(g,b.x+shift(b.g0),b.y+sink(b.g0)-b.g0,2.8,2.8,A(SNOW,.3));g.restore();pen();
  /* bloom: tiny occlusion-aware copy of the lights, blurred by upscaling */
  if(GP)GP.bloom();else{
- if(fr%5==1){bx.globalCompositeOperation='source-over';bx.globalAlpha=1;rect(bx,0,0,510,270,'#000');for(const l of LY){if(l.par<.2)continue;const r=small(l);bx.drawImage(l.sil,...r);bx.drawImage(l.lit,...r)}b2.drawImage(bloom,0,0,102,54);const t=bmC;t.globalCompositeOperation='source-over';t.globalAlpha=1;t.imageSmoothingQuality='high';t.drawImage(bl2,0,0,510,270);t.globalCompositeOperation='lighter';t.globalAlpha=.21;t.drawImage(bloom,0,0)}
+ if(fr%5==1){bx.globalCompositeOperation='source-over';bx.globalAlpha=1;rect(bx,0,0,510,270,'#000');for(const l of LY){if(l.par<.2)continue;const r=small(l);bx.drawImage(l.sil,...r);bx.drawImage(l.lit,...r);const kx=r[2]/(W+2*M),ky=r[3]/H;for(const{own:o}of l.wins)if(o)bx.drawImage(o.cn,r[0]+(o.x+M)*kx,r[1]+o.y*ky,o.w*kx,o.h*ky)}b2.drawImage(bloom,0,0,102,54);const t=bmC;t.globalCompositeOperation='source-over';t.globalAlpha=1;t.imageSmoothingQuality='high';t.drawImage(bl2,0,0,510,270);t.globalCompositeOperation='lighter';t.globalAlpha=.21;t.drawImage(bloom,0,0)}
  g.globalCompositeOperation='lighter';g.globalAlpha=.24*pal.lamp;g.drawImage(bloom2,-M,-TOP,W+2*M,H+TOP+BOT);g.globalAlpha=1;g.globalCompositeOperation='source-over'}
  snowfall(2,dt);labA+=((document.body.classList.contains('idle')?0:1)-labA)*.06;if(labA>.02||hov>=0||set.names||choosing){pen('names',-M,470,W+M,roomY+60,1);g.save();slide(1);for(let i=0;i<F.length;i++)mark(i);for(let i=0;i<F.length;i++)label(i);g.restore();pen()}
  if(GP){GP.end();if(fade>0&&!todo.length)fade-=dt/1.6;return}
@@ -1172,7 +1185,8 @@ const sizeNow=()=>innerWidth+'x'+innerHeight+'x'+view.d;
 async function sketch(){S=.25;smokes.length=0;seed=7;for(const l of LY){await new Promise(r=>setTimeout(r));l.bake()}mood=.1;recolor();todo.length=0;frame(0);document.body.classList.add('painted','fresh');return sizeNow()}
 async function build(s){want=s;if(busy)return;busy=true;$('load').hidden=false;const soft=baked?'':await sketch();do{S=s=want;smokes.length=0;seed=7;for(let i=0;i<LY.length;i++){$('load').textContent=`Painting the town… ${Math.round(i/LY.length*60)}%`;await new Promise(r=>setTimeout(r,16));LY[i].bake()}}while(want!=s);if(soft&&soft==sizeNow()&&!paused){if(GP)GP.snap();else{snap=mkc(cv.width,cv.height);snap.getContext('2d').drawImage(cv,0,0)}fade=1}mood=moodGoal();recolor();while(todo.length){$('load').textContent=`Painting the town… ${Math.round(100-todo.length/LY.length*36)}%`;await new Promise(r=>setTimeout(r,8));paintNext()}baked=true;busy=false;$('load').hidden=true;document.body.classList.remove('fresh');frame(.016)}
 let fpsN=0,fpsT=0;
-function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000;last=t;if(busy)return;const dt=Math.min(raw,.05),steered=moving=steer(dt);if(paused){if(steered)frame(0);else if(set.cam!='auto'&&!rest&&(set.cam=='high'?camU<1:camU>0)){camStep(dt);frame(0)}return}
+/* screens of 120 Hz and more ask for twice the frames: the town takes no more than the setting allows. A frame that comes a little early still counts, so a 60 Hz screen never misses one */
+let due=0;function loop(t){requestAnimationFrame(loop);const step=1000/set.fps;if(t<due-step*.3)return;due=Math.min(Math.max(due,t-step)+step,t+step);const raw=(t-last)/1000;last=t;if(busy)return;const dt=Math.min(raw,.05),steered=moving=steer(dt);if(paused){if(steered)frame(0);else if(set.cam!='auto'&&!rest&&(set.cam=='high'?camU<1:camU>0)){camStep(dt);frame(0)}return}
  fpsN++;fpsT+=raw;if(fpsT>1){if(!document.body.classList.contains('idle'))$('fps').textContent=Math.round(fpsN/fpsT)+' fps';fpsN=fpsT=0}
  /* long gaps are the tab being away, not a slow machine; with the card the picture always stays sharp */
  if(raw<.25)slow=slow*.98+raw*.02;if(!GP&&slow>.034&&q>.8&&T>8&&!document.hidden){q=.75;slow=.016;size()}
@@ -1279,6 +1293,7 @@ addEventListener('keydown',e=>{wake();if(e.key=='Escape')pop.hidden=$('spot').hi
 $('camera').onchange=e=>camera(e.target.value);for(const s of $('bar').querySelectorAll('select'))s.addEventListener('change',()=>s.blur());if(!/^(auto|low|high)$/.test(set.cam))set.cam='auto';$('camera').value=set.cam;$('camera').hidden=false;if(set.cam!='auto'&&set.at?.every?.(isFinite)){camU=cl(set.at[0]);top=cl(set.at[1],1,HIGH);cy=ss(0,1,camU)*top;rest=Infinity}else delete set.at;
 $('fst').onclick=e=>{const s=e.target.dataset.s;if(s){F[sel].st=s;touch();showSt()}};
 $('fname').oninput=e=>{F[sel].name=e.target.value;touch()};$('ftask').oninput=e=>{F[sel].task=e.target.value;touch()};
+if(set.fps!=120)set.fps=60;$('rate').value=set.fps;$('rate').hidden=$('fps').hidden=false;$('rate').onchange=e=>{set.fps=+e.target.value;save()};
 $('time').onchange=e=>{set.time=e.target.value;recolor(1);save()};$('snow').onchange=e=>{set.snow=e.target.value;save()};
 $('style').onchange=e=>{set.style=e.target.value;save();if(set.style=='drift')styleT=Math.acos(cl(1-(mood-.1)/.42,-1,1))/TAU*CYCLE;if(paused&&!busy){mood=moodGoal();frame(0)}};
 $('gpu').onclick=()=>{if(busy)return;set.gpu=!GP;save();gpuOn(set.gpu);showG()};
@@ -1302,7 +1317,7 @@ if(ONLINE)window.ROOM.scene={seats:F.length,looks:LOOKS.length,
  set(list){F.forEach((f,i)=>{const m=list.find(m=>m.seat==i);if(m)Object.assign(f,{name:m.name,task:m.task,st:m.status,look:m.look,...LOOKS[m.look]});else Object.assign(f,{name:'',task:'',st:'off',look:i})});if(paused&&baked&&!busy)frame(0)},
  choose(on,seat){choosing=on;chosen=on?seat??-1:-1;if(paused&&baked&&!busy)frame(0)},wake};
 const start=()=>{if(ready)return;near1.push(mkTram(300));if(set.gpu!==false)try{GP=makeGPU()}catch(e){console.warn('GPU drawing is off:',e.message)}
- if(GP){cv.after(GP.el);cv.style.opacity=0}$('gpu').hidden=!GP&&set.gpu!==false;$('fps').hidden=false;showG();size();ready=true;wake();requestAnimationFrame(loop)};
+ if(GP){cv.after(GP.el);cv.style.opacity=0}$('gpu').hidden=!GP&&set.gpu!==false;showG();size();ready=true;wake();requestAnimationFrame(loop)};
 start();
 /* the letters are drawn every frame, so the town does not wait for the fonts */
 Promise.all(['700 17px Caveat','700 18px Nunito'].map(f=>document.fonts.load(f))).then(()=>{if(paused&&baked&&!busy)frame(0)},()=>{});

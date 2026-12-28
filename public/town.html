@@ -50,7 +50,10 @@
     <label class="row"><span>Camera</span><select id="camera" title="Key C switches; the arrow keys always move the view" hidden>
       <option value="auto">Drifts by itself</option><option value="low">Street view</option><option value="high">Rooftop view</option>
     </select></label>
-    <label class="row"><span>Graphics card <small id="fps" hidden></small></span><button id="gpu" class="switch" aria-pressed="false" title="Draw with the graphics card" hidden></button></label>
+    <label class="row"><span>Smoothness <small id="fps" hidden></small></span><select id="rate" title="120 is for screens of 120 Hz and more; it takes twice the work" hidden>
+      <option value="60">60 fps</option><option value="120">Up to 120 fps</option>
+    </select></label>
+    <label class="row"><span>Graphics card</span><button id="gpu" class="switch" aria-pressed="false" title="Draw with the graphics card" hidden></button></label>
   </div>
   <button id="names" class="icon" aria-pressed="false" aria-label="Show who is here" title="Show who is here"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8.5" r="3.3"/><path d="M2.8 19c.4-3.6 2.9-5.6 6.2-5.6s5.8 2 6.2 5.6M15.6 5.5a3.2 3.2 0 0 1 0 6M17.6 13.9c2 .7 3.3 2.5 3.6 5.1"/></svg></button>
   <button id="sound" class="icon" aria-pressed="false" aria-label="Sound" title="Sound: key M, louder and quieter with + and -" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path class="yes" d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/><path class="no" d="m16 9.5 5 5m0-5-5 5"/></svg></button>

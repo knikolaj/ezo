@@ -60,10 +60,11 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
   for (const r of Object.values(ROOM)) Object.assign(r, { out: gain(0, master), opened: null, ready: false, retryAt: 0 });
   let nextCup = 0, nextCoffee = 0, nextToast = 0;
   const play = (b, t, v, to, { from = 0, sec = b.duration - from, up = .02, down = .3, speed = 1 } = {}) => { const s = ctx.createBufferSource(), g = gain(0, to); s.buffer = b; s.playbackRate.value = speed; const len = sec / speed; hold(g.gain, t, v, up, Math.max(up, len - down), down); s.connect(g); s.start(t, from, sec); };
-  /* the end of a recording fades into its beginning */
+  /* the end of a recording fades into its beginning. An mp3 has a little silence at both ends, and not every browser cuts it off */
   const ring = b => {
-    const n = b.length, k = Math.floor(b.sampleRate * 3), loop = ctx.createBuffer(2, n - k, b.sampleRate);
-    for (const ch of [0, 1]) { const d = b.getChannelData(ch % b.numberOfChannels), o = loop.getChannelData(ch); o.set(d.subarray(0, n - k)); for (let i = 0; i < k; i++) { const t = i / k; o[i] = d[i] * Math.sqrt(t) + d[n - k + i] * Math.sqrt(1 - t); } }
+    const c = b.getChannelData(0), quiet = i => Math.abs(c[i]) < 1e-4; let from = 0, to = b.length; while (from < to && quiet(from)) from++; while (to > from && quiet(to - 1)) to--;
+    const n = to - from, k = Math.floor(b.sampleRate * 3), loop = ctx.createBuffer(2, n - k, b.sampleRate);
+    for (const ch of [0, 1]) { const d = b.getChannelData(ch % b.numberOfChannels).subarray(from, to), o = loop.getChannelData(ch); o.set(d.subarray(0, n - k)); for (let i = 0; i < k; i++) { const t = i / k; o[i] = d[i] * Math.sqrt(t) + d[n - k + i] * Math.sqrt(1 - t); } }
     return loop;
   };
   const turn = (loop, to, speed, at) => { const s = ctx.createBufferSource(); s.buffer = loop; s.loop = true; s.playbackRate.value = speed; s.connect(to); s.start(0, loop.duration * at); };
@@ -74,7 +75,8 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
   };
   /* a log may snap forty times louder than the fire burns: round such peaks off, so nobody jumps */
   const soften = (b, top) => { for (const ch of [0, 1]) { const d = b.getChannelData(ch); for (let i = 0; i < d.length; i++) d[i] = top * Math.tanh(d[i] / top); } return b; };
-  ROOM.fire.enter = () => turn(soften(ring(TAPE.fire), .1), gain(LOUD.fire, ROOM.fire.out), 1, Math.random() * .9);
+  /* the same fire twice, half a round apart and a little slower: when one of them falls silent for a second the other still crackles, and the round is not heard */
+  ROOM.fire.enter = () => { const loop = soften(ring(TAPE.fire), .1), to = gain(LOUD.fire * .71, ROOM.fire.out), at = Math.random() * .45; turn(loop, to, 1, at); turn(loop, to, .92, at + .5); };
   ROOM.square.enter = () => turn(ring(TAPE.square), gain(LOUD.square, ROOM.square.out), 1, Math.random() * .9);
   /* the hush of the nave after the music has stopped goes on under everything */
   for (const r of [ROOM.church, ROOM.choir]) r.enter = () => turn(ring(TAPE.nave), gain(LOUD.nave, r.out), 1, 0);
