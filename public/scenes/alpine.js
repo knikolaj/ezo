@@ -745,7 +745,7 @@ function hairFront(g,st,hx,hy,c){if(st=='bald'){ell(g,hx-6.4,hy+.4,2,3.9,c);ell(
  if(st=='beard'||st=='bald'){g.beginPath();g.ellipse(hx+.3,hy+2.6,7,6.7,0,-.08,Math.PI*1.02);g.quadraticCurveTo(hx+.6,hy+3.6,hx+7.2,hy+2.2);g.closePath();g.fillStyle=shK(c,-.06);g.fill();rect(g,hx+1.6,hy+5,4,.8,'#a5584a')}}
 function friend(i){const f=F[i],z=seats[i];if(!z)return;const t=T+f.ph*10,on=f.st!='off',K=z.w/82,x=0,y=0,w=82,h=70,top=-(z.h/K-h)-1;const aim=on?(f.st=='away'?.45:1):0;f.lv=Math.abs(aim-f.lv)<.003?aim:f.lv+(aim-f.lv)*.03;
  const m=g.getTransform(),off=((z.x+z.w+75)*m.a+m.e<0||(z.x-75)*m.a+m.e>cv.width);
- if(f.lv>.02&&!off){const al=cl(f.lv*1.15),[dl,dr,lamp,dim]=NEST[i%NEST.length],look0=f.look??i,wood=WOODS[(i*3+(i>>2))%4];room=()=>{g.translate(z.x,z.y+z.h);g.scale(K,K);g.translate(0,-h);g.globalAlpha=al};
+ if(f.lv>.02&&!off){const al=cl(f.lv*1.15),[dl,dr,lamp,dim]=NEST[i%NEST.length],look0=f.look??i,wood=WOODS[(i*3+(i>>2))%4],room=()=>{g.translate(z.x,z.y+z.h);g.scale(K,K);g.translate(0,-h);g.globalAlpha=al};
   /* what stands still in the room is painted once, on the pixel grid of the screen, and laid down like a stamp in every frame.
      A picture painted at another fraction of a pixel is painted again as soon as the town rests */
   const PX=(z.x-6)*m.a+m.e,PY=(z.y-6)*m.a+m.f,key=[f.st,f.wall,f.look,z.fr,m.a,al,z.x,z.y].join(),fx=PX-Math.floor(PX),fy=PY-Math.floor(PY),q0=f.pics;
@@ -953,7 +953,9 @@ function shopDoors(dt){for(const o of leaves){const want=people.some(p=>{const c
  const u=w*(1-.8*a),sk=5*a;poly(g,[[x,y],[x+u,y+sk],[x+u,y+h-sk*.3],[x,y+h]],A(sh(col,.02-.2*a),.2));poly(g,[[x+u*.18,y+8+sk*.4],[x+u*.82,y+8+sk],[x+u*.82,y+h*.52],[x+u*.18,y+h*.52]],A('#d9a868',.4*lamp));poly(g,[[x+u*.18,y+h*.66],[x+u*.82,y+h*.66],[x+u*.82,y+h*.88],[x+u*.18,y+h*.88]],A(sh(col,-.2),.15));line(g,[[x+u,y+sk],[x+u,y+h-sk*.3]],A(sh(col,.3),.2),1.2);g.restore();pool(o.x,903,46,11,.55*a)}}
 /* somebody in a doorway is cut off by its frame */
 function inDoor(p){if(!(p.z>0))return person(p);const o=leaves.find(o=>Math.abs(o.x-p.x)<24),y=p.y;g.save();if(o){g.beginPath();if(p.z>.3)g.rect(o.x-o.w/2,o.y-4,o.w,o.h+6);else g.rect(o.x-60,o.y-60,120,o.h+80);g.clip()}p.y=y-6*p.z;person(p);p.y=y;g.restore()}
-function person(p){if(p.al<.02||p.hold>0)return;const k=kOf(p.y)*(p.kid?.7:1),l=p.y<940?.5:p.y<1020?.4:.32,wk=cl(p.s/(p.v*kOf(p.y)*.6)),s=Math.sin(p.g)*wk,pose=wk>.25?'':p.pose,back=pose=='back'||wk>.25&&!!(p.lead||p).q[0]?.back,sit=pose=='sit',ph=p.ph,um=p.umb&&!p.kid&&squall>.45&&gale<.35&&!sit&&pose!='photo';
+/* is something at (x, y) on the ground of the street certainly off the screen? m: how far it reaches to the sides */
+const away=(x,y,m)=>Math.abs(x-CX)>HALF+m||y+lift(1)>H+BOT+220;
+function person(p){if(p.al<.02||p.hold>0||away(p.x,p.y,140))return;const k=kOf(p.y)*(p.kid?.7:1),l=p.y<940?.5:p.y<1020?.4:.32,wk=cl(p.s/(p.v*kOf(p.y)*.6)),s=Math.sin(p.g)*wk,pose=wk>.25?'':p.pose,back=pose=='back'||wk>.25&&!!(p.lead||p).q[0]?.back,sit=pose=='sit',ph=p.ph,um=p.umb&&!p.kid&&squall>.45&&gale<.35&&!sit&&pose!='photo';
  let bob=wk>.1?Math.abs(s)*1.6:Math.sin(T*1.3+ph)*.6;if(pose=='hop')bob+=Math.abs(Math.sin(T*5+ph))*6*(Math.sin(T*.8+ph)>0?1:0);
  g.save();g.translate(p.x+shift(p.y),sink(p.y));g.scale(k*p.d,k);g.globalAlpha=.28*p.al;ell(g,3,1,20,4.4,'#262650');g.globalAlpha=p.al;
  /* most people wear a plain coat; some a puffer jacket, a long fur-edged coat, a poncho or a hooded parka */
@@ -1027,7 +1029,7 @@ function tramCar(K,L,l,pas,front){const lit=glassLit(),sm=K.roof=='round',r=sm?3
  else{for(let i=0;i<6;i++)wn(-L/2+15+i*39,29,pas[7+i]);round(g,-L/2-1,-46,4,9,1.6,'#a8443c')}
  if(K.lights){for(let i=0;i<L/7;i++)leaf(g,-L/2+4+i*7,-60+Math.sin(i*.9)*2,4,3,GREEN.map(q=>A(q,l)));for(let i=0;i<L/28;i++){ell(g,-L/2+14+i*28,-57+Math.sin(i*3.6)*2,2,2,A('#c04a42',l))}}}
 function bogies(L,at,turn,l){rect(g,-L/2+24,-20,L-48,14,A('#2f2c48',l));for(const q of at){ell(g,q,-10,12,12,A('#23223c',l));g.save();g.translate(q,-10);g.rotate(turn);for(let i=0;i<3;i++){g.rotate(Math.PI/3);rect(g,-9,-1,18,2,A('#7d7fa3',l))}g.restore()}}
-function tram(o){const{x,d}=o,K=TRAMS[o.k],y=1006,L=348,L2=252,X2=-(L/2+16+L2/2),l=.38;g.save();g.translate(x,y+(o.cv>5?Math.sin(T*8)*.35:0));g.scale(d,1);
+function tram(o){if(away(o.x,1006,760))return;const{x,d}=o,K=TRAMS[o.k],y=1006,L=348,L2=252,X2=-(L/2+16+L2/2),l=.38;g.save();g.translate(x,y+(o.cv>5?Math.sin(T*8)*.35:0));g.scale(d,1);
  g.globalAlpha=.35;ell(g,0,1,L/2+8,8,'#1d1d42');if(K.trail)ell(g,X2,1,L2/2+8,8,'#1d1d42');g.globalAlpha=1;
  if(K.trail){line(g,[[X2+L2/2-4,-16],[-L/2+4,-16]],A('#2f2c48',l),4);o.s2||=sprite(284,190,142,170,()=>tramCar(K,L2,l,o.pas,0),.35);g.save();g.translate(X2,0);bogies(L2,[-90,-60,60,90],o.x/12*d,l);stamp(o.s2);g.restore()}
  bogies(L,[-118,-84,84,118],o.x/12*d,l);o.sp||=sprite(380,220,190,205,()=>tramCar(K,L,l,o.pas,1),.35);stamp(o.sp);
@@ -1072,7 +1074,7 @@ function carBody(o){const m=CARS[o.t],l=.34,c=o.c,n=m.len,shape=()=>{g.beginPath
  const[a,b,y]=m.roof;g.beginPath();g.moveTo(a-3,y+2.4);g.quadraticCurveTo(a,y-4.6,a+12,y-4.4);g.lineTo(b-10,y-4.2);g.quadraticCurveTo(b+1,y-4,b+3,y+2.6);for(let i=0;i<5;i++){const u=(b-a)/5;g.quadraticCurveTo(b-u*(i+.5),y+(i%2?.4:3),b-u*(i+1),y+1)}g.closePath();g.fillStyle=A(SNOW,.26);g.fill();if(!m.two)ell(g,n*.62,-40,13,1.6,A(SNOW,.26));
  if(o.load=='tree'&&!m.two){const y0=y-6.5;for(let i=0;i<46;i++){const t=i/46,X=a-12+t*(b-a+30),h=8*(1-t)+2;line(g,[[X,y0+rr(-1,1)],[X-rr(4,10),y0+rr(-1,1)*h]],A(pick(GREEN),l),1.9)}rect(g,b+14,y0-1.4,8,2.8,A('#7a5a48',l));for(const X of[a+10,b-8])line(g,[[X,y0-7],[X,y+1]],A('#d9c49a',l),1.1)}
  else if(o.load=='gift'){for(const[X,w,h,q]of[[a+8,20,13,'#5a7a68'],[a+29,15,9,'#a5524a']]){round(g,X,y-2-h,w,h,1.4,A(q,l));rect(g,X+w/2-1.4,y-2-h,2.8,h,A('#e0bd72',l));ell(g,X+w/2-2.6,y-3-h,2.8,1.8,A('#e0bd72',l));ell(g,X+w/2+2.6,y-3-h,2.8,1.8,A('#e0bd72',l))}line(g,[[a+4,y-1.6],[a+48,y-1.6]],A('#5a5662',l),1.4)}}
-function car(o){const{x,d,y}=o,m=CARS[o.t],n=m.len;g.save();g.translate(x,y);g.scale(d,1);g.globalAlpha=.4;ell(g,0,1,n+3,5.5,'#1d1d42');g.globalAlpha=1;o.sp||=sprite(200,120,100,112,()=>carBody(o));const j=o.cv>5?Math.sin(T*9+x*.05)*.35:0;g.translate(0,j);stamp(o.sp);g.translate(0,-j);for(const w of m.w)wheel(w,12.4,o.x*o.d/12.4,.3);
+function car(o){if(away(o.x,o.y,460))return;const{x,d,y}=o,m=CARS[o.t],n=m.len;g.save();g.translate(x,y);g.scale(d,1);g.globalAlpha=.4;ell(g,0,1,n+3,5.5,'#1d1d42');g.globalAlpha=1;o.sp||=sprite(200,120,100,112,()=>carBody(o));const j=o.cv>5?Math.sin(T*9+x*.05)*.35:0;g.translate(0,j);stamp(o.sp);g.translate(0,-j);for(const w of m.w)wheel(w,12.4,o.x*o.d/12.4,.3);
  if(o.br){g.globalAlpha=.9;round(g,-n+.4,-32,4,8.5,1.8,'#f0604c');g.globalAlpha=1}
  for(let i=0;i<3;i++){const z=(T*.7+i/3+x*.001)%1;g.globalAlpha=.2*(1-z);ell(g,-n-3-z*16,-10-z*7,2+z*6,2+z*5,A('#e6e4ee',.2))}g.globalAlpha=1;g.restore();
  if(pal.lamp>.1){const X=x+d*(n-2);glow(X,y-28,52,.62);beams(X,y,d,27,185)}}
@@ -1139,8 +1141,10 @@ function halo(l){const n=l.n;l.stale=false;l.halo||=mkc(n,270);const c=l.halo.ge
 const shine=l=>{if(!l.halo||l.stale&&fr%4==0&&LY[(fr>>2)%LY.length]==l||l.stale&&l==front&&fr%6==3)halo(l);g.globalCompositeOperation='lighter';g.globalAlpha=.24*pal.lamp;const t=tf(l.par),[a,b]=l.glow;if(b>a)g.drawImage(l.halo,0,a,l.n,b-a,t.x-M*t.a,t.y+a*4*t.a,l.w*t.a,(b-a)*4*t.a);g.globalAlpha=1;g.globalCompositeOperation='source-over'};
 let fr=0,hov=-1,bulbL=0;
 /* rows of a layer that are empty, hidden behind nearer layers or below the screen are skipped; a raised camera uncovers more */
-const put=(l,im)=>{const t=tf(l.par),e=DEEP?H:(l.y1??H)+cy*RISE*(1.25-slide(l.par)),a=Math.floor((DEEP?0:l.y0??0)*S),b=Math.min(im.height,Math.ceil(Math.min((H+BOT-t.y)/t.a+2,e)*S));if(b>a)g.drawImage(im,0,a,im.width,b-a,t.x-MX()*t.a,t.y+a/S*t.a,im.width/S*t.a,(b-a)/S*t.a)};
-function hidden(){const cov=new Uint8Array(137700);for(let i=LY.length-1;i>=0;i--){const l=LY[i],al=l.n==510?l.al:l.al.filter((_,i)=>i%l.n<510);let a=270,b=-1;for(let y=0;y<270;y++)for(let x=0;x<510;x++){const n=y*510+x;if(al[n]<2)continue;let c=1;for(let d=-6;d<7&&c;d++){const X=x+d;if(X>=0&&X<510)c=cov[n+d]}if(!c){a=Math.min(a,y);b=y;break}}l.y0=Math.max(0,a*4-8);l.y1=Math.min(H,b*4+12);for(let n=0;n<cov.length;n++)if(al[n]>253)cov[n]=1}}
+/* and so is everything outside box, the part of the layer that has any paint on it; a picture of lights also ends where its glow ends */
+const put=(l,im)=>{const t=tf(l.par),[X0,X1,Y0,Y1]=l.box,[c,d]=im==l.lit&&l.glow||[0,270],e=DEEP?H:(l.y1??H)+cy*RISE*(1.25-slide(l.par)),a=Math.floor(Math.max(DEEP?0:l.y0??0,Y0,c*4-8,0)*S),b=Math.min(im.height,Math.ceil(Math.min((H+BOT-t.y)/t.a+2,e,Y1,d*4+8)*S)),p=Math.max(0,Math.floor((Math.max(X0,(CX-HALF-t.x)/t.a-3)+MX())*S)),q=Math.min(im.width,Math.ceil((Math.min(X1,(CX+HALF-t.x)/t.a+3)+MX())*S));if(b>a&&q>p)g.drawImage(im,p,a,q-p,b-a,t.x+(p/S-MX())*t.a,t.y+a/S*t.a,(q-p)/S*t.a,(b-a)/S*t.a)};
+function paintBox(l){let x0=l.n,x1=0,y0=270,y1=0;for(let y=0;y<270;y++)for(let x=0;x<l.n;x++)if(l.al[y*l.n+x]){if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;y1=y}l.box=[x0*4-M-12,x1*4-M+16,y0*4-12,y1*4+16]}
+function hidden(){LY.forEach(paintBox);const cov=new Uint8Array(137700);for(let i=LY.length-1;i>=0;i--){const l=LY[i],al=l.n==510?l.al:l.al.filter((_,i)=>i%l.n<510);let a=270,b=-1;for(let y=0;y<270;y++)for(let x=0;x<510;x++){const n=y*510+x;if(al[n]<2)continue;let c=1;for(let d=-6;d<7&&c;d++){const X=x+d;if(X>=0&&X<510)c=cov[n+d]}if(!c){a=Math.min(a,y);b=y;break}}l.y0=Math.max(0,a*4-8);l.y1=Math.min(H,b*4+12);for(let n=0;n<cov.length;n++)if(al[n]>253)cov[n]=1}}
 let winAt=1;
 /* A window in which something moves has a small canvas of its own over the big picture with the lights, so that picture stays as it is:
    changing one window in it would make the browser hand over the whole picture again. It goes back into the big one after a quiet while */
@@ -1151,7 +1155,7 @@ function wins(l,dt){for(const w of l.wins){if(w.home){w.on=true;w.want=0;w.next=
 function indoor(dt){if((winAt-=dt)>0)return;winAt=ur(1.2,3.6);const all=[...front.wins,...front.wins,...mid.wins].filter(w=>w.s>.55&&!w.ev&&!w.home&&!taken(w)),lit=all.filter(w=>w.lv>.9&&(w.shut||0)<.05);if([...front.wins,...mid.wins].filter(w=>w.ev).length>10)return;
  const r=Math.random();if(r<.13){const w=up(all.filter(w=>!w.ev));w.on=!w.on;w.next=ur(30,150);return}if(r<.24){const w=up(all.filter(w=>w.lv>.9));if(w)w.want=w.want?0:1;return}
  const w=lit.length&&(r<.93||pal.on<.2)&&Math.random()<Math.min(1,lit.length/6)?up(lit):up(all.filter(w=>w.lv<.01));if(!w)return;const fit=FIT[w.kind],k=w.lv>.9?fit&&Math.random()<.55?up(fit):up(['violin','heart','walk','walk','stand','stand','stand','talk','tv','tree','cat']):up(['stand','cat','candle']);w.ev={k,t:0,dur:SPAN[k]?ur(...SPAN[k]):{walk:ur(4,7),stand:ur(10,24),talk:ur(16,34),tv:ur(25,60),tree:ur(40,90),cat:ur(18,50)}[k],d:up([-1,1]),o:ur(-.14,.14),c:up(COAT),n:Math.random()*99|0}}
-function smoke(l,dt){g.save();cam(l.par);for(const s of smokes)if(s.li==l){for(let j=0;j<7;j++){const z=(T*.055+j/7+s.t)%1,r=(5+z*30)*s.s;g.globalAlpha=Math.min(z*7,1)*(1-z)*.95;g.drawImage(puff,s.x+(wind*46*z*z+Math.sin(z*7+s.t*9+T*.2)*7*z)*s.s-r,s.y-z*105*s.s-r,2*r,2*r)}}g.globalAlpha=1;g.restore()}
+function smoke(l,dt){const t=tf(l.par);g.save();cam(l.par);for(const s of smokes)if(s.li==l&&Math.abs(t.x+s.x*t.a-CX)<HALF+150){for(let j=0;j<7;j++){const z=(T*.055+j/7+s.t)%1,r=(5+z*30)*s.s;g.globalAlpha=Math.min(z*7,1)*(1-z)*.95;g.drawImage(puff,s.x+(wind*46*z*z+Math.sin(z*7+s.t*9+T*.2)*7*z)*s.s-r,s.y-z*105*s.s-r,2*r,2*r)}}g.globalAlpha=1;g.restore()}
 
 const paperP=g.createPattern(paper,'repeat');
 /* iron railing of the second street, in front of whoever walks there */
@@ -1163,10 +1167,10 @@ function strings(l){const t=tf(l.par),f=tf(1),near=l==mid;
    if(e&&i%3==1&&!k.no.includes(i)&&Math.abs(e.x-h.x-h.w)<3)hang(h.x+h.w*(1-h.ridge),h.tip+3,e.x+e.w*e.ridge,e.tip+3,24*h.s,h.s,cols,i)});return o})();
  const seen=(x,y)=>{const X=Math.round(((t.x+x*t.a-f.x)/f.a+M)/4),Y=Math.round((t.y+y*t.a-f.y)/f.a/4),n=front.n;if(Y<1||X<1||X>n-2)return true;if(Y>268)return false;for(const d of[-n-1,1-n,n-1,n+1])if(front.al[Y*n+X+d]<250)return true;return false};
  g.save();cam(l.par);const wire=A('#4a425e'),k=near?1:.8,sway=wind*.5+gale*3+squall;
- for(const{p,s}of l.hung){const q=p.map(([x,y,,h],i)=>[x+Math.sin(T*.9+h*.3)*sway*Math.sin(i/(p.length-1)*Math.PI),y]),v=q.map(a=>seen(...a));if(!v.includes(true))continue;
-  g.globalAlpha=.7*k;line(g,q,wire,.8);for(let i=0;i<q.length;i++){if(!v[i])continue;const a=.72+.28*Math.sin(T*1.2+p[i][3]);g.globalAlpha=k*(.45+.55*a*cl(pal.lamp+.25));ell(g,q[i][0],q[i][1]+1.6*s,1.7*s,2*s,pal.lamp>.3?mix(p[i][2],'#fffaf0',.25):p[i][2]);if(i%2==0)glow(q[i][0],q[i][1]+1.6*s,10*s,.6*a*k)}}
+ for(const{p,s}of l.hung){if(t.x+p.at(-1)[0]*t.a<CX-HALF-40||t.x+p[0][0]*t.a>CX+HALF+40)continue;const q=p.map(([x,y,,h],i)=>[x+Math.sin(T*.9+h*.3)*sway*Math.sin(i/(p.length-1)*Math.PI),y]),v=q.map(a=>seen(...a));if(!v.includes(true))continue;
+  g.globalAlpha=.7*k;line(g,q,wire,.8);for(let i=0;i<q.length;i++){if(!v[i])continue;const a=.72+.28*Math.sin(T*1.2+p[i][3]);g.globalAlpha=k*(.45+.55*a*cl(pal.lamp+.25));ell(g,q[i][0],q[i][1]+1.6*s,1.7*s,2*s,pal.lamp>.3?mixK(p[i][2],'#fffaf0',.25):p[i][2]);if(i%2==0)glow(q[i][0],q[i][1]+1.6*s,10*s,.6*a*k)}}
  g.globalAlpha=1;g.restore()}
-function fairyLights(){for(let i=0;i<fairy.length;i++){const[x,y,q,p,z]=fairy[i],a=.72+.28*Math.sin(T*1.3+p);g.globalAlpha=.45+.55*a*cl(pal.lamp+.25);ell(g,x,y,z,z*1.15,pal.lamp>.3?mix(q,'#fffaf0',.3):q);if(i%2==0)glow(x,y,8.5,.62*a)}g.globalAlpha=1}
+function fairyLights(){for(let i=0;i<fairy.length;i++){const[x,y,q,p,z]=fairy[i];if(away(x,y+190,30))continue;const a=.72+.28*Math.sin(T*1.3+p);g.globalAlpha=.45+.55*a*cl(pal.lamp+.25);ell(g,x,y,z,z*1.15,pal.lamp>.3?mixK(q,'#fffaf0',.3):q);if(i%2==0)glow(x,y,8.5,.62*a)}g.globalAlpha=1}
 function railing(){const c=A('#3b3648',.2),y=UP+7;for(const[x0,x1]of[[GAP[0],SX-46],[SX+46,GAP[1]]]){line(g,[[x0,y-17],[x1,y-17]],c,1.8);line(g,[[x0,y-3],[x1,y-3]],c,1.1);g.beginPath();for(let x=x0+3;x<x1;x+=6){g.moveTo(x,y-17);g.lineTo(x,y)}g.strokeStyle=c;g.lineWidth=.9;g.stroke();line(g,[[x0,y-18.6],[x1,y-18.6]],A(SNOW,.2),2)}}
 /* the gale takes powder snow off the roofs: gusts run across the town, far roofs give a little, near ones only a pale veil */
 function roofPowder(l){if(gale<.03)return;g.save();cam(l.par);const near=l==front,step=near||l==mid?1:l==back?2:3;for(let i=0;i<l.ridges.length;i+=step){const[x0,x1,y,s]=l.ridges[i],gust=ss(-.35,.55,Math.sin(T*1.15-x0*.0052)+.35*Math.sin(T*2.7+i));if(gust<.03)continue;
@@ -1208,7 +1212,7 @@ function frame(dt){fr++;live(dt);indoor(dt);flap+=dt*(3+squall*4+gale*7);drift=M
  shopDoors(dt);
  for(const[,f]of[...people.filter(p=>p.y<916).map(p=>[p.y,()=>{if(p.y>850)return inDoor(p);g.save();g.beginPath();g.rect(GAP[0],0,GAP[1]-GAP[0],H);g.clip();person(p);g.restore()}]),[UP+3,railing]].sort((a,b)=>a[0]-b[0]))f();for(const[x,y,r]of posts)glow(x,y,r,.7);g.restore();
  put(tree,tree.img);g.save();cam(1);
- for(let i=0;i<bulbs.length;i++){const b=bulbs[i],a=.45+.55*Math.sin(T*1.5+b[3]);g.globalAlpha=.35+.65*cl(a);ell(g,b[0],b[1],b[4],b[4],b[2]);if(i%3==0&&a>.2)glow(b[0],b[1],15,.6*a)}g.globalAlpha=1;
+ for(let i=0;i<bulbs.length;i++){const b=bulbs[i];if(away(b[0],b[1]+190,30))continue;const a=.45+.55*Math.sin(T*1.5+b[3]);g.globalAlpha=.35+.65*cl(a);ell(g,b[0],b[1],b[4],b[4],b[2]);if(i%3==0&&a>.2)glow(b[0],b[1],15,.6*a)}g.globalAlpha=1;
  {g.save();g.translate(TX,561);const z=1+Math.sin(T*1.6)*.04;g.scale(z,z);g.beginPath();for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?6.6:14.6;g.lineTo(Math.cos(a)*r,Math.sin(a)*r)}g.closePath();g.fillStyle=g.strokeStyle='#ffe08a';g.lineJoin='round';g.lineWidth=5;g.stroke();g.fill();g.restore();glow(TX,561,70,.7)}
  /* the road: vehicles and people crossing, sorted by depth */
  [...far1.map(o=>[o.y,()=>car(o)]),...near1.map(o=>[o.y,()=>o.pas?tram(o):car(o)]),...people.filter(p=>p.y>=916&&p.y<1022).map(p=>[p.y,()=>person(p)])].sort((a,b)=>a[0]-b[0]).forEach(q=>q[1]());
@@ -1264,7 +1268,7 @@ function sounds(dt,at){if(!snd||!set.sound||snd.ctx.state!='running')return;cons
 /* the first stroke falls on the hour itself, as in a real tower, so the hymn starts nineteen seconds before it */
 function toll(){const d=new Date(Date.now()+(set.clock=='hymn'&&inside()!='church'?19300:100)+1500),h=d.getHours();if(hour>=0&&h!=hour&&d.getMinutes()<1)ring(h%12||12,Math.max(0,1.5-d.getSeconds()-d.getMilliseconds()/1000));hour=h}
 /* the church clock on the hour; inside the church the organ is playing already, so there is only the bell */
-function ring(n,wait=0){if(set.clock!='off'&&snd&&set.sound&&snd.ctx.state=='running')snd.clock(n,set.clock=='hymn'&&inside()!='church',cl((1371-CX)/HALF*.8,-.9,.9)*.5,.8,wait)}
+function ring(n,wait=0){if(set.clock!='off'&&snd&&set.sound&&snd.ctx.state=='running')snd.clock(n,set.clock=='hymn'&&inside()!='church',cl((1371-CX)/HALF*.8,-.9,.9)*.5,.96,wait)}
 function quiet(k=.4){if(snd)snd.volume(set.sound&&!paused?set.vol:0,k)}
 /* in a hidden tab nothing is drawn, but the town goes on for the ear. The browser wakes us only about once a second there, so every time the next two seconds are played out in advance */
 let behind=0,ahead=0;

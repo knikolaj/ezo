@@ -699,7 +699,7 @@ function hairFront(g,st,hx,hy,c){if(st=='bald'){ell(g,hx-6.4,hy+.4,2,3.9,c);ell(
  if(st=='beard'||st=='bald'){g.beginPath();g.ellipse(hx+.3,hy+2.6,7,6.7,0,-.08,Math.PI*1.02);g.quadraticCurveTo(hx+.6,hy+3.6,hx+7.2,hy+2.2);g.closePath();g.fillStyle=shK(c,-.06);g.fill();rect(g,hx+1.6,hy+5,4,.8,'#a5584a')}}
 function friend(i){const f=F[i],z=seats[i];if(!z)return;const t=T+f.ph*10,on=f.st!='off',K=z.w/82,x=0,y=0,w=82,h=70,top=-(z.h/K-h)-1;const aim=on?(f.st=='away'?.45:1):0;f.lv=Math.abs(aim-f.lv)<.003?aim:f.lv+(aim-f.lv)*.03;
  const m=g.getTransform(),off=!GP&&((z.x+z.w+75)*m.a+m.e<0||(z.x-75)*m.a+m.e>cv.width);
- if(f.lv>.02&&!off){const al=cl(f.lv*1.15),[dl,dr,lamp,dim]=NEST[i%NEST.length],look0=f.look??i,wood=WOODS[(i*3+(i>>2))%4];room=()=>{g.translate(z.x,z.y+z.h);g.scale(K,K);g.translate(0,-h);g.globalAlpha=al};
+ if(f.lv>.02&&!off){const al=cl(f.lv*1.15),[dl,dr,lamp,dim]=NEST[i%NEST.length],look0=f.look??i,wood=WOODS[(i*3+(i>>2))%4],room=()=>{g.translate(z.x,z.y+z.h);g.scale(K,K);g.translate(0,-h);g.globalAlpha=al};
   /* what stands still in the room is painted once, on the pixel grid of the screen, and laid down like a stamp in every frame.
      A picture painted at another fraction of a pixel is painted again as soon as the town rests */
   const PX=(z.x-6)*m.a+m.e,PY=(z.y-6)*m.a+m.f,key=[f.st,f.wall,f.look,z.fr,m.a,al,z.x,z.y].join(),fx=PX-Math.floor(PX),fy=PY-Math.floor(PY),q0=f.pics;
@@ -820,7 +820,9 @@ function life(dt){
 /* people already out and about when the scene opens */
 for(let i=0;i<13;i++)join(i%5>2,ur(60,W-60));
 
-function person(p){if(p.al<.02||p.hold>0)return;const k=kOf(p.y)*(p.kid?.7:1),l=p.y<940?.5:p.y<1020?.4:.32,wk=cl(p.s/(p.v*kOf(p.y)*.6)),s=Math.sin(p.g)*wk,pose=wk>.25?'':p.pose,back=pose=='back',sit=pose=='sit',ph=p.ph,um=p.umb&&!p.kid&&squall>.45&&gale<.35&&!sit&&pose!='photo';
+/* is something at (x, y) on the ground of the street certainly off the screen? m: how far it reaches to the sides */
+const away=(x,y,m)=>Math.abs(x-CX)>HALF+m||y+lift(1)>H+BOT+220;
+function person(p){if(p.al<.02||p.hold>0||away(p.x,p.y,140))return;const k=kOf(p.y)*(p.kid?.7:1),l=p.y<940?.5:p.y<1020?.4:.32,wk=cl(p.s/(p.v*kOf(p.y)*.6)),s=Math.sin(p.g)*wk,pose=wk>.25?'':p.pose,back=pose=='back',sit=pose=='sit',ph=p.ph,um=p.umb&&!p.kid&&squall>.45&&gale<.35&&!sit&&pose!='photo';
  let bob=wk>.1?Math.abs(s)*1.6:Math.sin(T*1.3+ph)*.6;if(pose=='hop')bob+=Math.abs(Math.sin(T*5+ph))*6*(Math.sin(T*.8+ph)>0?1:0);
  g.save();g.translate(p.x+shift(p.y),sink(p.y));g.scale(k*p.d,k);g.globalAlpha=.28*p.al;ell(g,3,1,20,4.4,'#262650');g.globalAlpha=p.al;
  /* most people wear a plain coat; some a puffer jacket, a long fur-edged coat, a shepherd's felt cloak or a hooded parka */
@@ -869,7 +871,7 @@ function person(p){if(p.al<.02||p.hold>0)return;const k=kOf(p.y)*(p.kid?.7:1),l=
 function sprite(w,h,ox,oy,fn){const cn=mkc(w*S,h*S),c=cn.getContext('2d',{willReadFrequently:true});c.setTransform(S,0,0,S,ox*S,oy*S);const G=g;g=c;try{fn()}finally{g=G}watercolour(cn,c,.95,2);return{cn,w,h,ox,oy,vg:brush(cn,w,h,0,{r:1,step:4,big:.42,lite:1,dir:(x,y)=>y/h<.45?0:.05})}}
 const stamp=p=>{g.drawImage(p.cn,-p.ox,-p.oy,p.w,p.h);const a=g.globalAlpha;g.globalAlpha=a*mood;g.drawImage(p.vg,-p.ox,-p.oy,p.w,p.h);g.globalAlpha=a};
 /* yellow minibus; it keeps the tram's name in the traffic code because it plays the same part */
-function tram(o){const{x,d}=o,y=1006,L=212,l=.36;g.save();g.translate(x,y+(o.cv>5?Math.sin(T*9)*.4:0));g.scale(d,1);g.globalAlpha=.4;ell(g,0,1,L/2+5,7,'#1d1d42');g.globalAlpha=1;
+function tram(o){if(away(o.x,1006,560))return;const{x,d}=o,y=1006,L=212,l=.36;g.save();g.translate(x,y+(o.cv>5?Math.sin(T*9)*.4:0));g.scale(d,1);g.globalAlpha=.4;ell(g,0,1,L/2+5,7,'#1d1d42');g.globalAlpha=1;
  o.sp||=sprite(260,140,130,128,()=>{const body=()=>{g.beginPath();g.moveTo(-104,-13);g.lineTo(-105,-88);g.quadraticCurveTo(-104,-100,-92,-101);g.lineTo(58,-101);g.quadraticCurveTo(70,-100,78,-84);g.lineTo(90,-56);g.quadraticCurveTo(104,-52,105,-40);g.lineTo(105,-13);g.closePath()};body();g.fillStyle=A('#e3ae35',l);g.fill();g.save();g.clip();rect(g,-110,-110,220,18,A('#f0cf78',l));const q=g.createLinearGradient(0,-56,0,-10);q.addColorStop(0,'rgba(255,248,226,.34)');q.addColorStop(.35,'rgba(255,248,226,0)');q.addColorStop(1,'rgba(60,32,50,.5)');rect(g,-110,-56,220,46,q);rect(g,-110,-34,220,4,A('#a84b3a',l));shadeH(g,-106,-104,16,96,.3);for(const w of[-66,72]){ell(g,w,-13,19,18.6,A('#c08f2c',l));ell(g,w,-12.5,16.6,16.6,'#25222f')}rect(g,-110,-13,220,8,'#3a3644');g.restore();
   for(const[a,w]of[[-98,34],[-60,34],[-22,30]]){round(g,a,-90,w,31,4,A('#7c5a34',l));round(g,a+2,-88,w-4,27,3,mix('#7488a4','#ffd98a',pal.lamp>.3?.92:.35))}
   o.pas.forEach((p,i)=>{if(p&&i<6){const X=-88+i*17+(i>3?6:0);ell(g,X,-74,5,6,'#5a2f38');round(g,X-7,-68,14,8,[5,5,0,0],p)}});
@@ -915,7 +917,7 @@ function carBody(o){const m=CARS[o.t],l=.34,c=o.c,n=m.len,shape=()=>{g.beginPath
  const[a,b,y]=m.roof;g.beginPath();g.moveTo(a-3,y+2.4);g.quadraticCurveTo(a,y-4.6,a+12,y-4.4);g.lineTo(b-10,y-4.2);g.quadraticCurveTo(b+1,y-4,b+3,y+2.6);for(let i=0;i<5;i++){const u=(b-a)/5;g.quadraticCurveTo(b-u*(i+.5),y+(i%2?.4:3),b-u*(i+1),y+1)}g.closePath();g.fillStyle=A(SNOW,.26);g.fill();if(!m.two)ell(g,n*.62,-40,13,1.6,A(SNOW,.26));
  if(o.load=='tree'&&!m.two){const y0=y-6.5;for(let i=0;i<46;i++){const t=i/46,X=a-12+t*(b-a+30),h=8*(1-t)+2;line(g,[[X,y0+rr(-1,1)],[X-rr(4,10),y0+rr(-1,1)*h]],A(pick(GREEN),l),1.9)}rect(g,b+14,y0-1.4,8,2.8,A('#7a5a48',l));for(const X of[a+10,b-8])line(g,[[X,y0-7],[X,y+1]],A('#d9c49a',l),1.1)}
  else if(o.load=='gift'){for(const[X,w,h,q]of[[a+8,20,13,'#5a7a68'],[a+29,15,9,'#a5524a']]){round(g,X,y-2-h,w,h,1.4,A(q,l));rect(g,X+w/2-1.4,y-2-h,2.8,h,A('#e0bd72',l));ell(g,X+w/2-2.6,y-3-h,2.8,1.8,A('#e0bd72',l));ell(g,X+w/2+2.6,y-3-h,2.8,1.8,A('#e0bd72',l))}line(g,[[a+4,y-1.6],[a+48,y-1.6]],A('#5a5662',l),1.4)}}
-function car(o){const{x,d,y}=o,m=CARS[o.t],n=m.len;g.save();g.translate(x,y);g.scale(d,1);g.globalAlpha=.4;ell(g,0,1,n+3,5.5,'#1d1d42');g.globalAlpha=1;o.sp||=sprite(200,120,100,112,()=>carBody(o));const j=o.cv>5?Math.sin(T*9+x*.05)*.35:0;g.translate(0,j);stamp(o.sp);g.translate(0,-j);for(const w of m.w)wheel(w,12.4,o.x*o.d/12.4,.3);
+function car(o){if(away(o.x,o.y,460))return;const{x,d,y}=o,m=CARS[o.t],n=m.len;g.save();g.translate(x,y);g.scale(d,1);g.globalAlpha=.4;ell(g,0,1,n+3,5.5,'#1d1d42');g.globalAlpha=1;o.sp||=sprite(200,120,100,112,()=>carBody(o));const j=o.cv>5?Math.sin(T*9+x*.05)*.35:0;g.translate(0,j);stamp(o.sp);g.translate(0,-j);for(const w of m.w)wheel(w,12.4,o.x*o.d/12.4,.3);
  if(o.br){g.globalAlpha=.9;round(g,-n+.4,-32,4,8.5,1.8,'#f0604c');g.globalAlpha=1}
  for(let i=0;i<3;i++){const z=(T*.7+i/3+x*.001)%1;g.globalAlpha=.2*(1-z);ell(g,-n-3-z*16,-10-z*7,2+z*6,2+z*5,A('#e6e4ee',.2))}g.globalAlpha=1;g.restore();
  if(pal.lamp>.1){const X=x+d*(n-2);glow(X,y-28,52,.62);halo(X,y-28,24,.45);beams(X,y,d,27,185)}}
@@ -990,7 +992,7 @@ function wins(l,dt){for(const w of l.wins){w.next-=dt;/* a friend's window is an
 function indoor(dt){if((winAt-=dt)>0)return;winAt=ur(1.2,3.6);const all=[...front.wins,...front.wins,...mid.wins].filter(w=>w.s>.55&&!w.ev&&!taken(w)),lit=all.filter(w=>w.lv>.9&&(w.shut||0)<.05);if([...front.wins,...mid.wins].filter(w=>w.ev).length>10)return;
  const r=Math.random();if(r<.13){const w=up(all.filter(w=>!w.ev));w.on=!w.on;w.next=ur(30,150);return}if(r<.24){const w=up(all.filter(w=>w.lv>.9));if(w)w.want=w.want?0:1;return}
  const w=lit.length&&(r<.93||pal.on<.2)&&Math.random()<Math.min(1,lit.length/6)?up(lit):up(all.filter(w=>w.lv<.01));if(!w)return;const fit=FIT[w.kind],k=w.lv>.9?fit&&Math.random()<.55?up(fit):up(['violin','heart','walk','walk','stand','stand','stand','dance','tv','tree','cat']):up(['stand','cat','candle']);w.ev={k,t:0,dur:SPAN[k]?ur(...SPAN[k]):{walk:ur(4,7),stand:ur(10,24),dance:ur(12,24),tv:ur(25,60),tree:ur(40,90),cat:ur(18,50)}[k],d:up([-1,1]),o:ur(-.14,.14),c:up(COAT),n:Math.random()*99|0}}
-function smoke(l,dt){const t=tf(l.par);for(const s of smokes)if(s.li==l){for(let j=0;j<7;j++){const z=(T*.055+j/7+s.t)%1,r=(5+z*30)*s.s;img(puff,t.x+(s.x+(wind*46*z*z+Math.sin(z*7+s.t*9+T*.2)*7*z)*s.s-r)*t.a,t.y+(s.y-z*105*s.s-r)*t.a,2*r*t.a,2*r*t.a,Math.min(z*7,1)*(1-z)*.95)}}g.globalAlpha=1}
+function smoke(l,dt){const t=tf(l.par);for(const s of smokes)if(s.li==l&&Math.abs(t.x+s.x*t.a-CX)<HALF+150){for(let j=0;j<7;j++){const z=(T*.055+j/7+s.t)%1,r=(5+z*30)*s.s;img(puff,t.x+(s.x+(wind*46*z*z+Math.sin(z*7+s.t*9+T*.2)*7*z)*s.s-r)*t.a,t.y+(s.y-z*105*s.s-r)*t.a,2*r*t.a,2*r*t.a,Math.min(z*7,1)*(1-z)*.95)}}g.globalAlpha=1}
 
 const paperP=g.createPattern(paper,'repeat'),impP=g.createPattern(impasto,'repeat');
 /* ---------- graphics card ----------
@@ -1151,7 +1153,7 @@ function frame(dt){flap+=dt*(3+squall*4+gale*7);fr++;styleStep(dt);live(dt);indo
  if(!GP)for(const p of people)if(p.y<916&&p.al>.02&&p.q[0]?.a=='in')glow(p.x,862,46,.35*Math.min(p.al,1-p.al)*2);
  for(const o of DOGS)if(o.y<1000)drawDog(o);for(const p of people.filter(p=>p.y<916).sort((a,b)=>a.y-b.y))person(p);g.restore();
  pen();show(tree);g.save();slide(1);
- for(let i=0;i<bulbs.length;i++){const b=bulbs[i],a=.45+.55*Math.sin(T*1.5+b[3]);dot(b[0],b[1],b[4],b[4],b[2],.35+.65*cl(a));if(i%3==0&&a>.2)glow(b[0],b[1],15,.6*a)}g.globalAlpha=1;
+ for(let i=0;i<bulbs.length;i++){const b=bulbs[i];if(away(b[0],b[1]+190,30))continue;const a=.45+.55*Math.sin(T*1.5+b[3]);dot(b[0],b[1],b[4],b[4],b[2],.35+.65*cl(a));if(i%3==0&&a>.2)glow(b[0],b[1],15,.6*a)}g.globalAlpha=1;
  if(GP){g.restore();pen('road',-M,740,W+M,H,1);g.save();slide(1)}
  /* the road: vehicles and people crossing, sorted by depth */
  [...far1.map(o=>[o.y,()=>car(o)]),...near1.map(o=>[o.y,()=>o.pas?tram(o):car(o)]),...people.filter(p=>p.y>=916&&p.y<1022).map(p=>[p.y,()=>person(p)])].sort((a,b)=>a[0]-b[0]).forEach(q=>q[1]());
@@ -1212,7 +1214,7 @@ function baker(){const o=OVEN;if(!o.w)return;const t=T%13,X=o.x+o.w*.3,Y=o.b-19,
  /* dough on the table while kneading */if(go<.2)ell(g,px-12,o.b-21.4,6+kn*.8,2.4-kn*.3,'#f3e2c0');
  /* embers breathe */glow(X,Y-34,26,.2+.07*Math.sin(T*3.7)+.05*Math.sin(T*8.1)+.25*dip)}
 function yardLights(l){if(pal.lamp<.05)return;g.save();slide(l.par);for(const[x,y,,p,z]of l.bulbs)glow(x,y,z*4.6,.32+.3*Math.sin(T*1.7+p*3));g.restore()}
-function fairyLights(){for(let i=0;i<fairy.length;i++){const[x,y,q,p,z]=fairy[i],a=.72+.28*Math.sin(T*1.3+p);g.globalAlpha=.45+.55*a*cl(pal.lamp+.25);ell(g,x,y,z,z*1.15,pal.lamp>.3?mix(q,'#fffaf0',.3):q);if(i%2==0)glow(x,y,8.5,.62*a)}g.globalAlpha=1}
+function fairyLights(){for(let i=0;i<fairy.length;i++){const[x,y,q,p,z]=fairy[i];if(away(x,y+190,30))continue;const a=.72+.28*Math.sin(T*1.3+p);g.globalAlpha=.45+.55*a*cl(pal.lamp+.25);ell(g,x,y,z,z*1.15,pal.lamp>.3?mixK(q,'#fffaf0',.3):q);if(i%2==0)glow(x,y,8.5,.62*a)}g.globalAlpha=1}
 /* washing on the lines: across the lane behind the square and under two upper windows; wind swings it, a gale throws it up */
 const WASH=[{p:mid.par,a:[786,622],b:[1120,616],dip:12,s:.62,n:11,k:3},{p:1,a:[542,652],b:[746,650],dip:4,s:.92,n:6,k:8},{p:1,a:[1790,652],b:[1968,652],dip:4,s:.92,n:5,k:14}],LINEN=['#f1ece2','#d9e0ea','#a5524a','#5a7a8c','#e3c48c','#f1ece2','#8f9f86','#b98aa0'];
 function washing(o){const{a,b,dip,s,n,k}=o,at=t=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t+dip*4*t*(1-t)],rope=[];for(let i=0;i<=12;i++)rope.push(at(i/12));line(g,rope,A('#4a425e'),.9);if(o.p==1)for(const[q,d]of[[a,1],[b,-1]])line(g,[[q[0]-d*5,q[1]+5],[q[0],q[1]]],A('#4a425e'),2);
