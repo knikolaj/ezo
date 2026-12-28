@@ -32,13 +32,16 @@ const A=(c,l=0)=>{const k=c+l;if(cache[k])return cache[k];const a=rgb(c),m=rgb(p
  return cache[k]=hex(a.map((v,i)=>v*(m[i]/255+w[i]/255*l*pal.lamp)))};
 
 /* ---------- friends ---------- */
-const LONG=[24,0,18,0,25,0,22,0,17,0];
+const LONG=[24,0,18,0,25,0,22,0,17,0,20,0,26,0,15];
 const ST={work:'Working',tea:'Tea break',away:'Away',off:'Offline'};
 let F=[['Anna','writing an essay','work','#7a4636','#6f9490','#eebd7c'],['Mike','fixing bugs','work','#4a3a40','#b0685a','#e9ae7a'],
 ['Sonya','drawing a layout','tea','#c99a5c','#857ba3','#f0c68e'],['Leo','preparing a talk','work','#5a4236','#c2985a','#e6b583'],
 ['Nika','sorting email','away','#3d343c','#a56a7c','#ecbd86'],['Tim','editing video','work','#3d343c','#5f7f9c','#e6ac82'],
 ['Vera','learning Georgian','work','#96543a','#748f6a','#edbb7c'],['George','','off','#6a4e3c','#8a6a90','#e4b684'],
-['Dasha','doing the budget','tea','#5f3f34','#b97a68','#eec48e'],['You','building a town','work','#4a3d46','#c7a55c','#f0bb80']]
+['Dasha','doing the budget','tea','#5f3f34','#b97a68','#eec48e'],['You','building a town','work','#4a3d46','#c7a55c','#f0bb80'],
+['Ida','planning a trip','work','#b5643c','#5d8a7c','#eac08a'],['Oscar','','off','#8a8088','#7d5f52','#e8b88a'],
+['Mila','sketching a poster','tea','#2f2a34','#c9775a','#efc18c'],['Felix','reading a thesis','work','#a8794c','#6a6f9a','#e9b27e'],
+['Emma','baking plans','away','#d8b173','#9c5a68','#eebf8a']]
 .map(a=>({name:a[0],task:a[1],st:a[2],hair:a[3],top:a[4],wall:a[5],lv:a[2]=='off'?0:1,ph:Math.random()*9}));
 let set={time:'dusk',snow:'1',names:false,cam:'auto',sound:false,vol:.5,place:'town',clock:'hymn'};
 /* settings and English edits saved by the first version still load */
@@ -137,7 +140,7 @@ function win(c,L,x,y,w,h,o={}){const p=o.p,s=o.s||w/36,fr=o.fr||'#e6dac6',st=o.s
  const sy=y+h+3*s;shadeV(c,x-6*s,sy+4*s,w+12*s,6*s,.32);rect(c,x-7*s,sy,w+14*s,4.6*s,sh(st,.12));if(fine)for(const k of[2,w-6*s])rect(c,x+k,sy+4*s,4*s,5*s,sh(st,-.15));snowOn(c,x-7*s,sy+.4*s,x+w+7*s,sy+.4*s,2.8*s);
  if(o.bal){const by=sy+5*s,a=x-13*s,u=w+26*s;rect(c,a,by,u,5*s,sh(st,-.08));shadeV(c,a+3*s,by+5*s,u-6*s,10*s,.34);rail(c,x,y,w,h,s);if(o.fairy)swags(a,by-19*s,u,Math.round(u/(26*s)),7*s,s,o.fairy)}
  else if(o.box){rect(c,x-1*s,sy+3*s,w+2*s,7.4*s,'#7a5442');shadeV(c,x-1*s,sy+3*s,w+2*s,7*s,.05,.3);for(let i=0;i<w/5/s;i++)leaf(c,x+i*5*s+2,sy+rr(-1,5)*s,4*s,5,GREEN);for(let i=0;i<w/6/s;i++)ell(c,x+R()*w,sy+rr(-3,4)*s,1.5*s,1.4*s,pick(['#b8473f','#d06a55','#f3e6da']))}
- if(!o.seat)L.wins.push({x,y,w,h,p,arch:o.arch,col:pick(WARM),r:R(),cur:R(),fr,s,tv:R()<.04,bal:o.bal})}
+ if(!o.seat)L.wins.push({x,y,w,h,p,arch:o.arch,col:pick(WARM),r:R(),cur:R(),fr,s,tv:R()<.04,bal:o.bal});else if(o.seat==2)for(let i=0;i<4;i++)R()/* the later windows took the place of ordinary ones: the rest of the street stays as it was */}
 /* rooms behind the nearer windows: origin at the bottom left, w and h in window units (34 or 72 wide), k(colour, strength) tints with the lamplight */
 const BOOKS=['#8a4a40','#4a6470','#7a7a4a','#a06a3c','#5f4a62'],TINT=['#f7c877','#eeb08a','#d9c98a','#c4c69a','#f3d6ae','#e6a878','#cfc4b0'];
 const books=(c,x,y,w,k,h=8)=>{for(let q=x;q<x+w-2;){const a=rr(1.8,3),b=h*rr(.7,1);rect(c,q,y-b,a,b,k(pick(BOOKS),.62));q+=a+(R()<.12?3:.4)}};
@@ -230,7 +233,7 @@ function house(c,L,o){const{x,w,base,s}=o,col=o.col,fl=o.floors,fh=o.fh*s,sp=o.s
  if(o.mat!='timber')for(let i=0;i<fl;i++){const y=base-sp-i*fh;rect(c,x,y-4*s,w,3*s,sh(stone,.12));rect(c,x,y-1*s,w,2.6*s,sh(stone,-.12));shadeV(c,x,y+1.6*s,w,8*s,.3)}
  /* windows: every floor uses the same columns */
  const cols=(o.cols||'s'.repeat(Math.max(2,Math.round(w/(64*s))))).split(''),cw=cols.map(k=>(k=='p'?72:34)*s),gap=(w-cw.reduce((a,b)=>a+b))/(cols.length+1);
- for(let i=0;i<fl;i++){const y=base-sp-(i+1)*fh,hh=o.shop?61:fh*.56;let px=x+gap,pi=0;cols.forEach((k,j)=>{const q=k=='p'?(o.fr||[]).find(q=>q[1]==i&&(q[2]||0)==pi):0;if(k=='p')pi++;const wo={p:k=='p',s,fr:o.frame,stone,head:o.head?.[i%o.head.length]??0,shut:o.shut,box:o.box&&R()<.55,bal:o.bal==i&&(k=='p'||cols.length<3),fairy:o.fairy?.[j],arch:o.arch&&k!='p'};if(q){wo.seat=1;seats[q[0]]={x:px,y:y+21*s,w:cw[j],h:hh,fr:o.frame||'#e6dac6'}}win(c,L,px,y+21*s,cw[j],hh,wo);px+=cw[j]+gap})}
+ for(let i=0;i<fl;i++){const y=base-sp-(i+1)*fh,hh=o.shop?61:fh*.56;let px=x+gap,pi=0;cols.forEach((k,j)=>{const q=k=='p'?(o.fr||[]).find(q=>q[1]==i&&(q[2]||0)==pi):0;if(k=='p')pi++;const wo={p:k=='p',s,fr:o.frame,stone,head:o.head?.[i%o.head.length]??0,shut:o.shut,box:o.box&&R()<.55,bal:o.bal==i&&(k=='p'||cols.length<3),fairy:o.fairy?.[j],arch:o.arch&&k!='p'};if(q){wo.seat=q[0]>9?2:1;seats[q[0]]={x:px,y:y+21*s,w:cw[j],h:hh,fr:o.frame||'#e6dac6'}}win(c,L,px,y+21*s,cw[j],hh,wo);px+=cw[j]+gap})}
  if(mans){const n=Math.max(1,Math.round(w/(92*s)));for(let j=0;j<n;j++)dormer(c,L,x+w*(j+.5)/n-17*s,top-rh*.6,s,o);snowOn(c,x+w*.08,top-rh,x+w*.92,top-rh,9*s);rect(c,x-8*s,top-3*s,w+16*s,5*s,sh(stone,.15));for(let i=0;i<w/(9*s);i++)rect(c,x+i*9*s,top+2*s,4.4*s,5*s,sh(stone,-.1));snowOn(c,x-9*s,top-2*s,x+w+9*s,top-2*s,6*s);icicles(c,x-6*s,top+1*s,w+12*s,s)}
  else{const aw=26*s;win(c,L,mx-aw/2,top-rh*.42,aw,38*s,{arch:1,fr:o.frame,stone,s:.72*s});if(o.type!='gable'||s>.7){ell(c,mx,top-rh*.72,6*s,6*s,sh(stone,-.05));ell(c,mx,top-rh*.72,3.8*s,3.8*s,'#46506c')}
   if(o.type=='gable'){for(const k of[-1,1])line(c,[[mx+k*(w/2+5*s),top+7*s],[mx,top-rh*1.15+5*s]],sh(stone,-.2),7*s);snowOn(c,x-7*s,top+3*s,mx,top-rh*1.15,9*s);snowOn(c,mx,top-rh*1.15,x+w+7*s,top+3*s,9*s)}
@@ -574,13 +577,13 @@ const front=new Layer(1,0,(c,L)=>{seats.length=0;leaves.length=0;posts.length=0;
  /* cols: s = single window, p = three-light window; fr: [friend, floor, which p] */
  const H0=[
   {x:-62,w:192,floors:3,type:'mans',mat:'stone',col:'#a3b0b4',roof:'#5d697c',cols:'sp',head:[0,1,0],shop:['flower','#5f7560','#b8707c'],fr:[[0,1]]},
-  {x:130,w:202,floors:2,type:'step',mat:'brick',col:'#bb7f69',stone:'#dfcbb0',cols:'sps',head:[2],shop:['bread','#6d4a48','#c08a4c'],fr:[[1,0]],frame:'#efe4d0'},
+  {x:130,w:202,floors:2,type:'step',mat:'brick',col:'#bb7f69',stone:'#dfcbb0',cols:'sps',head:[2],shop:['bread','#6d4a48','#c08a4c'],fr:[[1,0],[10,1]],frame:'#efe4d0'},
   {x:332,w:196,floors:3,type:'bell',mat:'plaster',col:'#e0c698',cols:'ps',head:[0,1,0],shop:['book','#48647a','#d8c49a'],fr:[[2,2],[3,0]],bal:1,fairy:[WHITE,WHITE],ivy:-1},
-  {x:528,w:232,floors:3,type:'mans',mat:'plaster',col:'#d0a58c',roof:'#84524e',cols:'sps',head:[1,0,0],shop:['cafe','#506a63','#a4584c'],fr:[[4,1]],box:1,ch:2},
-  {x:1160,w:214,floors:3,type:'mans',mat:'stone',col:'#bdb3a8',roof:'#5c706f',cols:'psp',head:[1,0,2],shop:['toy','#84504a','#4f8078'],fr:[[5,2],[6,0,1]],bal:1,fairy:[0,0,MIXED],ch:2},
-  {x:1374,w:196,floors:2,type:'gable',mat:'timber',col:'#e4d2ae',cols:'sp',posts:[.02,.4,.98],head:[0],shop:['tea','#565873','#6b8a80'],fr:[[7,1]],frame:'#efe4d0',box:1},
+  {x:528,w:232,floors:3,type:'mans',mat:'plaster',col:'#d0a58c',roof:'#84524e',cols:'sps',head:[1,0,0],shop:['cafe','#506a63','#a4584c'],fr:[[4,1],[11,2]],box:1,ch:2},
+  {x:1160,w:214,floors:3,type:'mans',mat:'stone',col:'#bdb3a8',roof:'#5c706f',cols:'psp',head:[1,0,2],shop:['toy','#84504a','#4f8078'],fr:[[5,2],[6,0,1],[13,0]],bal:1,fairy:[0,0,MIXED],ch:2},
+  {x:1374,w:196,floors:2,type:'gable',mat:'timber',col:'#e4d2ae',cols:'sp',posts:[.02,.4,.98],head:[0],shop:['tea','#565873','#6b8a80'],fr:[[7,1],[12,0]],frame:'#efe4d0',box:1},
   {x:1570,w:206,floors:3,type:'step',mat:'brick',col:'#ad7770',stone:'#dccab8',cols:'sps',head:[2],shop:['music','#4a4a5c','#c2954f'],fr:[[8,1]],bal:2,fairy:[0,WHITE],ivy:1},
-  {x:1776,w:206,floors:2,type:'gable',mat:'plaster',col:'#d9ceb6',cols:'ps',head:[1,0],shop:['cheese','#8e6a48','#b8954f'],fr:[[9,1]],box:1}];
+  {x:1776,w:206,floors:2,type:'gable',mat:'plaster',col:'#d9ceb6',cols:'ps',head:[1,0],shop:['cheese','#8e6a48','#b8954f'],fr:[[9,1],[14,0]],box:1}];
  for(const h of H0)house(c,L,{base:BASE,s:1,fh:96,rh:104,...h});
  /* beyond W: seen only from an upright screen */
  keep(903,()=>{for(const h of[{x:W+62,w:204,floors:3,type:'bell',mat:'plaster',col:'#9fb0a6',cols:'ps',head:[1,0,2],shop:['clock','#5a4a5e','#c08a5c'],bal:1,fairy:[WHITE],ivy:-1},{x:W+266,w:182,floors:3,type:'mans',mat:'brick',col:'#b98a6c',roof:'#5d6480',stone:'#e2d2ba',cols:'sp',head:[2,0,1],shop:['sweets','#9a5a62','#7fa39a'],box:1}])house(c,L,{base:BASE,s:1,fh:96,rh:104,...h})});
@@ -681,7 +684,7 @@ function friend(i){const f=F[i],z=seats[i];if(!z)return;const t=T+f.ph*10,on=f.s
   line(g,[[x+10,y+63],[x+8,y+47],[x+13,y+39]],'#54404a',1.6);poly(g,[[x+6,y+42],[x+11,y+35],[x+20,y+43]],'#a5584a');
   if(on&&f.st!='away'){g.globalCompositeOperation='lighter';g.globalAlpha=.2*al;poly(g,[[x+9,y+43],[x+18,y+44],[x+34,y+64],[x+1,y+64]],'#ffd284');g.globalCompositeOperation='source-over';g.globalAlpha=al;poly(g,[[x+52,y+64],[x+56,y+49],[x+73,y+49],[x+70,y+64]],'#6a6d80');line(g,[[x+53,y+63],[x+57,y+49.6]],work?'#dfe9ee':'#8a8c9c',1.6)}
   for(const k of[0,1]){g.beginPath();const a=k?x+w:x,b=k?-1:1,s=Math.sin(T*.6+i+k)*.6;g.moveTo(a,top);g.lineTo(a+b*15,top);g.quadraticCurveTo(a+b*(12+s),y+h*.4,a+b*4,y+h);g.lineTo(a,y+h);g.globalAlpha=.72*al;g.fillStyle=mix(wl,'#b5694e',.36);g.fill();g.globalAlpha=.6*al;for(const m of[5,10])line(g,[[a+b*m,top],[a+b*m*.3,y+h]],mix(wl,'#8f4a3c',.5),.7)}
-  if(on&&[1,3,6,9].includes(i))for(let j=0;j<13;j++){const u=(j+.5)/13,a=.6+.4*Math.sin(T*1.2+j*1.9+i),X=x+u*w,Y=top+3+30*u*(1-u),q=i%2?'#ffe2a4':MIXED[j%5];g.globalAlpha=.22*a*al;ell(g,X,Y,3.6,3.6,q);g.globalAlpha=a*al;ell(g,X,Y,1.3,1.4,mix(q,'#fffaf0',.3))}
+  if(on&&[1,3,6,9,10,13].includes(i))for(let j=0;j<13;j++){const u=(j+.5)/13,a=.6+.4*Math.sin(T*1.2+j*1.9+i),X=x+u*w,Y=top+3+30*u*(1-u),q=i%2?'#ffe2a4':MIXED[j%5];g.globalAlpha=.22*a*al;ell(g,X,Y,3.6,3.6,q);g.globalAlpha=a*al;ell(g,X,Y,1.3,1.4,mix(q,'#fffaf0',.3))}
   g.restore();g.save();g.globalAlpha=al;bars(g,z.x,z.y,z.w,z.h,1,1,mix(z.fr,'#7d4a38',.55));shadeV(g,z.x,z.y,z.w,5,.4);shadeH(g,z.x,z.y,3,z.h,.28);g.restore();g.globalAlpha=1;glow(z.x+z.w/2,z.y+z.h/2,70,.1*f.lv)}}
 /* paper name tags: shown while the mouse moves, on hover, or always */
 /* the people button: a warm frame round the windows of everyone who is here now */

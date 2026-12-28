@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 const read = f => fs.readFileSync(new URL('../public/' + f, import.meta.url), 'utf8');
 // page title, search text and picture description of scenes other than the default one
-const HEAD = { tbilisi: {"head": "<title>Old Tbilisi with friends</title>\n<meta name=\"claude:search\" content=\"A living painting for a second screen or projector: snowy Old Tbilisi with carved balconies, brick bath domes, a hilltop fortress and a cable car. The picture slowly drifts from watercolour into swirling thick brushwork and back. Ten windows belong to friends and show who is working, having tea or away. Change the style, time of day, snow, and each name and status. Cozy ambience, lo-fi coworking.\">", "label": "Snowy Old Tbilisi: friends work behind the windows while a yellow minibus passes"} };
+const HEAD = { tbilisi: {"head": "<title>Old Tbilisi with friends</title>\n<meta name=\"claude:search\" content=\"A living painting for a second screen or projector: snowy Old Tbilisi with carved balconies, brick bath domes, a hilltop fortress and a cable car. The picture slowly drifts from watercolour into swirling thick brushwork and back. Fifteen windows belong to friends and show who is working, having tea or away. Change the style, time of day, snow, and each name and status. Cozy ambience, lo-fi coworking.\">", "label": "Snowy Old Tbilisi: friends work behind the windows while a yellow minibus passes"} };
 const TBILISI = new Set(['bath', 'oven', 'choir1', 'choir2', 'feast', 'clink', 'pour']), SHARED = new Set(['nave', 'cafe', 'fire']);
 const out = new URL('../dist/', import.meta.url); fs.mkdirSync(out, { recursive: true });
 for (const f of fs.readdirSync(new URL('../public/scenes/', import.meta.url)).filter(f => f.endsWith('.js'))) {

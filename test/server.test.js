@@ -52,6 +52,18 @@ test('a window left for long is free again, and its owner gets one on return', a
   ea.close(); ea = await listen(base, token, a.cookie); s = await ea.next(s => by(s, 'Anna')); assert.equal(s.host, true); assert.equal(JSON.parse(fs.readFileSync(dataFile, 'utf8')).rooms[0].members.filter(m => m.name.startsWith('Ann')).length, 1);
   for (const e of [ea, eb, el, ...es]) e.close();
 });
+test('a restart does not start the count of an empty window anew', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'town-')), dataFile = path.join(dir, 'town.json'), start = async keepMs => { const town = createTown({ dataFile, graceMs: 20, keepMs }); await new Promise(r => town.server.listen(0, '127.0.0.1', r)); return { town, base: `http://127.0.0.1:${town.server.address().port}` }; };
+  const file = () => JSON.parse(fs.readFileSync(dataFile, 'utf8')).rooms[0].members, until = async ok => { for (let i = 0; i < 100; i++) { if (ok()) return; await new Promise(r => setTimeout(r, 20)); } assert.fail('nothing happened'); };
+  const send = async (base, p, data, cookie = '') => { const r = await fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie }, body: JSON.stringify(data) }); return { ...await r.json(), cookie: r.headers.get('set-cookie')?.split(';')[0] }; };
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  let { town, base } = await start(400); const { token } = await send(base, '/api/rooms', {}), a = await send(base, `/api/t/${token}/join`, { name: 'Ann' }), b = await send(base, `/api/t/${token}/join`, { name: 'Bob' });
+  const eb = await listen(base, token, b.cookie); await until(() => file()[0].left); assert.equal(file()[1].left, undefined); eb.close(); await town.stop();
+  const was = file()[0].left; ({ town, base } = await start(3600000)); await new Promise(r => setTimeout(r, 100)); assert.equal(file()[0].left, was); // the same moment as before the restart
+  const ea = await listen(base, token, a.cookie); await ea.next(); assert.equal(file()[0].left, undefined); ea.close(); await town.stop(); // back: the mark is gone at once
+  const old = JSON.parse(fs.readFileSync(dataFile, 'utf8')); old.rooms[0].members[0].left = Date.now() - 5000; fs.writeFileSync(dataFile, JSON.stringify(old));
+  ({ town, base } = await start(1000)); await until(() => file()[0].seat === null); assert.notEqual(file()[1].seat, null); await town.stop();
+});
 test('scripts travel compressed when the browser can read that', async t => {
   const { base } = await up(t), a = await fetch(base + '/net.js'), b = await fetch(base + '/net.js', { headers: { 'accept-encoding': 'identity' } });
   assert.equal(a.headers.get('content-encoding'), 'gzip'); assert.equal(b.headers.get('content-encoding'), null); assert.equal(await a.text(), await b.text());
@@ -80,7 +92,7 @@ test('second device: the code works once', async t => {
   const { device } = await post(`/api/t/${token}/device`, {}, a.cookie), c = await post(`/api/t/${token}/claim`, { code: device });
   assert.equal(c.http, 200); assert.notEqual(c.cookie, a.cookie); assert.equal((await post(`/api/t/${token}/me`, { task: 'x' }, c.cookie)).http, 200); assert.equal((await post(`/api/t/${token}/claim`, { code: device })).http, 410);
 });
-test('ten windows, clean input, host key', async t => {
+test('all windows taken, clean input, host key', async t => {
   const { post, base } = await up(t, { hostKey: 'k1' }); assert.equal((await post('/api/rooms', { key: 'no' })).http, 403);
   const { token } = await post('/api/rooms', { key: 'k1' }); assert.equal((await post(`/api/t/${token}/join`, { name: ' \u0000 ' })).http, 400);
   for (let i = 0; i < SEATS; i++) assert.equal((await post(`/api/t/${token}/join`, { name: 'P' + i + 'x'.repeat(50) })).http, 200);

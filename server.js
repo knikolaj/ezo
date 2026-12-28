@@ -9,7 +9,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
-export const SEATS = 10;
+export const SEATS = 15;
 const STATUSES = ['work', 'tea', 'away'];
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.png': 'image/png' };
 const secret = () => randomBytes(18).toString('base64url');
@@ -47,7 +47,6 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
   const streams = new Map(); // room id -> Set of { res, member, key }
   const online = new Map(); // member id -> open streams
   const grace = new Map(); // member id -> timer
-  const left = new Map(); // member id -> when their last page closed; after a restart everybody has the full time again
   const codes = new Map(); // one-time device code -> { room, member, until }
   const seated = m => m.seat !== null;
   const isOn = m => online.get(m.id) > 0 || grace.has(m.id);
@@ -105,18 +104,19 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
   };
   const lookOf = (v, d) => Number.isInteger(v) && v >= 0 && v < SEATS ? v : d;
 
-  /* a window whose owner has been away for keepMs is free again. The person stays known by the cookie (name, look, host rights) and gets a window when they return */
+  /* a window whose owner has been away for keepMs is free again; m.left, the time they went, is in the file, so a restart does not start the count anew. The person stays known by the cookie (name, look, host rights) and gets a window when they return */
   const release = () => {
     const now = Date.now();
     for (const room of [...rooms]) {
-      const gone = []; for (const m of room.members) if (seated(m)) { if (isOn(m)) left.delete(m.id); else if (!left.has(m.id)) left.set(m.id, now); else if (now - left.get(m.id) >= keepMs) gone.push(m.id); }
-      if (!gone.length) continue;
-      for (const m of room.members) if (gone.includes(m.id)) { m.was = m.seat; m.seat = null; m.since = now; }
+      const gone = []; let news = false;
+      for (const m of room.members) if (seated(m)) { if (isOn(m)) { if (m.left) { delete m.left; news = true; } } else if (!m.left) { m.left = now; news = true; } else if (now - m.left >= keepMs) gone.push(m.id); }
+      if (!gone.length) { if (news) try { save(); } catch { /* tried again at the next round */ } continue; }
+      for (const m of room.members) if (gone.includes(m.id)) { m.was = m.seat; m.seat = null; m.since = now; delete m.left; }
       // people without a window are remembered too, but not without end: the latest forty, and always the host
       const out = room.members.filter(m => !seated(m) && m.id !== room.host).sort((a, b) => b.since - a.since).slice(40).map(m => m.id);
       room.members = room.members.filter(m => !out.includes(m.id));
       try { save(); } catch { continue; } // tried again at the next round
-      for (const id of [...gone, ...out]) left.delete(id); broadcast(room);
+      broadcast(room);
     }
   };
   const tidy = setInterval(release, Math.min(60000, keepMs / 2)); tidy.unref();
@@ -127,7 +127,7 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
     room.members = room.members.filter(m => m.id !== id);
     if (room.host === id) room.host = room.members[0]?.id ?? null;
     save();
-    clearTimeout(grace.get(id)); grace.delete(id); online.delete(id); left.delete(id);
+    clearTimeout(grace.get(id)); grace.delete(id); online.delete(id);
     for (const [k, c] of codes) if (c.member === id) codes.delete(k);
     cut(room, s => s.member === id); // their pages connect again, as visitors
   };
@@ -138,7 +138,7 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
       const known = memberOf(req, room); if (known && seated(known)) throw new Fail(409, 'You already have a window here.');
       limit(req, 'join' + room.id, 40, 60000); // a whole party may sit behind one address
       const name = text(b.name, 14); if (!name) throw new Fail(400, 'Please enter a name.');
-      const seat = freeSeat(room, b.seat); if (seat < 0) throw new Fail(409, 'All ten windows are taken.');
+      const seat = freeSeat(room, b.seat); if (seat < 0) throw new Fail(409, 'All the windows are taken.');
       // somebody whose window was given away, and the town was full when they came back
       if (known) { Object.assign(known, { name, task: text(b.task, 30), status: 'work', seat, look: lookOf(b.look, known.look) }); delete known.was; delete known.since; save(); broadcast(room); return; }
       const key = secret(), m = { id: randomBytes(6).toString('hex'), keys: [sha(key)], name, task: text(b.task, 30), status: 'work', seat, look: lookOf(b.look, seat) };
@@ -203,6 +203,7 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
       m = p.match(/^\/api\/t\/([\w-]{10,64})\/events$/);
       if (m) {
         const room = findRoom(req, m[1]), back = memberOf(req, room), away = back && !seated(back); if (away) comeBack(room, back);
+        if (back?.left) { delete back.left; try { save(); } catch { /* the next round clears it */ } }
         const s = { res, member: memberOf(req, room)?.id ?? null, key: keyOf(req, room) }, id = s.member;
         const set = streams.get(room.id) ?? new Set();
         if ([...set].filter(x => x.member === id).length >= (id ? PAGES : VISITORS)) throw new Fail(429, 'Too many open pages.');

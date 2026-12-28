@@ -2,7 +2,7 @@
 {
 const $ = id => document.getElementById(id);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
-let token = location.pathname.split('/').pop(), state = null, look = Math.floor(Math.random() * 10), wantSeat = null, first = true;
+let token = location.pathname.split('/').pop(), state = null, look = Math.floor(Math.random() * 15), wantSeat = null, first = true;
 const code = new URLSearchParams(location.search).get('device');
 const STATUS = { work: 'Working', tea: 'Tea break', away: 'Away', off: 'Offline' };
 
