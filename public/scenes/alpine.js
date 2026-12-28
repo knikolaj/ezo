@@ -898,14 +898,18 @@ function step(p,dt){
  if(c.f)p.d=p.s<8?c.f:p.d;
  if(c.a=='go'){p.pose='';const dx=c.x-p.x,dy=c.y-p.y,ds=Math.hypot(dx,dy);p.run=(1+squall*.22+gale*.2*p.d)*(c.cross?1.25:1);if(ds<2.2||ds<p.s*dt*1.5){if(c.end)return leave(p);done()}else move(p,Math.min(p.v*kOf(p.y)*p.run*(p.kid?1.12:1),ds*3+6),dx,dy,ds,dt)}
  else if(c.a=='st'){still();p.pose=c.pose;if((c.t-=dt)<0){done();p.pose=''}}
+ else if(c.a=='dig'){p.s=0;c.w+=dt;const n=Math.floor(c.w/STROKE),u=c.w/STROKE%1,rest=n%5==4;p.pose='dig';p.u=rest?-1:u;p.n1=n;p.x=c.x+c.f*((n-Math.floor(n/5))%12*5+(rest?0:9*ss(0,.4,u)*(1-ss(.62,1,u))));if(c.w>c.t&&u<.1){done();p.pose=''}}
  else if(c.a=='buy'){p.cup=ur(35,80);done()}
- else if(c.a=='in'){still();c.w+=dt;/* z: how far through the door */const back=c.t-c.w;p.pose=back<2?'look':'back';p.z=c.w<c.t/2?ss(.55,1.35,c.w):ss(.2,1,back);p.al=1-ss(.6,1,p.z);if(c.w>c.t){p.al=1;p.z=0;p.pose='';if(Math.random()<.6)p.bag=true;done()}}
+ else if(c.a=='in'){still();c.w+=dt;if(c.bye&&c.w>c.t/2)return leave(p);/* z: how far through the door */const back=c.t-c.w;p.pose=back<2?'look':'back';p.z=c.w<c.t/2?ss(.55,1.35,c.w):ss(.2,1,back);p.al=1-ss(.6,1,p.z);if(c.w>c.t){p.al=1;p.z=0;p.pose='';if(Math.random()<.6)p.bag=true;done()}}
  else if(c.a=='gap'){still();p.pose='look';p.d=Math.sin(T*1.6+p.ph)>0?1:-1;c.w+=dt;if(c.w>.8&&safe())done()}
  else if(c.a=='chat'){still();const on=c.m.q[0]?.a=='chat'&&c.m.q[0].m==p;c.w+=dt;if(on){c.t-=dt;p.pose=c.kind?'throw':c.w<1.1?'wave':'chat';if(c.kind){p.cd=(p.cd??ur(.3,1.5))-dt;if(p.cd<0){p.cd=ur(1.3,2.6);p.tw=.45;const k=kOf(p.y)*.7,f=ur(.75,.95),dx=c.m.x-p.x;balls.push({x:p.x+p.d*12*k,y:p.y-84*k,vx:dx/f*1.0,vy:-70,t:0,f,g0:p.y})}}}else p.pose='look';if(c.t<0||!on&&c.w>16){p.pose='';done()}}
  else if(c.a=='tram'){still();c.t-=dt;p.pose=Math.sin(T*.13+p.ph)>.2?'phone':'look';if(p.pose=='look')p.d=-1;const o=tramIn();if(o&&o.left>1.6){const x=o.x+(Math.abs(p.x-o.x+119)<Math.abs(p.x-o.x-115)?-119:115);p.q=[go(x+ur(-5,5),1027),{a:'board',w:0}]}else if(c.t<0)done()}
  else if(c.a=='board'){still();p.pose='back';if(!c.w&&!tramIn()){p.q=[go(ur(700,785),ur(1036,1046)),{a:'tram',t:60}];return}c.w+=dt;p.al=1-cl(c.w/.6);if(c.w>.6)leave(p)}}
 function move(p,v,dx,dy,ds,dt){p.s+=cl(v-p.s,-160*dt,95*dt);if(v>0&&ds>.01){const m=Math.min(p.s*dt,ds);p.x+=dx/ds*m;p.y+=dy/ds*m;p.g+=m/(kOf(p.y)*(p.kid?.7:1)*7.6);if(Math.abs(dx)>3)p.d=dx>0?1:-1}else p.s=Math.max(0,p.s-200*dt)}
-function leave(p){if(p.up||people.filter(q=>!q.lead).length>15){p.gone=1;return}Object.assign(p,mkP(Math.random()<.45),{hold:ur(1,16)})}
+/* the street sweeper clears the pavement with a shovel: most mornings, at other hours now and then. Every fifth stroke he takes a rest */
+const STROKE=3.2,morning=()=>{const h=new Date().getHours();return h>5&&h<11};
+function sweeper(dt){const s=visit('sweeper',dt,pal.star<1.1&&squall<.5&&gale<.2&&(morning()||Math.floor(Date.now()/6e5)%4==0));if(!s||s.met||people.some(p=>p.job))return;s.met=1;const p=mkP(0),[door,x,d]=[[1332,1262,-1],[718,600,-1],[1332,1402,1],[486,566,1]][s.k%4];/* out of a door and back into it when the work is done */Object.assign(p,{x:door,y:895,d,v:44,kid:false,dog:false,bag:false,umb:false,fit:'parka',hat:0,c:'#c2803a',c2:'#5a7a8c',legs:'#4a4a5c',job:1,al:0,q:[{a:'in',t:4,w:2.3},go(x,911),{a:'dig',t:115,w:0,x,f:d},go(door,895),{a:'in',t:4,w:0,bye:1}]});people.push(p)}
+function leave(p){p.job=p.z=0;if(p.up||people.filter(q=>!q.lead).length>15){p.gone=1;return}Object.assign(p,mkP(Math.random()<.45),{hold:ur(1,16)})}
 
 /* ---------- traffic ---------- */
 function drive(o,list,ped,dt){const h=half(o),f=o.x+o.d*h;let v=o.v;const lim=ds=>{v=Math.min(v,Math.sqrt(110*Math.max(0,ds)))};
@@ -976,6 +980,8 @@ function person(p){if(p.al<.02||p.hold>0||away(p.x,p.y,140))return;const k=kOf(p
  /* front arm follows the errand */
  const talk=pose=='chat'&&Math.sin(T*.55+(p.x<(p.q[0]?.m?.x??0)?0:Math.PI))>-.15,sip=cl(Math.sin(T*.6+ph)*2.2-1);let H=[8+s*9,-39];
  if(pose=='phone')H=[14,-60];else if(pose=='photo')H=[18,-83];else if(pose=='wave')H=[14+Math.sin(T*10)*4,-99];else if(talk)H=[13+3*Math.sin(T*3.1),-52-9*Math.abs(Math.sin(T*1.9))];else if(pose=='throw'){p.tw=(p.tw||0)-1/60;H=p.tw>0?[18,-88]:[3,-46]}else if(sit)H=[12,-43];
+ /* the shovel: hands and blade. Pushed along the ground, lifted, tossed; between the strokes he leans on it, on the way it lies on his shoulder */
+ let blade=null,load=0;if(p.job){const u=p.u??0;if(pose!='dig'){H=[9,-46];blade=[-17,-92]}else if(u<0){H=[13,-52];blade=[16,-3]}else{const a=ss(0,.4,u),b=ss(.42,.56,u),q=ss(.62,.95,u);H=[8+6*a*(1-q)+3*b*(1-q),-44+8*a*(1-b)-8*b*(1-q)];blade=[27+9*a*(1-q)+4*b*(1-q),-3-34*b*(1-q)];load=u<.54?a*Math.min(1,(u-.02)*9):0}}
  if(p.cup>0&&!pose.match(/phone|photo|wave/))H=wk>.25?[13,-52]:[12-sip*2,-53-20*sip];if(um)H=[8,-56];
  const sl=A(sh(p.c,.13),l);if(back){line(g,[[-9,-64],[-13,-50],[-11,-39]],dark,5.6);if(!p.cup&&!um)line(g,[[9,-64],[13,-50],[11,-39]],sl,5.6)}
  if(!back||p.cup>0||um){line(g,[[3,-64],[(H[0]+3)/2+2,(H[1]-64)/2+6],H],sl,fit=='puffer'?7.6:6.2);if(fit=='long'||fit=='parka')ell(g,H[0]-.6,H[1]-(H[1]<-60?-2.4:1.6),3.6,2.4,fur);ell(g,H[0],H[1]+(H[1]<-60?-1:1),3.2,3.2,A(p.c2,l))}
@@ -991,6 +997,8 @@ function person(p){if(p.al<.02||p.hold>0||away(p.x,p.y,140))return;const k=kOf(p
  if(fit=='long'||fit=='parka'){if(fit=='parka')ell(g,back?0:-6,-74,back?9.5:7,back?7:6,coat);for(let i=0;i<6;i++)ell(g,-7+i*2.9,-71.5+Math.sin(i*1.25)*1.4+(fit=='parka'&&i<2&&!back?-3+i:0),3.1,2.9,fur)}
  else round(g,-7,-74,16,6,3,A(p.c2,l));if(!back&&fit!='long'&&fit!='parka')line(g,[[-5,-71],[-12-s*2-squall*5-(p.d>0?-26:7)*gale,-60-squall*5-gale*8+Math.sin(flap+ph)*(2+gale*2)]],A(p.c2,l),4.6);
  if(p.cup>0&&!um&&!pose.match(/phone|photo|wave/)){poly(g,[[H[0]-1,H[1]-7],[H[0]+7,H[1]-7],[H[0]+5.6,H[1]+3],[H[0]+.4,H[1]+3]],A('#efe4d0',l));for(let j=0;j<2;j++){const z=(T*.5+j/2+ph)%1;g.globalAlpha=(1-z)*.45*p.al;ell(g,H[0]+3+Math.sin(z*6+j)*2,H[1]-9-z*13,1.6+z*2.4,1.8+z*2,'#fff6ea')}g.globalAlpha=p.al}
+ if(blade){const[X,Y]=blade,q=Math.hypot(X-H[0],Y-H[1])||1,ux=(X-H[0])/q,uy=(Y-H[1])/q,back2=pose=='dig'?16:10;line(g,[[H[0]-ux*back2,H[1]-uy*back2],[X,Y]],A('#9a6a42',l),2.6);poly(g,[[X-uy*7,Y+ux*7],[X+uy*7,Y-ux*7],[X+uy*6+ux*13,Y-ux*6+uy*13],[X-uy*6+ux*13,Y+ux*6+uy*13]],A('#5f7f95',l));if(load>.05)ell(g,X+ux*7,Y+uy*7-3*load,8*load,5*load,A(SNOW,.25));ell(g,H[0],H[1],3.2,3.2,A(p.c2,l));
+  if(pose=='dig'&&p.u>.54&&p.u<.98){const z=(p.u-.54)/.44;g.globalAlpha=p.al*(1-z)*.95;for(let j=0;j<8;j++)ell(g,46+z*(20+j%4*9)+j%3*3,-40-j%3*5-22*z*(1+j%2*.4)+78*z*z,3.4-j%3*.7,2.8-j%3*.5,A(SNOW,.25));g.globalAlpha=p.al}}
  if(pose=='phone')round(g,H[0]+1,H[1]-7,3,9,1,'#dcebf6');
  if(pose=='photo'){round(g,H[0],H[1]-6,3.4,9,1,A('#3a3646',l));if((T*.4+ph)%1<.03){g.globalCompositeOperation='lighter';ell(g,H[0]+4,H[1]-2,9,9,'rgba(255,250,235,.7)');g.globalCompositeOperation='source-over'}}
  if(um){const c=A(p.c2,l);g.save();g.translate(H[0],H[1]);g.rotate(.12-wind*.05);line(g,[[0,4],[0,-56]],A('#4a3f4a',l),1.6);g.beginPath();g.moveTo(-32,-46);g.quadraticCurveTo(-26,-72,0,-73);g.quadraticCurveTo(26,-72,32,-46);for(let i=0;i<4;i++)g.quadraticCurveTo(24-i*16,-52,16-i*16,-46);g.fillStyle=c;g.fill();for(const q of[-14,14]){g.beginPath();g.moveTo(0,-73);g.quadraticCurveTo(q,-68,q*1.15,-48);g.strokeStyle=A(sh(p.c2,-.3),l);g.lineWidth=1;g.stroke()}g.beginPath();g.moveTo(-25,-60);g.quadraticCurveTo(-14,-74,0,-74.5);g.quadraticCurveTo(14,-74,22,-65);g.quadraticCurveTo(0,-70,-25,-60);g.fillStyle=A(SNOW,.2);g.fill();g.restore()}
@@ -1127,7 +1135,7 @@ function drawCat(){const x=cat.x,z=.76;g.save();g.translate(x,377);g.scale(cat.d
 /* ---------- rare guests ----------
    When they come is worked out from the real clock, so all friends see the same fox and the same falling star in the same minute.
    [a visit in every so many minutes, how long it lasts in seconds, salt]. ?guest=fox,meteor,aurora in the address calls them at once, again and again */
-const GUESTS={fox:[18,92,3],meteor:[3,1.3,7],aurora:[25,170,5]},CALLED=(/[?&]guest=([a-z,]+)/.exec(location.search)||[])[1]?.split(',')||[],here={},done={};
+const GUESTS={fox:[18,92,3],sweeper:[10,170,11],meteor:[3,1.3,7],aurora:[25,170,5]},CALLED=(/[?&]guest=([a-z,]+)/.exec(location.search)||[])[1]?.split(',')||[],here={},done={};
 function visit(n,dt,ok){const[m,dur,salt]=GUESTS[n],now=Date.now()/1000;let s=here[n];
  if(!s){if(CALLED.includes(n)){if(T<(done[n]??3))return null;s=here[n]={t:0,k:T|0,age:0}}
   else{const k=Math.floor(now/m/60),r=Math.sin(k*127.1+salt*311.7)*43758.5453,at=(k+(r-Math.floor(r))*(1-dur/m/60))*m*60,late=now-at;if(!ok||done[n]==k||late<0||late>(T<12||n=='aurora'?dur-2:3))return null;done[n]=k;s=here[n]={t:late,k,age:0}}}
@@ -1193,10 +1201,16 @@ let winAt=1;
 function ownWin(l,w){let o=w.own;if(!o){const X=Math.floor((w.x-1+MX())*S),Y=Math.floor((w.y-1)*S),cn=mkc((w.w+3)*S+1,(w.h+3)*S+1),c=cn.getContext('2d');c.setTransform(S,0,0,S,MX()*S-X,-Y);o=w.own={cn,c,x:X/S-MX(),y:Y/S,w:cn.width/S,h:cn.height/S};l.l.clearRect(w.x-.5,w.y-.5,w.w+1,w.h+1)}o.calm=0;litWin(o.c,w)}
 function putOwn(l){const t=tf(l.par),L0=-view.ox/view.k,R1=(cv.width-view.ox)/view.k;for(const{own:o}of l.wins)if(o){const x=t.x+o.x*t.a,w=o.w*t.a;if(x+w>L0&&x<R1)g.drawImage(o.cn,x,t.y+o.y*t.a,w,o.h*t.a)}}
 function wins(l,dt){for(const w of l.wins){if(w.home){w.on=true;w.want=0;w.next=99}w.next-=dt;/* a friend's window is an ordinary room until somebody takes it */if(taken(w)){w.on=false;w.next=ur(3,14);w.want=0;if(w.lv<.01&&w.ev)w.ev=null}else if(w.next<0){if(w.ev)w.next=w.ev.dur-w.ev.t+ur(2,20);else{w.on=Math.random()<pal.on;w.next=ur(25,170)}}const t=w.on?1:0,cv=w.want||0;let dirty=0;if(Math.abs(w.lv-t)>.005){w.lv+=cl(t-w.lv,-dt*.9,dt*.9);dirty=1}if(Math.abs((w.shut||0)-cv)>.005){w.shut=(w.shut||0)+cl(cv-(w.shut||0),-dt*.45,dt*.45);dirty=1}if(w.ev){w.ev.t+=dt;if(w.ev.t>w.ev.dur){w.ev=null;dirty=1}else if(fr%2==0)dirty=1}if(w.live&&(fr+w.no)%3==0&&(w.lv>.01||w.str&&!taken(w)))dirty=1;if(dirty){ownWin(l,w);l.stale=true}else if(w.own&&!w.ev&&++w.own.calm>40){drop(w.own.cn);w.own=null;litWin(l.l,w)}}}
+/* Music at home: once in some minutes somebody plays the violin or the piano, never two at a time. It is scheduled in live(), so that it is heard in a hidden tab too;
+   len: the length of the recording, the player needs 2.4 seconds to come and as much to go */
+const TUNES={violin:[['violin1',28.9],['violin2',24.1]],piano:[['piano1',24.2],['piano2',19.9]]};let playing=null,tuneAt=ur(35,90),tuneWas='';
+function music(dt){if(playing){const s=playing,e=s.w.ev;s.t+=dt;if(e?.tune==s.name)e.t=s.t;if(s.t>s.len+5||taken(s.w)){playing=null;tuneAt=T+ur(200,420)}return}
+ if(T<tuneAt)return;tuneAt=T+15;const all=[...front.wins,...mid.wins].filter(w=>w.s>.55&&!w.ev&&!w.home&&!taken(w)&&w.lv>.9&&(w.shut||0)<.05&&!(w.kind==6&&w.hearth)&&Math.abs(tf(w.par||1).x+w.x-CX)<HALF),grand=all.filter(w=>w.kind==8),fiddle=all.filter(w=>FIT[w.kind]?.includes('violin')),k=grand.length&&(tuneWas!='piano'||!fiddle.length)?'piano':'violin',w=up(k=='piano'?grand:fiddle.length?fiddle:all.filter(w=>w.kind!=8));if(!w)return;
+ const[name,len]=up(TUNES[k]);tuneWas=k;w.want=0;w.ev={k,t:0,dur:len+5,d:up([-1,1]),o:ur(-.14,.14),c:up(COAT),n:Math.random()*99|0,tune:name};playing={w,name,len,t:0,on:0}}
 /* every few seconds something starts in one of the nearer windows */
 function indoor(dt){if((winAt-=dt)>0)return;winAt=ur(1.2,3.6);const all=[...front.wins,...front.wins,...mid.wins].filter(w=>w.s>.55&&!w.ev&&!w.home&&!taken(w)),lit=all.filter(w=>w.lv>.9&&(w.shut||0)<.05);if([...front.wins,...mid.wins].filter(w=>w.ev).length>10)return;
  const r=Math.random();if(r<.13){const w=up(all.filter(w=>!w.ev));w.on=!w.on;w.next=ur(30,150);return}if(r<.24){const w=up(all.filter(w=>w.lv>.9));if(w)w.want=w.want?0:1;return}
- const w=lit.length&&(r<.93||pal.on<.2)&&Math.random()<Math.min(1,lit.length/6)?up(lit):up(all.filter(w=>w.lv<.01));if(!w)return;const fit=FIT[w.kind],k=w.lv>.9?fit&&Math.random()<.55?up(fit):up(['violin','heart','walk','walk','stand','stand','stand','talk','tv','tree','cat']):up(['stand','cat','candle']);w.ev={k,t:0,dur:SPAN[k]?ur(...SPAN[k]):{walk:ur(4,7),stand:ur(10,24),talk:ur(16,34),tv:ur(25,60),tree:ur(40,90),cat:ur(18,50)}[k],d:up([-1,1]),o:ur(-.14,.14),c:up(COAT),n:Math.random()*99|0}}
+ const w=lit.length&&(r<.93||pal.on<.2)&&Math.random()<Math.min(1,lit.length/6)?up(lit):up(all.filter(w=>w.lv<.01));if(!w)return;const fit=(FIT[w.kind]||[]).filter(q=>!TUNES[q]),k=w.lv>.9?fit.length&&Math.random()<.55?up(fit):up(['read','heart','walk','walk','stand','stand','stand','talk','tv','tree','cat']):up(['stand','cat','candle']);w.ev={k,t:0,dur:SPAN[k]?ur(...SPAN[k]):{walk:ur(4,7),stand:ur(10,24),talk:ur(16,34),tv:ur(25,60),tree:ur(40,90),cat:ur(18,50)}[k],d:up([-1,1]),o:ur(-.14,.14),c:up(COAT),n:Math.random()*99|0}}
 function smoke(l,dt){const t=tf(l.par);g.save();cam(l.par);for(const s of smokes)if(s.li==l&&Math.abs(t.x+s.x*t.a-CX)<HALF+150){for(let j=0;j<7;j++){const z=(T*.055+j/7+s.t)%1,r=(5+z*30)*s.s;g.globalAlpha=Math.min(z*7,1)*(1-z)*.95;g.drawImage(puff,s.x+(wind*46*z*z+Math.sin(z*7+s.t*9+T*.2)*7*z)*s.s-r,s.y-z*105*s.s-r,2*r,2*r)}}g.globalAlpha=1;g.restore()}
 
 const paperP=g.createPattern(paper,'repeat');
@@ -1226,7 +1240,7 @@ const VANE={cock(d){g.beginPath();g.moveTo(-2,-1);g.quadraticCurveTo(-7,-3,-7.4,
 function vanes(dt){const w=wind+.5*Math.sin(T*.043+1),to=Math.PI*ss(-.45,.85,w)+.1*Math.sin(T*1.3)*(1+wind)+gale*.3*Math.sin(T*5.1);dt=Math.min(dt,.1);const c=A('#4a4450'),d=A('#5a5260');
  for(const v of VANES){v[6]+=((to-v[5])*v[3]-v[6]*v[4])*dt;v[5]+=v[6]*dt;const[x,y,fig,,,a]=v,k=Math.cos(a);g.save();g.translate(x,y-18);g.scale(.78,.78);line(g,[[-15*k,0],[13*k,0]],c,1.5);g.scale(k,1);if(fig=='cock'){poly(g,[[11,-3.4],[18,0],[11,3.4]],c);poly(g,[[-10,0],[-17,-4],[-20,-4],[-16,0],[-20,4],[-17,4]],c)}else{poly(g,[[12,0],[15,-3],[18,0],[15,3]],c);poly(g,[[-11,-3],[-18,-3.6],[-18,3.6],[-11,3]],c)}VANE[fig](d);g.restore();ell(g,x,y-18,1.5,1.5,c)}}
 /* everything that moves by itself and can be heard; a hidden tab runs this without drawing */
-function live(dt){T+=dt;life(dt);wind=.75+Math.sin(T*.11)*.7+Math.sin(T*.37)*.35+squall*.9+gale*2.3;
+function live(dt){T+=dt;sweeper(dt);life(dt);music(dt);wind=.75+Math.sin(T*.11)*.7+Math.sin(T*.37)*.35+squall*.9+gale*2.3;
  if(sleigh){sleigh.x+=dt*44;if(sleigh.x>W+240)sleigh=null}else if((sleighAt-=dt)<0){sleigh={x:-40};sleighAt=ur(150,320)}
  if(train){train.x+=dt*64*train.d;if(train.x>1180||train.x<-400&&train.d<0)train=null}else if((trainAt-=dt)<0){train=Math.random()<.5?{x:-60,d:1}:{x:1080,d:-1};trainAt=ur(22,50)}}
 function frame(dt){fr++;live(dt);indoor(dt);flap+=dt*(3+squall*4+gale*7);drift=Math.sin(T*.045)*9;gliding=camStep(dt)&&!moving;
@@ -1299,8 +1313,11 @@ let due=0,fpsN=0,fpsT=0;function loop(t){requestAnimationFrame(loop);const step=
 let snd=null,sndT=0,hour=-1,heard=new WeakMap();
 const once=(o,k,v)=>{let m=heard.get(o);if(!m)heard.set(o,m={});if(m[k]===v)return false;const was=k in m;m[k]=v;return was};
 /* at: the moment on the audio clock these sounds belong to, when the town runs a little ahead of the ear */
+let birdAt=ur(6,30);const SPOTMUSIC={music:1,church:1,square:1};
 function sounds(dt,at){if(!snd||!set.sound||snd.ctx.state!='running')return;const hit=(k,p,v)=>snd.hit(k,p,v,at),pan=x=>cl((x-CX)/HALF*.8,-.9,.9),near=x=>1/(1+(Math.max(0,Math.abs(x-CX)-HALF*.6)/330)**2);
- let steps=0;for(const p of people){if(p.s>4&&p.al>.5&&!(p.hold>0)&&p.y>850&&once(p,'step',Math.floor(p.g/Math.PI))&&steps<3){const v=near(p.x)*(p.y>1000?.75:.32)*(p.kid?.6:1)*ur(.7,1);if(v>.06){steps++;hit('step',pan(p.x),v)}}const c=p.q[0];if(c?.a=='in'&&once(p,'door',c)&&c.w<1)hit('shop',pan(p.x),near(p.x))}
+ /* a robin sings when the sun is up and the air is calm, most of all in the morning */if((birdAt-=dt)<0){birdAt=morning()?ur(9,26):ur(70,200);if(pal.star<.6&&squall<.3&&gale<.2)hit('robin',ur(-.8,.8),ur(.45,1))}
+ if(playing&&!playing.on&&playing.t>2.4&&!SPOTMUSIC[inside()]){playing.on=1;snd.tune(playing.name,pan(tf(1).x+playing.w.x),playing.t-2.4).catch(()=>{})}
+ let steps=0;for(const p of people){if(p.pose=='dig'&&p.u>=0&&p.u<.3&&once(p,'dig',p.n1)&&!away(p.x,p.y,200))hit('shovel',pan(p.x),near(p.x));if(p.s>4&&p.al>.5&&!(p.hold>0)&&p.y>850&&once(p,'step',Math.floor(p.g/Math.PI))&&steps<3){const v=near(p.x)*(p.y>1000?.75:.32)*(p.kid?.6:1)*ur(.7,1);if(v>.06){steps++;hit('step',pan(p.x),v)}}const c=p.q[0];if(c?.a=='in'&&once(p,'door',c)&&c.w<1)hit('shop',pan(p.x),near(p.x))}
  let road=0,rp=0,tr=0,tp=0,sp=0;for(const o of[...far1,...near1]){const v=near(o.x)*cl(o.cv/90);if(o.pas){tr=v;tp=pan(o.x);sp=cl(o.cv/84);if(once(o,'joint',Math.floor(o.x/118))&&v>.08)hit('joint',tp,v);if(once(o,'open',o.door>.02))hit('doors',tp,near(o.x))}else{road+=v;rp+=v*pan(o.x)}}
  if(train){const q=train.x+train.d*30,inside=q>TUN.x?.18:1,v=near(q)*inside*.9;if(!train.wh&&q>150&&q<TUN.x-20){train.wh=1;hit('whistle',pan(q)*.6,.9)}train.ch=(train.ch||0)-dt;if(train.ch<0&&train.x-train.d*150>-90){train.ch=.26;hit('chuff',pan(q)*.7,v*ur(.8,1))}}
  if(sleigh&&Math.random()<dt*9)hit('jingle',pan(sleigh.x),near(sleigh.x)*ur(.2,.5));

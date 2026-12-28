@@ -74,6 +74,13 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
   for (const r of Object.values(ROOM)) Object.assign(r, { out: gain(0, master), loops: [], left: 0, opened: null, ready: false, retryAt: 0 });
   let nextCup = 0, nextCoffee = 0, nextToast = 0;
   const play = (b, t, v, to, { from = 0, sec = b.duration - from, up = .02, down = .3, speed = 1 } = {}) => { const s = ctx.createBufferSource(), g = gain(0, to); s.buffer = b; s.playbackRate.value = speed; const len = sec / speed; hold(g.gain, t, v, up, Math.max(up, len - down), down); s.connect(g); s.start(t, from, sec); };
+  /* recordings of the street, fetched when they are first wanted */
+  const asked = {}, tape = n => asked[n] ??= load(n).then(d => ctx.decodeAudioData(d)).then(b => (TAPE[n] = b)).catch(e => { setTimeout(() => delete asked[n], 15000); throw e; });
+  const cut = (n, starts, sec) => (t, v, to) => { if (!TAPE[n]) return void tape(n).catch(() => {}); play(TAPE[n], t, v, to, { from: starts[Math.floor(Math.random() * starts.length)], sec, up: .01, down: .1, speed: rnd(.95, 1.04) }); };
+  HIT.shovel = cut('shovel', [0, 1.3, 2.55, 3.8], 1.1);
+  HIT.robin = cut('robin', [0, 2.75, 8.25, 11.2, 13.95, 16.7, 19.45, 22.4], 2.6);
+  /* somebody plays behind a window: heard through the glass, from second `from` of the piece */
+  const tune = async (name, pan, from = 0) => { const t0 = ctx.currentTime, b = TAPE[name] ?? await tape(name), t = ctx.currentTime + .05; from += t - t0; if (from > b.duration - 2) return; play(b, t, LOUD.tune, filter('lowpass', 1900, .3, panner(Math.max(-1, Math.min(1, pan)), air)), { from, up: from > .3 ? .8 : .05, down: .8 }); };
   /* the end of a recording fades into its beginning. An mp3 has a little silence at both ends, and not every browser cuts it off */
   const ring = b => {
     const c = b.getChannelData(0), quiet = i => Math.abs(c[i]) < 1e-4; let from = 0, to = b.length; while (from < to && quiet(from)) from++; while (to > from && quiet(to - 1)) to--;
@@ -137,12 +144,12 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
     } catch { /* the bell strikes without it */ }
     for (let i = 0; i < strokes; i++) hit('church', pan, v, t + i * 2.6);
   };
-  const AWAY = { church: 1, whistle: 1, chuff: .7, jingle: .8, shop: .2 }; // how much of it comes back from the hills
+  const AWAY = { robin: .35, church: 1, whistle: 1, chuff: .7, jingle: .8, shop: .2 }; // how much of it comes back from the hills
   return {
     ctx, master,
     /* cubed: an even step on the slider is an even step to the ear */
     volume(v, k = .12) { ease(master.gain, 1.1 * v ** 3, k); },
-    hit, coffee, open, clock,
+    hit, coffee, open, clock, tune,
     /* the name of the piece that plays now, if any */
     playing(name) { const p = ROOM[name]?.now; return p && ctx.currentTime < p.until ? p.piece : null; },
     /* slow state of the town, a few times a second */
@@ -170,4 +177,4 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
     },
   };
 };
-const LOUD = { step: .2, crackle: .11, joint: .2, doors: .035, shop: .028, chuff: .14, whistle: .028, jingle: .022, snowball: .16, room: .35, fire: 3.4, cup: .3, grinder: .3, brew: .4, steam: .4, square: 1, church: .19, hymn: .7, nave: .8, organ: 1, music: 1, winding: .5, bath: .5, oven: .55, choir: .9, feast: .7, vault: 1, clink: .6, pour: .9 };
+const LOUD = { tune: .3, shovel: .24, robin: .5, step: .2, crackle: .11, joint: .2, doors: .035, shop: .028, chuff: .14, whistle: .028, jingle: .022, snowball: .16, room: .35, fire: 3.4, cup: .3, grinder: .3, brew: .4, steam: .4, square: 1, church: .19, hymn: .7, nave: .8, organ: 1, music: 1, winding: .5, bath: .5, oven: .55, choir: .9, feast: .7, vault: 1, clink: .6, pour: .9 };

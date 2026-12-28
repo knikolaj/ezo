@@ -29,6 +29,11 @@ These were cut from the previews too, then levelled, with loud clicks rounded of
 | `pour.mp3`, `clink.mp3` | [Pouring Wine](https://freesound.org/s/382028/) | bfederi1 |
 | `choir1.mp3` | [Orthodox choir singing in church](https://freesound.org/s/659759/) | satoritec |
 | `choir2.mp3` | [Singing in Church](https://freesound.org/s/586045/), an Orthodox church | tripjazz |
+| `violin1.mp3`, `violin2.mp3` | [Violin Prelude](https://freesound.org/s/377256/), J. S. Bach | Cunningar0807 |
+| `piano1.mp3` | [Debussy Arabesque no 1 clip 2](https://freesound.org/s/328202/), a student practising | errinerung |
+| `piano2.mp3` | [Simple bit of Beethoven on the piano](https://freesound.org/s/711243/) | WillTaylor |
+| `shovel.mp3` | [Snow Shovel; Driveway](https://freesound.org/s/681611/), four strokes | bodallasfan888 |
+| `robin.mp3` | [Windy UK Woodland in late Winter with European Robin singing](https://freesound.org/s/563153/), nine phrases, the wind taken out | chris_dagorne |
 
 # Gramophone records
 
