@@ -1063,15 +1063,18 @@ function strings(l){const t=tf(l.par),f=tf(1),near=l==mid;
  g.globalAlpha=1;g.restore()}
 function fairyLights(){for(let i=0;i<fairy.length;i++){const[x,y,q,p,z]=fairy[i],a=.72+.28*Math.sin(T*1.3+p);g.globalAlpha=.45+.55*a*cl(pal.lamp+.25);ell(g,x,y,z,z*1.15,pal.lamp>.3?mix(q,'#fffaf0',.3):q);if(i%2==0)glow(x,y,8.5,.62*a)}g.globalAlpha=1}
 function railing(){const c=A('#3b3648',.2),y=UP+7;for(const[x0,x1]of[[GAP[0],SX-46],[SX+46,GAP[1]]]){line(g,[[x0,y-17],[x1,y-17]],c,1.8);line(g,[[x0,y-3],[x1,y-3]],c,1.1);g.beginPath();for(let x=x0+3;x<x1;x+=6){g.moveTo(x,y-17);g.lineTo(x,y)}g.strokeStyle=c;g.lineWidth=.9;g.stroke();line(g,[[x0,y-18.6],[x1,y-18.6]],A(SNOW,.2),2)}}
-function frame(dt){T+=dt;fr++;life(dt);indoor(dt);wind=.75+Math.sin(T*.11)*.7+Math.sin(T*.37)*.35+squall*.9+gale*2.3;flap+=dt*(3+squall*4+gale*7);drift=Math.sin(T*.045)*9;gliding=camStep(dt)&&!moving;
+/* everything that moves by itself and can be heard; a hidden tab runs this without drawing */
+function live(dt){T+=dt;life(dt);wind=.75+Math.sin(T*.11)*.7+Math.sin(T*.37)*.35+squall*.9+gale*2.3;
+ if(sleigh){sleigh.x+=dt*44;if(sleigh.x>W+240)sleigh=null}else if((sleighAt-=dt)<0){sleigh={x:-40};sleighAt=ur(150,320)}
+ if(train){train.x+=dt*64*train.d;if(train.x>1180||train.x<-400&&train.d<0)train=null}else if((trainAt-=dt)<0){train=Math.random()<.5?{x:-60,d:1}:{x:1080,d:-1};trainAt=ur(22,50)}}
+function frame(dt){fr++;live(dt);indoor(dt);flap+=dt*(3+squall*4+gale*7);drift=Math.sin(T*.045)*9;gliding=camStep(dt)&&!moving;
  g.setTransform(view.k,0,0,view.k,view.ox,view.oy);
  const FULL=H+TOP+BOT,high=y=>y*(1+TOP/300)-TOP;g.save();g.translate(CX-W/2,0);g.drawImage(skyI,0,-TOP,W,W*560/1020+TOP*1.1);
  if(pal.star>.02)for(const s of stars){g.globalAlpha=pal.star*(.55+.45*Math.sin(T*1.1+s[3]))*(1-s[1]/400);ell(g,s[0],high(s[1]),s[2],s[2],'#fff6dc')}g.globalAlpha=1;
  if(pal.star>.02){const mx=1050,my=high(128);g.globalAlpha=pal.star*.5+.5*cl(pal.star*2);glow(mx,my,170,.3);ell(g,mx,my,35,35,'#fbeed0');g.globalAlpha*=.35;ell(g,mx-12,my-8,9,7,'#d9bf9c');ell(g,mx+12,my+11,11,8,'#d9bf9c');ell(g,mx+10,my-17,5,4,'#d9bf9c');g.globalAlpha=1}
- if(sleigh){sleigh.x+=dt*44;const x=sleigh.x;ride(x,q=>high(170-Math.sin(q/W*Math.PI)*80));if(x>W+240)sleigh=null}else if((sleighAt-=dt)<0){sleigh={x:-40};sleighAt=ur(150,320)}
+ if(sleigh)ride(sleigh.x,q=>high(170-Math.sin(q/W*Math.PI)*80));
  for(const c of clouds){c.x+=dt*c.v*(.7+wind*.35+squall*.7);if(c.x>W+450){c.x=-450;c.y=ur(50,255)}g.globalAlpha=.8;const q=cloudI[c.i],w=420*c.s*1.3*(1+Math.sin(T*.05+c.p)*.07),h=w*.36*(1+Math.sin(T*.037+c.p*2)*.12);g.drawImage(q,c.x-w/2,high(c.y)-h/2,w,h)}g.globalAlpha=1;g.restore();
  for(const l of[mount,hill])put(l,l.img);wins(hill,dt);put(hill,hill.lit);shine(hill);smoke(hill,dt);g.save();cam(hill.par);clockHands();churchgoers(dt);skiing(dt);if(inside()=='church')glow(CH.x+20,CH.y-42,95,.5+.06*Math.sin(T*.9));g.restore();
- if(train){train.x+=dt*64*train.d;if(train.x>1180||train.x<-400&&train.d<0)train=null}else if((trainAt-=dt)<0){train=Math.random()<.5?{x:-60,d:1}:{x:1080,d:-1};if(train.d<0&&false)train.d=1;trainAt=ur(22,50)}
  put(viad,viad.img);g.save();cam(viad.par);drawTrain();g.restore();
  for(const l of[back,mid]){smoke(l,dt);put(l,l.img);wins(l,dt);put(l,l.lit);shine(l);strings(l);if(l==back){haze(.26);snowfall(0,dt)}}haze(.1);
  smoke(front,dt);put(front,front.img);wins(front,dt);put(front,front.lit);g.save();cam(1);for(const k in VENUES)guests(VENUES[k],dt);g.restore();shine(front);
@@ -1132,22 +1135,25 @@ function loop(t){requestAnimationFrame(loop);const raw=(t-last)/1000;last=t;if(b
 /* ---------- sound: what is on the screen, heard from where the camera is ---------- */
 let snd=null,sndT=0,hour=-1,heard=new WeakMap();
 const once=(o,k,v)=>{let m=heard.get(o);if(!m)heard.set(o,m={});if(m[k]===v)return false;const was=k in m;m[k]=v;return was};
-function sounds(dt){if(!snd||!set.sound||snd.ctx.state!='running')return;const pan=x=>cl((x-CX)/HALF*.8,-.9,.9),near=x=>1/(1+(Math.max(0,Math.abs(x-CX)-HALF*.6)/330)**2);
- let steps=0;for(const p of people){if(p.s>4&&p.al>.5&&!(p.hold>0)&&p.y>850&&once(p,'step',Math.floor(p.g/Math.PI))&&steps<3){const v=near(p.x)*(p.y>1000?.75:.32)*(p.kid?.6:1)*ur(.7,1);if(v>.06){steps++;snd.hit('step',pan(p.x),v)}}const c=p.q[0];if(c?.a=='in'&&once(p,'door',c)&&c.w<1)snd.hit('shop',pan(p.x),near(p.x))}
- let road=0,rp=0,tr=0,tp=0,sp=0;for(const o of[...far1,...near1]){const v=near(o.x)*cl(o.cv/90);if(o.pas){tr=v;tp=pan(o.x);sp=cl(o.cv/84);if(once(o,'joint',Math.floor(o.x/118))&&v>.08)snd.hit('joint',tp,v);if(once(o,'open',o.door>.02))snd.hit('doors',tp,near(o.x))}else{road+=v;rp+=v*pan(o.x)}}
- if(train){const q=train.x+train.d*30,inside=q>TUN.x?.18:1,v=near(q)*inside*.9;if(!train.wh&&q>150&&q<TUN.x-20){train.wh=1;snd.hit('whistle',pan(q)*.6,.9)}train.ch=(train.ch||0)-dt;if(train.ch<0&&train.x-train.d*150>-90){train.ch=.26;snd.hit('chuff',pan(q)*.7,v*ur(.8,1))}}
- if(sleigh&&Math.random()<dt*9)snd.hit('jingle',pan(sleigh.x),near(sleigh.x)*ur(.2,.5));
- for(const x of[792,1138])if(Math.random()<dt*1.6)snd.hit('crackle',pan(x),near(x));
- for(const b of balls)if(b.t>b.f&&!b.hit&&(b.hit=1))snd.hit('snowball',pan(b.x),.7*near(b.x));
- if((sndT-=dt)<0){sndT=.12;snd.state({wind:cl(squall*.75+wind*.16+gale*.4,0,1.5),snow:+set.snow?cl(.3+squall):0,high:Math.min(1,cy),road:[cl(road,0,1.4),road?rp/road:0],tram:[tr,tp,sp],place:set.place});
+/* at: the moment on the audio clock these sounds belong to, when the town runs a little ahead of the ear */
+function sounds(dt,at){if(!snd||!set.sound||snd.ctx.state!='running')return;const hit=(k,p,v)=>snd.hit(k,p,v,at),pan=x=>cl((x-CX)/HALF*.8,-.9,.9),near=x=>1/(1+(Math.max(0,Math.abs(x-CX)-HALF*.6)/330)**2);
+ let steps=0;for(const p of people){if(p.s>4&&p.al>.5&&!(p.hold>0)&&p.y>850&&once(p,'step',Math.floor(p.g/Math.PI))&&steps<3){const v=near(p.x)*(p.y>1000?.75:.32)*(p.kid?.6:1)*ur(.7,1);if(v>.06){steps++;hit('step',pan(p.x),v)}}const c=p.q[0];if(c?.a=='in'&&once(p,'door',c)&&c.w<1)hit('shop',pan(p.x),near(p.x))}
+ let road=0,rp=0,tr=0,tp=0,sp=0;for(const o of[...far1,...near1]){const v=near(o.x)*cl(o.cv/90);if(o.pas){tr=v;tp=pan(o.x);sp=cl(o.cv/84);if(once(o,'joint',Math.floor(o.x/118))&&v>.08)hit('joint',tp,v);if(once(o,'open',o.door>.02))hit('doors',tp,near(o.x))}else{road+=v;rp+=v*pan(o.x)}}
+ if(train){const q=train.x+train.d*30,inside=q>TUN.x?.18:1,v=near(q)*inside*.9;if(!train.wh&&q>150&&q<TUN.x-20){train.wh=1;hit('whistle',pan(q)*.6,.9)}train.ch=(train.ch||0)-dt;if(train.ch<0&&train.x-train.d*150>-90){train.ch=.26;hit('chuff',pan(q)*.7,v*ur(.8,1))}}
+ if(sleigh&&Math.random()<dt*9)hit('jingle',pan(sleigh.x),near(sleigh.x)*ur(.2,.5));
+ for(const x of[792,1138])if(Math.random()<dt*1.6)hit('crackle',pan(x),near(x));
+ for(const b of balls)if(b.t>b.f&&!b.hit&&(b.hit=1))hit('snowball',pan(b.x),.7*near(b.x));
+ if((sndT-=dt)<0){sndT=.12;snd.state({wind:cl(squall*.75+wind*.16+gale*.4,0,1.5),snow:+set.snow?cl(.3+squall):0,high:Math.min(1,cy),road:[cl(road,0,1.4),road?rp/road:0],tram:[tr,tp,sp],place:set.place,at});
   toll()}}
 /* the first stroke falls on the hour itself, as in a real tower, so the hymn starts nineteen seconds before it */
-function toll(){const d=new Date(Date.now()+(set.clock=='hymn'&&inside()!='church'?19300:100)),h=d.getHours();if(hour>=0&&h!=hour&&d.getMinutes()<1)ring(h%12||12);hour=h}
+function toll(){const d=new Date(Date.now()+(set.clock=='hymn'&&inside()!='church'?19300:100)+1500),h=d.getHours();if(hour>=0&&h!=hour&&d.getMinutes()<1)ring(h%12||12,Math.max(0,1.5-d.getSeconds()-d.getMilliseconds()/1000));hour=h}
 /* the church clock on the hour; inside the church the organ is playing already, so there is only the bell */
-function ring(n){if(set.clock!='off'&&snd&&set.sound&&snd.ctx.state=='running')snd.clock(n,set.clock=='hymn'&&inside()!='church',cl((1371-CX)/HALF*.8,-.9,.9)*.5,.8)}
-function quiet(k=.4){if(snd)snd.volume(set.sound&&!paused&&(!document.hidden||inside())?set.vol:0,k)}
-/* in a hidden tab the picture stands still, so the street falls silent; the café and the fireplace play on, kept going by a timer, without the traffic that was passing */
-let behind=0;function background(){clearInterval(behind);if(document.hidden){const f=()=>{if(snd&&inside()&&!paused)snd.state({wind:.12,snow:+set.snow?.3:0,place:set.place})};f();behind=setInterval(f,1000)}quiet()}
+function ring(n,wait=0){if(set.clock!='off'&&snd&&set.sound&&snd.ctx.state=='running')snd.clock(n,set.clock=='hymn'&&inside()!='church',cl((1371-CX)/HALF*.8,-.9,.9)*.5,.8,wait)}
+function quiet(k=.4){if(snd)snd.volume(set.sound&&!paused?set.vol:0,k)}
+/* in a hidden tab nothing is drawn, but the town goes on for the ear. The browser wakes us only about once a second there, so every time the next two seconds are played out in advance */
+let behind=0,ahead=0;
+function unseen(){if(!snd||!set.sound||paused||busy||snd.ctx.state!='running')return;const now=snd.ctx.currentTime;for(ahead=Math.max(ahead,now);ahead<now+2.4;ahead+=.05){live(.05);sounds(.05,ahead)}}
+function background(){clearInterval(behind);if(document.hidden){ahead=0;unseen();behind=setInterval(unseen,1000)}}
 function sound(on){set.sound=on;if(on&&!snd&&window.townSound)snd=townSound(new AudioContext({latencyHint:'playback'}),window.TAPES&&(async n=>Uint8Array.from(atob(window.TAPES[n]),c=>c.charCodeAt(0)).buffer));if(on)snd?.ctx.resume();else if(snd)setTimeout(()=>{if(!set.sound)snd.ctx.suspend()},900);quiet(on?.9:.25);showSnd()}
 const showSnd=()=>{$('sound').setAttribute('aria-pressed',!!set.sound);$('vol').hidden=!set.sound;$('vol').value=Math.round(set.vol*100)};
 const louder=d=>{set.vol=cl(Math.round((set.vol+d)*20)/20);if(!set.sound&&d>0)sound(true);quiet(.15);showSnd();save()};
@@ -1189,6 +1195,8 @@ set.sound=false;$('sound').hidden=false;$('sound').onclick=()=>sound(!set.sound)
 const listen=p=>{set.place=$('place').value=p;sndT=0;if(!set.sound)sound(true);save()};
 function spotCard(e,k){const c=$('spot'),s=SPOTS[spotNow=k];$('spot-name').textContent=s.name;c.ariaLabel=s.name;$('spot-in').textContent=inside()==k?'Back to the street':s.go;$('spot-off').hidden=!set.sound;c.hidden=false;c.style.left=cl(e.clientX+18,12,Math.max(12,innerWidth-c.offsetWidth-12))+'px';c.style.top=cl(e.clientY-c.offsetHeight-12,12,Math.max(12,innerHeight-c.offsetHeight-12))+'px'}
 $('spot-in').onclick=e=>{$('spot').hidden=true;listen(inside()==spotNow?'town':spotNow);if(e.detail)$('spot-in').blur();wake()};$('spot-off').onclick=e=>{$('spot').hidden=true;sound(false);if(e.detail)$('spot-off').blur();wake()};
+/* the list is shared by all towns: keep only the places of this one */
+for(const o of[...$('place').options])if(o.value!='town'&&!SPOTS[o.value])o.remove();
 if(!SPOTS[set.place])set.place='town';$('place').value=set.place;$('place').hidden=false;$('place').addEventListener('change',e=>listen(e.target.value));
 if(!/^(hymn|bell|off)$/.test(set.clock))set.clock='hymn';$('clock').value=set.clock;$('clock').hidden=false;$('clock').addEventListener('change',e=>{set.clock=e.target.value;save();ring(1)});
 $('vol').addEventListener('change',()=>$('vol').blur());

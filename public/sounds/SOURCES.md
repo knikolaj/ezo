@@ -1,6 +1,6 @@
 # Recordings
 
-Real recordings from [Freesound](https://freesound.org), all released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain), checked on 2026-12-27. The files below are cut from the site's MP3 previews without re-encoding.
+Real recordings from [Freesound](https://freesound.org), all released under [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) (public domain), checked on 2026-12-27 and 2026-12-28. The files below are cut from the site's MP3 previews without re-encoding.
 
 | File | Recording | Author |
 |---|---|---|
@@ -23,6 +23,12 @@ These were cut from the previews too, then levelled, with loud clicks rounded of
 | `nave.mp3` | [Organ in church, Madonna del Sasso, Ticino](https://freesound.org/s/442541/) | BonnyOrbit |
 | `square.mp3` | [Prague downtown xmas holiday season ambience](https://freesound.org/s/783724/) | bitkar |
 | `winding.mp3` | [Gramophone, old record player, motor noise](https://freesound.org/s/616831/) | TRP |
+| `bath.mp3` | [Thermal Cave](https://freesound.org/s/403766/), a cave bath in Miskolc, Hungary | GirlWithSoundRecorder |
+| `oven.mp3` | [Blanot_Boulangerie_Graines_Four](https://freesound.org/s/745877/), a baker at her oven in Burgundy | nicotep |
+| `feast.mp3` | [Georgian songs in a Georgian place](https://freesound.org/s/679465/) | permsound |
+| `pour.mp3`, `clink.mp3` | [Pouring Wine](https://freesound.org/s/382028/) | bfederi1 |
+| `choir1.mp3` | [Orthodox choir singing in church](https://freesound.org/s/659759/) | satoritec |
+| `choir2.mp3` | [Singing in Church](https://freesound.org/s/586045/), an Orthodox church | tripjazz |
 
 # Gramophone records
 
