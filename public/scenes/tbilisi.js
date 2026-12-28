@@ -1102,7 +1102,7 @@ function sounds(dt,at){if(!snd||!set.sound||snd.ctx.state!='running')return;cons
  if(Math.random()<dt*1.6)hit('crackle',side(1086),near(1086));for(const b of balls)if(b.t>b.f-.02&&!b.hit&&(b.hit=1))hit('snowball',side(b.x),.7*near(b.x));
  if((sndT-=dt)<0){sndT=.12;snd.state({wind:cl(squall*.75+wind*.16+gale*.4,0,1.5),snow:+set.snow?cl(.3+squall):0,high:Math.min(1,cy),road:[cl(road,0,1.4),road?rp/road:0],place:set.place,at});const h=new Date().getHours();if(h!=hour){hour=h;bell()}}}
 /* the church on the cliff: three soft strokes */
-const bell=()=>{if(snd&&set.sound&&snd.ctx.state=='running')snd.clock(3,false,side0(226)*.6,.5)},side0=x=>cl((x-CX)/HALF*.8,-.9,.9);
+const bell=()=>{if(snd&&set.sound&&snd.ctx.state=='running')snd.clock(3,false,side0(226)*.6,.145)},side0=x=>cl((x-CX)/HALF*.8,-.9,.9);
 function quiet(k=.4){if(snd)snd.volume(set.sound&&!paused?set.vol:0,k)}
 /* in a hidden tab nothing is drawn, but the town goes on for the ear. The browser wakes us only about once a second there, so every time the next two seconds are played out in advance */
 let behind=0,ahead=0;
