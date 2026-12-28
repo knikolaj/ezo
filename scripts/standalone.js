@@ -8,6 +8,7 @@ const out = new URL('../dist/', import.meta.url); fs.mkdirSync(out, { recursive:
 for (const f of fs.readdirSync(new URL('../public/scenes/', import.meta.url)).filter(f => f.endsWith('.js'))) {
   const put = (s, a, b) => { if (!s.includes(a)) throw new Error('missing in town.html: ' + a); return s.replace(a, () => b); };
   let s = put(read('town.html'), '<link rel="stylesheet" href="/town.css">', `<style>\n${read('town.css')}</style>`);
+  s = put(s, s.match(/<link rel="icon".*\n<link rel="apple-touch-icon".*\n/)[0], ''); // no server, no icon files
   s = put(s, '<script src="/bar.js"></script>', `<script>\n${read('bar.js')}</script>`);
   s = put(s, '<script src="/sound.js"></script>', `<script>\n${read('sound.js')}</script>`);
   // recordings travel inside the page, only those this town plays
