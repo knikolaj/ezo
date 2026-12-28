@@ -544,7 +544,7 @@ function details(c,L){const sled=(x,b)=>{line(c,[[x-15,b-1],[x+13,b-1],[x+18,b-7
   keep(x,()=>hang(c,GREEN,'#b8473f'));const w=L.wins.find(w=>x>w.x&&x<w.x+w.w&&y+r>w.y&&y-r<w.y+w.h);if(w)w.over=c=>keep(x,()=>hang(c,GREEN.map(q=>A(q,.3)),A('#b8473f',.3)))};
  wreath(231,640-100,11);wreath(1673,436,11);wreath(1472,612-30,10);
  /* weather vane, aerials, a string of lights under two cornices */
- const vane=(x,y)=>{line(c,[[x,y],[x,y-26]],'#4a4450',1.6);line(c,[[x-9,y-15],[x+9,y-15]],'#4a4450',1.1);};for(const q of VANES)vane(...q);
+ const vane=(x,y)=>{line(c,[[x,y],[x,y-21]],'#4a4450',1.4);line(c,[[x-6.5,y-11.5],[x+6.5,y-11.5]],'#4a4450',1);};for(const q of VANES)vane(...q);
  for(const[x,y]of[[600,376],[1262,376],[70,374]]){line(c,[[x,y],[x,y-34]],'#5a5664',1.2);for(let i=0;i<4;i++)line(c,[[x-9+i*1.2,y-32+i*5],[x+9-i*1.2,y-32+i*5]],'#5a5664',.9)}
  for(const[x,w,y]of[[528,232,488],[1160,214,488],[1776,206,586]])for(let i=0;i<w/11;i++){const t=i*11/w,X=x+4+i*11,Y=y+7+Math.abs(Math.sin(t*Math.PI*4))*5;ell(c,X,Y,1.7,2.2,['#ffd98e','#e88a6a','#9cc4d8','#f3e3b0'][i%4]);if(i%2)L.shops.push(k=>{k.globalAlpha=cl(pal.lamp);ell(k,X,Y,1.7,2.2,'#ffe3a0');k.globalAlpha=1})}
  /* footprints, a manhole, tyre marks */
@@ -1072,11 +1072,14 @@ function railing(){const c=A('#3b3648',.2),y=UP+7;for(const[x0,x1]of[[GAP[0],SX-
 /* the gale takes powder snow off the roofs: gusts run across the town, far roofs give a little, near ones only a pale veil */
 function roofPowder(l){if(gale<.03)return;g.save();cam(l.par);const near=l==front,step=near||l==mid?1:l==back?2:3;for(let i=0;i<l.ridges.length;i+=step){const[x0,x1,y,s]=l.ridges[i],gust=ss(-.35,.55,Math.sin(T*1.15-x0*.0052)+.35*Math.sin(T*2.7+i));if(gust<.03)continue;
   for(let j=0;j<(near?3:1);j++){const v=(i*.618+j*.377)%1,r=T*(.42+v*.2)+v*7,z=r%1,h=(Math.floor(r)*.618+v)%1,w=(120+110*z)*Math.pow(s,.8),X=x0+(x1-x0)*h+z*(70+v*50)*s-w*.05,Y=y-3*s-w*.25+z*z*20*s,im=wisps[(i+j+Math.floor(r))%3],al=Math.min(1,gale*gust*Math.min(1,z*6)*(1-z)*(near?1.5:2.6));g.globalAlpha=al;g.drawImage(im,X,Y,w,w*.36)}}g.globalAlpha=1;g.restore()}
-/* weather vanes point into the wind: it backs and veers now and then, and they swing past before they settle. a = 0: the cock looks to the right */
-const VANES=[[231,470],[1673,374]];let vaneA=Math.PI,vaneV=0;
-function vanes(dt){const w=wind+.5*Math.sin(T*.043+1),to=Math.PI*ss(-.45,.85,w)+.1*Math.sin(T*1.3)*(1+wind)+gale*.3*Math.sin(T*5.1);dt=Math.min(dt,.1);vaneV+=((to-vaneA)*7-vaneV*1.9)*dt;vaneA+=vaneV*dt;const c=A('#4a4450'),d=A('#5a5260');
- VANES.forEach(([x,y],i)=>{const k=Math.cos(vaneA+(i?.16*Math.sin(T*.7):0));g.save();g.translate(x,y-22);line(g,[[-15*k,0],[13*k,0]],c,1.5);g.scale(k,1);poly(g,[[11,-3.4],[18,0],[11,3.4]],c);poly(g,[[-10,0],[-17,-4],[-20,-4],[-16,0],[-20,4],[-17,4]],c);
-  g.beginPath();g.moveTo(-2,-1);g.quadraticCurveTo(-7,-3,-7.4,-8);g.quadraticCurveTo(-13,-6,-12.4,-13);g.quadraticCurveTo(-9.6,-17.4,-5.6,-12.6);g.quadraticCurveTo(-2,-8.6,2,-12);g.quadraticCurveTo(3,-17.4,6.4,-16.6);g.lineTo(10.4,-14.4);g.lineTo(7.4,-13);g.quadraticCurveTo(8.6,-4,2,-1);g.closePath();g.fillStyle=d;g.fill();for(const q of[3.4,5.6,7.6])ell(g,q,-17.2,1.4,1.7,d);g.restore();ell(g,x,y-22,1.8,1.8,c)})}
+/* weather vanes point into the wind: it backs and veers now and then, and they swing past before they settle. a = 0: the figure looks to the right.
+   Each has its own figure and weight: a light cock on one roof, a heavier ibex on the other. [x, y of the ridge, figure, stiffness, damping, angle, speed] */
+const VANES=[[231,470,'cock',8.5,1.7,Math.PI,0],[1673,374,'ibex',4.6,1.5,Math.PI,0]];
+const VANE={cock(d){g.beginPath();g.moveTo(-2,-1);g.quadraticCurveTo(-7,-3,-7.4,-8);g.quadraticCurveTo(-13,-6,-12.4,-13);g.quadraticCurveTo(-9.6,-17.4,-5.6,-12.6);g.quadraticCurveTo(-2,-8.6,2,-12);g.quadraticCurveTo(3,-17.4,6.4,-16.6);g.lineTo(10.4,-14.4);g.lineTo(7.4,-13);g.quadraticCurveTo(8.6,-4,2,-1);g.closePath();g.fillStyle=d;g.fill();for(const q of[3.4,5.6,7.6])ell(g,q,-17.2,1.4,1.7,d)},
+ ibex(d){for(const p of[[[-7,-8],[-9.4,-4.4],[-8.2,0]],[[-5,-7],[-5.4,-3.6],[-4.4,0]],[[4,-8],[4,-4],[3.4,0]],[[6,-9],[8.6,-5.6],[7.4,-2.6]]])line(g,p,d,1.7);poly(g,[[-9.6,-11.6],[-7.6,-13.2],[3,-13],[6.6,-18],[9.4,-19.4],[13.2,-16.6],[12.4,-15.2],[9.6,-15.4],[7.8,-8.4],[3.4,-6.6],[-5,-7],[-8.8,-7]],d);line(g,[[-9,-11.6],[-11,-13.4]],d,1.3);
+  g.beginPath();g.moveTo(8.2,-19);g.quadraticCurveTo(6.6,-27.4,-1.6,-23.6);g.quadraticCurveTo(4.6,-24.4,6.2,-18);g.closePath();g.fillStyle=d;g.fill();line(g,[[11.4,-15.2],[11,-12.8]],d,1)}};
+function vanes(dt){const w=wind+.5*Math.sin(T*.043+1),to=Math.PI*ss(-.45,.85,w)+.1*Math.sin(T*1.3)*(1+wind)+gale*.3*Math.sin(T*5.1);dt=Math.min(dt,.1);const c=A('#4a4450'),d=A('#5a5260');
+ for(const v of VANES){v[6]+=((to-v[5])*v[3]-v[6]*v[4])*dt;v[5]+=v[6]*dt;const[x,y,fig,,,a]=v,k=Math.cos(a);g.save();g.translate(x,y-18);g.scale(.78,.78);line(g,[[-15*k,0],[13*k,0]],c,1.5);g.scale(k,1);if(fig=='cock'){poly(g,[[11,-3.4],[18,0],[11,3.4]],c);poly(g,[[-10,0],[-17,-4],[-20,-4],[-16,0],[-20,4],[-17,4]],c)}else{poly(g,[[12,0],[15,-3],[18,0],[15,3]],c);poly(g,[[-11,-3],[-18,-3.6],[-18,3.6],[-11,3]],c)}VANE[fig](d);g.restore();ell(g,x,y-18,1.5,1.5,c)}}
 /* everything that moves by itself and can be heard; a hidden tab runs this without drawing */
 function live(dt){T+=dt;life(dt);wind=.75+Math.sin(T*.11)*.7+Math.sin(T*.37)*.35+squall*.9+gale*2.3;
  if(sleigh){sleigh.x+=dt*44;if(sleigh.x>W+240)sleigh=null}else if((sleighAt-=dt)<0){sleigh={x:-40};sleighAt=ur(150,320)}
