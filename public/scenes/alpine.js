@@ -575,7 +575,7 @@ const viad=new Layer(.34,.17,c=>{keep(83,()=>spur(c));const col='#b5a59c';c.save
  t0.sort((a,b)=>a[1]-b[1]).forEach(q=>fir(c,...q,1))})},{mist:[420,640,.6]});
 const MATS=['plaster','brick','timber','plaster','stone','brick'];
 /* a row ends exactly at xs[1]: a house reaching into the next row would leave its lit windows on top of the neighbour */
-const row=(xs,base,s,fls,types,L,c,k=0)=>{let x=xs[0],i=0;while(x<xs[1]-2){let w=rr(105,160)*s*1.25;const rest=xs[1]-x,mat=MATS[(i+k)%6];if(rest<w+70*s)w=rest;const o={x,w,base:base(x+w/2),s,fh:74,floors:pick(fls),type:mat=='timber'?'gable':types[i%types.length],mat,col:mat=='timber'?'#e2d3b8':FACADE[(i*4+k)%9],roof:ROOF[(i*2+k)%5],rh:rr(80,115),head:[Math.floor(rr(0,3))],shut:R()<.25?pick(['#6d857d','#7a5a5c','#64788a']):0,box:R()<.4,ch:1};/* this one stood in front of a window of the row behind */if(k==5&&i==7)o.chx=.065;house(c,L,o);const top=o.base-(74*o.floors+12)*s;L.homes.push({x,w,s,top,fl:o.floors,ridge:o.type=='mans'?.1:.5,tip:top-o.rh*s*{mans:1,gable:1.13,step:1.05,bell:1.1}[o.type]});x+=w-1;i++}};
+const row=(xs,base,s,fls,types,L,c,k=0)=>{let x=xs[0],i=0;while(x<xs[1]-2){let w=rr(105,160)*s*1.25;const rest=xs[1]-x,mat=MATS[(i+k)%6];if(rest<w+70*s)w=rest;const o={x,w,base:base(x+w/2),s,fh:74,floors:pick(fls),type:mat=='timber'?'gable':types[i%types.length],mat,col:mat=='timber'?'#e2d3b8':FACADE[(i*4+k)%9],roof:ROOF[(i*2+k)%5],rh:rr(80,115),head:[Math.floor(rr(0,3))],shut:R()<.25?pick(['#6d857d','#7a5a5c','#64788a']):0,box:R()<.4,ch:1};/* clear of the windows of the row behind, and well on its roof */if(k==5&&i==7)o.chx=.74;house(c,L,o);const top=o.base-(74*o.floors+12)*s;L.homes.push({x,w,s,top,fl:o.floors,ridge:o.type=='mans'?.1:.5,tip:top-o.rh*s*{mans:1,gable:1.13,step:1.05,bell:1.1}[o.type]});x+=w-1;i++}};
 const back=new Layer(.45,.14,(c,L)=>{const b=x=>690-95*Math.exp(-(((x-1450)/420)**2))+(x<760?26:0);const p=[[-M,H]];for(let x=-M;x<=W+M;x+=20)p.push([x,b(x)-26]);p.push([W+M,H]);wash(c,p,'#dbe2f3',14)();row([760,W+M],b,.62,[2,3,3],['gable','mans','step','bell','gable'],L,c);row([-M,761],b,.62,[2,2,3],['mans','gable','bell','step'],L,c,2);for(let i=0;i<9;i++)L.lights.push([rr(-M,W),b(900)-10,150,.34])},{mist:[500,730,.62],wob:1.2,soft:.6,hang:{no:[3,6,7,12,18],low:{0:1,5:2,9:1,15:1}}});
 const mid=new Layer(.66,.06,(c,L)=>{poly(c,[[-M,800],[W+M,800],[W+M,H],[-M,H]],'#d3daf0');row([-M,W+M],()=>806,.86,[2,3,3,2],['bell','step','mans','gable','step'],L,c,5);for(let x=0;x<W;x+=210)L.lights.push([x,812,210,.42])},{mist:[640,850,.45],wob:1.2,soft:.45,hang:{no:[6,9],low:{7:1,11:1}}});
 const BASE=890,LAMPS=[128,529,1374,1775,2176];
@@ -632,13 +632,44 @@ function ground(c,L,X){const k=(X+M)/(W+2*M);
 
  wash(c,[[-M,1022],[X,1022],[X,H],[-M,H]],'#f2f3fa',36,.045)();cobble(c,-M,X,1030,H,.26);rect(c,-M,1020,X+M,6,'#bdbccb');snowOn(c,-M,1022,X,1022,5);
  for(let i=0;i<190*k;i++){c.globalAlpha=.4;ell(c,rr(-M,X),rr(1034,1078),rr(3,7),rr(1.2,2.2),'#a9b3d0')}c.globalAlpha=1;}
+/* the side of a house on the square, seen at a slant: the floors, bands and windows of its front go on round the corner and run together towards the horizon.
+   x is the corner, k the way the wall goes; d is the depth along the wall, 0 at the corner and 1 at the back */
+function flank(c,L,x,k,o){const HZ=668,W0=46,s1=.811,sc=d=>1/(1+(1/s1-1)*d),X=(d,out=0)=>x+k*(W0*(1-sc(d))/(1-s1)+out*sc(d)),Y=(y,d)=>HZ+(y-HZ)*sc(d),P=(d,y,out)=>[X(d,out),Y(y,d)],Q=(d0,d1,y0,y1,f,out=0,g=c)=>poly(g,[P(d0,y0,out),P(d1,y0,out),P(d1,y1,out),P(d0,y1,out)],f);
+ const fh=96,top=BASE-3*fh-116,rh=104,col=sh(o.col,-.17),stone=sh(o.col,.16),st=sh(stone,-.12);
+ const e=wash(c,[P(0,top),P(1,top),P(1,BASE),P(0,BASE)],col,14,.1);
+ if(o.mat=='stone')for(let j=0;j<(BASE-top)/13;j++)for(let i=-1;i<7;i++){const a=(i+(j%2)*.5)*.17;c.globalAlpha=rr(.2,.6);Q(cl(a),cl(a+.158),top+j*13,top+j*13+11.8,sh(col,rr(-.2,.16)))}
+ else{for(const[a,y]of[[.52,top+150],[.2,top+330]])for(let j=0;j<6;j++)for(let i=0;i<3;i++){c.globalAlpha=rr(.4,.8);const q=a+(i+(j%2)*.5)*.075+rr(-.01,.01);Q(q,q+.066,y+j*5.2,y+j*5.2+4.2,sh('#a5694f',rr(-.25,.1)))}for(let i=0;i<16;i++){c.globalAlpha=rr(.05,.14);const a=R(),y=top+R()*300;Q(a,a+rr(.02,.09),y,y+rr(20,80),sh(col,-.6))}}
+ c.globalAlpha=1;shadeH(c,k>0?x:x-W0,top,W0,BASE-top,k>0?.05:.3,k>0?.3:.05);
+ /* corner stones, near and far */
+ for(let i=0;i<(BASE-top)/11;i++){Q(0,i%2?.075:.13,top+i*11,top+i*11+10,sh(st,rr(-.12,.06)));Q(i%2?.94:.9,1,top+i*11,top+i*11+10,sh(st,rr(-.2,0)))}
+ for(let i=0;i<3;i++){const y=BASE-116-i*fh;Q(0,1,y-4,y-1,sh(stone,.12));Q(0,1,y-1,y+1.6,sh(stone,-.2));c.globalAlpha=.3;Q(0,1,y+1.6,y+9,'#2d1c3e');c.globalAlpha=1}
+ /* windows on the same lines as those of the front */
+ for(let i=0;i<3;i++)for(const d of[.2,.56]){const y=BASE-116-(i+1)*fh+21,h=61,a=d,b=d+.2,t=.028;Q(a-t*.4,b+t*1.6,y-3,y+h+7,'rgba(45,28,62,.28)');Q(a-t,b+t,y-4,y+h+3,stone);Q(a-t*1.5,b+t*1.5,y-10,y-4,sh(stone,.12));Q(a-t*1.5,b+t*1.5,y+h+2,y+h+6,sh(stone,.16));
+  const g=c.createLinearGradient(0,y,0,y+h);g.addColorStop(0,'#63748f');g.addColorStop(1,'#38425c');Q(a,b,y,y+h,g);const bars=q=>{const F='#e6dac6';Q(a,a+.022,y,y+h,F,0,q);Q(b-.022,b,y,y+h,F,0,q);Q((a+b)/2-.013,(a+b)/2+.013,y,y+h,F,0,q);for(const v of[0,.29,.64,.965])Q(a,b,y+h*v,y+h*v+1.8,F,0,q)};bars(c);Q(a,a+.012,y,y+h,'rgba(45,28,62,.4)');
+  const r=R(),w=pick(WARM);L.shops.push(q=>{if(r>pal.on)return;const f=q.createLinearGradient(0,y,0,y+h);f.addColorStop(0,sh(w,.1));f.addColorStop(1,sh(w,-.16));Q(a,b,y,y+h,f,0,q);q.globalAlpha=.55;Q(a,a+.055,y,y+h,'#c98f6a',0,q);Q(b-.055,b,y,y+h,'#c98f6a',0,q);q.globalAlpha=1;bars(q)});
+  snowOn(c,...(k>0?[...P(a-t*1.5,y+h+2),...P(b+t*1.5,y+h+2)]:[...P(b+t*1.5,y+h+2),...P(a-t*1.5,y+h+2)]),2);snowOn(c,...(k>0?[...P(a-t*1.5,y-10),...P(b+t*1.5,y-10)]:[...P(b+t*1.5,y-10),...P(a-t*1.5,y-10)]),2.2)}
+ /* the board of the shop goes on round the corner, below it a plinth */
+ Q(0,1,BASE-112,BASE-84,sh(o.shop,-.2));Q(0,1,BASE-112,BASE-109,sh(o.shop,.2));Q(0,1,BASE-87,BASE-84,sh(o.shop,.08));c.globalAlpha=.35;Q(0,1,BASE-84,BASE-74,'#2d1c3e');c.globalAlpha=1;Q(0,1,BASE-20,BASE,sh(st,-.18));Q(0,1,BASE-22,BASE-19,sh(st,.1));e();
+ /* the slope of the roof: courses of tiles between the two hips */
+ const C=(d,v)=>{const y=top-rh*v,out=6-25*v;return[X(d,out),Y(y,d)]},rf=sh(o.roof,k>0?-.2:-.1),q=wash(c,[C(0,0),C(0,1),C(1,1),C(1,0)],rf,9,.12),n=15;
+ for(let j=n;j>=0;j--)for(let i=-1;i<11;i++){const a=(i+(j%2)*.5)/10.5,b=a+.088,v=j/n,A=C(cl(a),v),B=C(cl(b),v),D=C(cl(b),v+1/n),E=C(cl(a),v+1/n);c.globalAlpha=rr(.35,.85);poly(c,[A,B,D,E],sh(rf,rr(-.2,.2)));c.globalAlpha=.4;line(c,[A,B],sh(rf,-.5),.8)}c.globalAlpha=1;
+ for(let i=0;i<15;i++){const v=1-Math.pow(R(),1.6)*.75,[a,b]=C(R(),v);c.save();c.translate(a,b);c.rotate(k*.62);c.globalAlpha=rr(.55,.95);ell(c,0,0,rr(5,13)*(.4+v*.7),rr(2,5),R()<.3?SNOWS:SNOW);c.restore()}for(let i=0;i<8;i++){const[a,b]=C(R(),rr(.01,.08));c.save();c.translate(a,b);c.rotate(k*.62);c.globalAlpha=rr(.6,.95);ell(c,0,0,rr(5,11),rr(2,4),SNOW);c.restore()}c.globalAlpha=1;q();
+ /* a dormer looking over the square: its cheek is turned to us */
+ {const d0=.34,d1=.66,y0=top-58,y1=top-16,u=-3,a=P(d0,y0,u),b=P(d1,y0,u),a1=P(d0,y1,u),b1=P(d1,y1,u),m=P((d0+d1)/2,y0-20,u);poly(c,[a,a1,[a[0]-k*13,a[1]+1]],sh(o.col,-.05));poly(c,[a,b,b1,a1],stone);const g0=P(d0+.08,y0+5,u),g1=P(d1-.08,y0+5,u),g2=P(d1-.08,y1-5,u),g3=P(d0+.08,y1-5,u);poly(c,[g0,g1,g2,g3],'#4a5872');line(c,[[(g0[0]+g1[0])/2,(g0[1]+g1[1])/2],[(g3[0]+g2[0])/2,(g3[1]+g2[1])/2]],'#e6dac6',1);poly(c,[P(d0-.05,y0+1,u),m,P(d1+.05,y0+1,u)],sh(o.col,-.12));
+  poly(c,[P(d0-.07,y0+2,u),m,[m[0]-k*21,m[1]+2],[a[0]-k*17,a[1]+1]],SNOWS);poly(c,[P(d0-.07,y0,u),[m[0],m[1]-2],[m[0]-k*20,m[1]-1],[a[0]-k*15,a[1]-2]],SNOW);line(c,[[m[0],m[1]-1],P(d1+.07,y0+1,u)],SNOW,3);if(R()<.9)L.shops.push(q=>{if(pal.on<.3)return;poly(q,[g0,g1,g2,g3],'#f3bd6c');line(q,[[(g0[0]+g1[0])/2,(g0[1]+g1[1])/2],[(g3[0]+g2[0])/2,(g3[1]+g2[1])/2]],'#e6dac6',1)})}
+ /* cornice, gutter snow and the ridge */
+ poly(c,[P(0,top-3,6),P(1,top-3,6),P(1,top+4,3),P(0,top+4,3)],sh(stone,.12));for(let i=0;i<12;i++)Q(i/12,i/12+.045,top+4,top+9,sh(stone,-.14));c.globalAlpha=.34;Q(0,1,top+9,top+26,'#2d1c3e');c.globalAlpha=1;
+ const S=(A,B,t)=>k>0?snowOn(c,A[0],A[1],B[0],B[1],t):snowOn(c,B[0],B[1],A[0],A[1],t);S(P(0,top-3,8),P(1,top-3,8),5);S(C(0,1),C(1,1),7);line(c,[C(0,0),C(0,1)],SNOW,3.4);line(c,[C(1,0),C(1,1)],SNOWS,2.4);for(let i=0;i<9;i++){const[a,b]=P(R(),top,7);poly(c,[[a-1.2,b],[a+1.2,b],[a,b+rr(4,11)]],'rgba(226,235,250,.85)')}
+ line(c,[P(1,top+6),P(1,BASE)],'#6e6f7d',2.4)}
 const front=new Layer(1,0,(c,L)=>{seats.length=0;leaves.length=0;posts.length=0;fairy.length=0;
  /* square, pavements and road */
  upper(c);
  /* the ground is painted wider than W; a first pass over nothing uses up the random numbers the houses are used to */
  {const s0=seed;ground(mkc(1,1).getContext('2d'),{lights:[],shops:[]},W+M);const s1=seed;seed=s0;posts.length=0;ground(c,L,W+M+EX);seed=s1}
  /* side walls facing the square */
- for(const[x,k,t,col]of[[760,1,488,'#b98a74'],[1160,-1,488,'#9d9490']]){const p=[[x,BASE],[x,t],[x+k*46,t+34],[x+k*46,BASE-44]],e=wash(c,p,sh(col,-.14));wallTex(c,{mat:'brick'},k>0?x:x-46,t,46,BASE,.9,sh(col,-.14));shadeV(c,x-50,t+20,100,40,.4);e();poly(c,[[x,t],[x-k*18,t-100],[x+k*20,t-62],[x+k*50,t+36]],SNOWS);snowOn(c,Math.min(x,x+k*50),k>0?t:t+36,Math.max(x,x+k*50),k>0?t+36:t,6);for(const y of[t+74,t+170,t+270])win(c,L,x+k*23-8,y,16,44,{s:.5,stone:sh(col,.2)})}
+ /* the old plain walls are painted on nothing: they use up the random numbers the houses are used to */
+ {const dry=mkc(1,1).getContext('2d'),D={wins:[],lights:[],shops:[]};((c,L)=>{for(const[x,k,t,col]of[[760,1,488,'#b98a74'],[1160,-1,488,'#9d9490']]){const p=[[x,BASE],[x,t],[x+k*46,t+34],[x+k*46,BASE-44]],e=wash(c,p,sh(col,-.14));wallTex(c,{mat:'brick'},k>0?x:x-46,t,46,BASE,.9,sh(col,-.14));shadeV(c,x-50,t+20,100,40,.4);e();poly(c,[[x,t],[x-k*18,t-100],[x+k*20,t-62],[x+k*50,t+36]],SNOWS);snowOn(c,Math.min(x,x+k*50),k>0?t:t+36,Math.max(x,x+k*50),k>0?t+36:t,6);for(const y of[t+74,t+170,t+270])win(c,L,x+k*23-8,y,16,44,{s:.5,stone:sh(col,.2)})}})(dry,D)}
+ keep(611,()=>{flank(c,L,760,1,{col:'#d0a58c',roof:'#84524e',shop:'#506a63'});flank(c,L,1160,-1,{col:'#bdb3a8',roof:'#5c706f',shop:'#84504a',mat:'stone'})});
  /* cols: s = single window, p = three-light window; fr: [friend, floor, which p] */
  const H0=[
   {x:-62,w:192,floors:3,type:'mans',mat:'stone',col:'#a3b0b4',roof:'#5d697c',cols:'sp',head:[0,1,0],shop:['flower','#5f7560','#b8707c'],fr:[[0,1]]},
@@ -1338,9 +1369,7 @@ function pan(){view.ox=Math.round((-view.max+view.pan)*view.d);HALF=cv.width/vie
 let baked=false,busy=false,want=0;
 /* paints the layers one by one, so the progress text can update */
 let sharpT=0;
-/* the first look: the whole town at an eighth of the size is quick to paint and is shown evenly out of focus (townVeil in bar.js), while the sharp one is being painted */
-async function sketch(){S=.12;smokes.length=0;hearths=1;for(let i=0;i<LY.length;i++){await new Promise(r=>setTimeout(r));seed=SEEDS[i];LY[i].bake()}recolor();frame(0);townVeil.look(cv)}
-async function build(s,again){want=s;if(busy)return;busy=true;$('load').hidden=false;if(!baked)await sketch();do{S=s=want;smokes.length=0;hearths=1;for(let i=0;i<LY.length;i++){$('load').textContent=`${again?'Sharpening the picture':'Painting the town'}… ${Math.round(i/LY.length*100)}%`;await new Promise(r=>setTimeout(r,16));seed=SEEDS[i];LY[i].bake()}}while(want!=s);recolor();baked=true;busy=false;$('load').hidden=true;frame(.016);townVeil.off()}
+async function build(s,again){want=s;if(busy)return;busy=true;$('load').hidden=false;do{S=s=want;smokes.length=0;hearths=1;for(let i=0;i<LY.length;i++){$('load').textContent=`${again?'Sharpening the picture':'Painting the town'}… ${Math.round(i/LY.length*100)}%`;await new Promise(r=>setTimeout(r,16));seed=SEEDS[i];LY[i].bake()}}while(want!=s);recolor();baked=true;busy=false;$('load').hidden=true;frame(.016);townVeil.off()}
 /* screens of 120 Hz and more ask for twice the frames: the town takes no more than the setting allows. A frame that comes a little early still counts, so a 60 Hz screen never misses one */
 let due=0,fpsN=0,fpsT=0;function loop(t){requestAnimationFrame(loop);const step=1000/set.fps;if(t<due-step*.3)return;due=Math.min(Math.max(due,t-step)+step,t+step);const raw=(t-last)/1000;last=t;if(busy)return;const dt=Math.min(raw,.05);const steered=moving=steer(dt);sideways=moving&&Math.abs(sx)>.15;if(paused){if(steered)frame(0);else if(set.cam!='auto'&&!rest&&(set.cam=='high'?camU<1:camU>0)){camStep(dt);frame(0)}return}
  /* a machine that stays slow gets fewer pixels, but only for a while: a passing load must not leave the picture soft for good */

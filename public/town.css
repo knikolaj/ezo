@@ -3,26 +3,13 @@
 html,body{height:100%}
 body{margin:0;background:#131c3d;color:#fdf3e1;font:500 16px/1.45 Nunito,system-ui,sans-serif;overflow:hidden}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none}
-/* while the town is being painted: soft shapes of its hills and roofs at once, moved by the browser itself, so they keep moving while the painting
-   takes all the time of the page; then the first look at the town out of focus (#soft, see townVeil in bar.js); both melt away over the finished picture */
+/* while the town is being painted: its own tiny picture out of focus (looks.js, townVeil in bar.js) and a little drifting mist; both melt away over the finished town */
 body:not(.painted)>canvas{opacity:0}
-#veil{--sky:#56689a,#b596b0 48%,#f5c9a4 78%,#8d86ac;--far:.34;position:fixed;inset:0;overflow:hidden;pointer-events:none;transition:opacity 1.5s;background:linear-gradient(var(--sky))}#veil.off{opacity:0}
-[data-time=day] #veil{--sky:#8fb4d2,#c6d9e2 48%,#f6ead8 78%,#c9d3dd;--far:.2}[data-time=night] #veil .near{filter:brightness(.72)}[data-time=deep] #veil .near{filter:brightness(.42)}[data-time=day] #veil .lit{filter:opacity(.35)}[data-time=night] #veil{--sky:#1a2850,#3c5188 48%,#8f9bbd 78%,#53659a;--far:.4}[data-time=deep] #veil{--sky:#050818,#0e1735 48%,#26315c 78%,#182142;--far:.5}
-#veil i{position:absolute;inset:0 -4%;background:center/100% 100% no-repeat;will-change:transform,opacity}
-#veil .far{opacity:var(--far);animation:sway 9s ease-in-out infinite alternate}#veil .near{opacity:calc(var(--far) + .24);animation:sway 6s ease-in-out infinite alternate-reverse}
-[data-town=alpine] #veil .far{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1080' preserveAspectRatio='xMidYMid slice'%3E%3Cfilter id='b' x='-10%' y='-10%' width='120%' height='120%'%3E%3CfeGaussianBlur stdDeviation='12'/%3E%3C/filter%3E%3Cg filter='url(%23b)'%3E%3Cpath fill='%232a2c5c' d='M-99 1180V430L120 330 330 250 520 330 660 270 880 110 1040 210 1180 330 1300 300V210L1370 50 1440 210V320L1620 270 1800 200 2020 320V1180Z'/%3E%3C/g%3E%3C/svg%3E")}
-[data-town=alpine] #veil .near{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1080' preserveAspectRatio='xMidYMid slice'%3E%3Cfilter id='b' x='-10%' y='-10%' width='120%' height='120%'%3E%3CfeGaussianBlur stdDeviation='9'/%3E%3C/filter%3E%3Cg filter='url(%23b)'%3E%3Cpath fill='%232a2c5c' d='M-99 1180V480L60 480 90 440 160 380 230 440 250 500 330 500 450 350 570 480 620 390 790 390 820 500V890H880L925 780H900L940 670H920L960 550 1000 670H980L1020 780H995L1040 890H1100V390H1290L1320 470 1430 370 1560 480 1640 460 1770 370 1890 470H2020V1180Z'/%3E%3Cpath fill='%23cfc4e0' d='M-99 900H2020V1180H-99Z'/%3E%3C/g%3E%3C/svg%3E")}
-[data-town=tbilisi] #veil .far{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1080' preserveAspectRatio='xMidYMid slice'%3E%3Cfilter id='b' x='-10%' y='-10%' width='120%' height='120%'%3E%3CfeGaussianBlur stdDeviation='12'/%3E%3C/filter%3E%3Cg filter='url(%23b)'%3E%3Cpath fill='%232a2c5c' d='M-99 1180V420H170V290L230 190 290 290V400L420 430 580 380 590 290H640V330H760V280H820V320H960V250H1010V310H1120L1290 380 1430 280 1560 250 1720 280 2020 360V1180Z'/%3E%3C/g%3E%3C/svg%3E")}
-[data-town=tbilisi] #veil .near{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1080' preserveAspectRatio='xMidYMid slice'%3E%3Cfilter id='b' x='-10%' y='-10%' width='120%' height='120%'%3E%3CfeGaussianBlur stdDeviation='9'/%3E%3C/filter%3E%3Cg filter='url(%23b)'%3E%3Cpath fill='%232a2c5c' d='M-99 1180V570H290V540H770L810 580V890H880L918 800H898L935 710H918L950 620 982 710H965L1002 800H982L1020 890H1110V580H1380V545H1600V575H2020V1180Z'/%3E%3Cpath fill='%23cfc4e0' d='M-99 900H2020V1180H-99Z'/%3E%3C/g%3E%3C/svg%3E")}
-#veil .lit{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1080' preserveAspectRatio='xMidYMid slice'%3E%3Cfilter id='b' x='-10%' y='-10%' width='120%' height='120%'%3E%3CfeGaussianBlur stdDeviation='13'/%3E%3C/filter%3E%3Cg filter='url(%23b)'%3E%3Ccircle fill='%23ffd48a' cx='110' cy='560' r='26'/%3E%3Ccircle fill='%23ffd48a' cx='370' cy='640' r='30'/%3E%3Ccircle fill='%23ffd48a' cx='700' cy='560' r='26'/%3E%3Ccircle fill='%23ffd48a' cx='1190' cy='640' r='28'/%3E%3Ccircle fill='%23ffd48a' cx='1500' cy='560' r='26'/%3E%3Ccircle fill='%23ffd48a' cx='1810' cy='650' r='30'/%3E%3Ccircle fill='%23ffd48a' cx='560' cy='810' r='34'/%3E%3Ccircle fill='%23ffd48a' cx='1350' cy='810' r='34'/%3E%3C/g%3E%3C/svg%3E");animation:glow 2.6s ease-in-out infinite alternate}
-#veil .lit.b{background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1920 1080' preserveAspectRatio='xMidYMid slice'%3E%3Cfilter id='b' x='-10%' y='-10%' width='120%' height='120%'%3E%3CfeGaussianBlur stdDeviation='13'/%3E%3C/filter%3E%3Cg filter='url(%23b)'%3E%3Ccircle fill='%23ffd48a' cx='200' cy='700' r='28'/%3E%3Ccircle fill='%23ffd48a' cx='480' cy='560' r='24'/%3E%3Ccircle fill='%23ffd48a' cx='640' cy='700' r='30'/%3E%3Ccircle fill='%23ffd48a' cx='960' cy='650' r='20'/%3E%3Ccircle fill='%23ffd48a' cx='1260' cy='520' r='24'/%3E%3Ccircle fill='%23ffd48a' cx='1420' cy='700' r='30'/%3E%3Ccircle fill='%23ffd48a' cx='1700' cy='560' r='26'/%3E%3Ccircle fill='%23ffd48a' cx='90' cy='820' r='34'/%3E%3Ccircle fill='%23ffd48a' cx='1790' cy='820' r='34'/%3E%3C/g%3E%3C/svg%3E");animation-delay:-2.6s}
-#soft{position:absolute;opacity:0;transition:opacity .7s}#soft.on{opacity:1}
-#veil .mist{inset:52% -30% 6%;background:radial-gradient(closest-side at 28% 50%,rgba(240,232,248,.3),transparent),radial-gradient(closest-side at 74% 56%,rgba(240,232,248,.26),transparent);animation:sway 7s ease-in-out infinite alternate;--way:7%}
-#veil .snow{inset:-300px 0 0;background:radial-gradient(circle at 50px 60px,rgba(255,255,255,.8),transparent 5px),radial-gradient(circle at 190px 130px,rgba(255,255,255,.6),transparent 4px),radial-gradient(circle at 110px 240px,rgba(255,255,255,.7),transparent 6px),radial-gradient(circle at 260px 270px,rgba(255,255,255,.5),transparent 4px);background-size:300px 300px;animation:fall 7s linear infinite}
-#veil .snow.b{background-size:210px 300px;opacity:.6;animation-duration:11s}[data-snow="0"] .snow{display:none}
-@keyframes sway{from{transform:translateX(calc(-1*var(--way,1.6%)))}to{transform:translateX(var(--way,1.6%))}}@keyframes glow{from{opacity:.12}to{opacity:.95}}@keyframes fall{from{transform:none}to{transform:translate(0,300px)}}
-@media(max-aspect-ratio:1/1){#veil :is(.far,.near,.lit){top:28%}}
-@media(prefers-reduced-motion:reduce){#veil,#veil *{animation:none!important;transition:none!important}}
+#veil{position:fixed;inset:0;overflow:hidden;pointer-events:none;transition:opacity 1.5s}#veil.off{opacity:0}
+#soft{position:absolute;object-fit:cover;object-position:50% 72%}
+#veil i{position:absolute;inset:52% -30% 6%;background:radial-gradient(closest-side at 28% 50%,rgba(240,232,248,.26),transparent),radial-gradient(closest-side at 74% 56%,rgba(240,232,248,.22),transparent);will-change:transform;animation:sway 7s ease-in-out infinite alternate}
+@keyframes sway{from{transform:translateX(-7%)}to{transform:translateX(7%)}}
+@media(prefers-reduced-motion:reduce){#veil,#veil *{animation:none;transition:none}}
 #vig{position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 55%,transparent 58%,rgba(24,20,48,.3) 100%)}
 #bar{position:fixed;left:0;right:0;margin-inline:auto;width:max-content;bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:calc(100vw - 24px);padding:6px;border-radius:16px;background:rgba(24,24,58,.9);transition:opacity .6s}
 #bar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
@@ -60,7 +47,7 @@ select option{background:#29234f}
 button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #ffc864;outline-offset:1px}
 #vol{width:84px;padding:0;margin:0 8px;accent-color:#ffc864;cursor:pointer}
 #pop{position:fixed;width:min(290px,calc(100vw - 24px));padding:14px;border-radius:16px;background:#29234f;box-shadow:0 12px 34px rgba(5,6,26,.55)}
-#load{position:fixed;inset:6vh 0 auto;margin:0;text-align:center;font:700 34px Caveat,cursive;text-shadow:0 1px 10px #29234f,0 0 3px #29234f}#load[hidden]{display:none}
+#load{position:fixed;inset:27vh 0 auto;margin:0;text-align:center;font:700 34px Caveat,cursive;text-shadow:0 1px 10px #29234f,0 0 3px #29234f}#load[hidden]{display:none}
 .card label[hidden]{display:none}
 #pop[hidden]{display:none}
 #pop label{display:block;font-size:14px;color:#d8cde6;margin-bottom:8px}
@@ -84,7 +71,9 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 @media(max-width:480px){#jhint{display:none}}
 /* the form fits between the friends' windows: over the square on a wide screen, over the sky on an upright one */
 #join{width:min(276px,calc(100vw - 24px))}#jpick{padding:8px 12px;border-radius:11px;background:#3a3158;color:#ffe2a8}
-@media(max-aspect-ratio:1/1){#join.card{top:max(12px,5vh)}#load{inset:auto 0 max(100px,12vh)}}
+@media(max-aspect-ratio:1/1){#join.card{top:max(12px,5vh)}#load{inset:34vh 0 auto}}
+/* the form of a new visitor takes the middle */
+body:has(#join:not([hidden])) #load{inset:6vh 0 auto}@media(max-aspect-ratio:1/1){body:has(#join:not([hidden])) #load{inset:auto 0 max(100px,12vh)}}
 .plain{overflow:auto;display:grid;place-items:center;padding:16px;min-height:100%}
 .plain .card{position:static;margin:0}
 #bar [hidden]{display:none}
