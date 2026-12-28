@@ -125,7 +125,14 @@ place.value = scene; place.onchange = () => { try { localStorage.setItem('town-s
 $('bar').prepend(mine, states, joinBtn); $('full').before(invite); $('moods').prepend(el('label', { className: 'row' }, el('span', { textContent: 'Town' }), place)); document.body.append(join, card, linkCard, note);
 addEventListener('keydown', e => { if (e.key === 'Escape') { close(); linkCard.hidden = true; } });
 $('cv').addEventListener('pointerdown', close);
-const s = el('script', { src: `/scenes/${scene}.js` }); s.onload = apply; s.onerror = () => say('This town could not be loaded.', true); document.body.append(s);
+// the server is away for some seconds while a new version starts: ask for the picture again before giving up
+function paint(tries) {
+  const s = el('script', { src: `/scenes/${scene}.js` });
+  s.onload = () => { if (tries) note.hidden = true; apply(); };
+  s.onerror = () => { s.remove(); if (tries >= 12) return say('This town could not be loaded. Reload the page to try again.', true); say('The town is waking up…', true); setTimeout(paint, 3000, tries + 1); };
+  document.body.append(s);
+}
+paint(0);
 (async () => {
   if (code) { history.replaceState(null, '', location.pathname); try { await post('claim', { code }); say('This device now shows your window.'); } catch (e) { say(e.message); } }
   connect();
