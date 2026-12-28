@@ -20,6 +20,7 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
   const air = gain(1, outside), streetTone = filter('lowpass', 9000, .3, outside), street = gain(1, streetTone);
   const space = (sec, dull) => { const e = ctx.createConvolver(), n = Math.floor(rate * sec), b = ctx.createBuffer(2, n, rate); for (const ch of [0, 1]) { const d = b.getChannelData(ch); let l = 0; for (let i = 0; i < n; i++) { l += (Math.random() * 2 - 1 - l) * dull; d[i] = l * Math.pow(1 - i / n, 3.2); } } e.buffer = b; return e; };
   const echo = space(2.4, .35), far = gain(.5, outside); echo.connect(far);
+  const tower = gain(1, air), towerFar = gain(1, echo); // the church clock and its organ: the window glass takes a little less of them than of the street
   const loop = (buf, type, f, q, to) => { const p = panner(0, to), g = gain(0, p), fl = filter(type, f, q, g), s = ctx.createBufferSource(); s.buffer = buf; s.loop = true; s.loopEnd = buf.end; s.connect(fl); s.start(0, Math.random() * 1.5); return { g: g.gain, f: fl.frequency, p: p.pan }; };
   const wind = loop(brown, 'bandpass', 380, .6, air), gust = loop(pink, 'bandpass', 820, 2.4, air), hush = loop(pink, 'lowpass', 1500, .2, air);
   const road = loop(brown, 'lowpass', 420, .4, street), wet = loop(pink, 'bandpass', 1500, .6, street), rails = loop(brown, 'bandpass', 170, .9, street);
@@ -101,9 +102,9 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
   const coffee = t => { hit('grinder', .3, 1, t); hit('cup', .3, .8, t + 4.6); hit('brew', .35, 1, t + 6); if (Math.random() < .7) hit('steam', .35, 1, t + 23); hit('cup', .35, 1, t + 28); };
   /* one sound; pan -1..1, v is loudness 0..1, t a time on the audio clock */
   const hit = (name, pan = 0, v = 1, t = ctx.currentTime + .005) => {
-    const high = AWAY[name] > .5, inside = name in INSIDE, room = ROOM[TABLE[name] ?? 'cafe'], p = panner(Math.max(-1, Math.min(1, pan)), inside ? room.out : high ? air : street);
+    const high = AWAY[name] > .5, inside = name in INSIDE, room = ROOM[TABLE[name] ?? 'cafe'], p = panner(Math.max(-1, Math.min(1, pan)), inside ? room.out : name === 'church' ? tower : high ? air : street);
     if (inside) { if (room.ready) INSIDE[name](t, v * LOUD[name], p); return; }
-    if (AWAY[name]) { const s = gain(AWAY[name], echo); p.connect(s); }
+    if (AWAY[name]) { const s = gain(AWAY[name], name === 'church' ? towerFar : echo); p.connect(s); }
     HIT[name](t, v * LOUD[name], p);
   };
   /* the church clock: a line of a hymn first, if wanted, then the strokes of the hour; it begins in `wait` seconds */
@@ -112,7 +113,7 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
     const start = ctx.currentTime + wait + .1; let t = start;
     if (tune) try {
       hymn ??= await ctx.decodeAudioData(await load('hymn')); t = Math.max(start, ctx.currentTime + .1);
-      const p = panner(Math.max(-1, Math.min(1, pan)), air), dull = filter('lowpass', 3200, .3, p); p.connect(gain(.6, echo)); play(hymn, t, v * LOUD.hymn, dull, { up: .05, down: .6 }); t += hymn.duration + .4;
+      const p = panner(Math.max(-1, Math.min(1, pan)), tower), dull = filter('lowpass', 3200, .3, p); p.connect(gain(.6, towerFar)); play(hymn, t, v * LOUD.hymn, dull, { up: .05, down: .6 }); t += hymn.duration + .4;
     } catch { /* the bell strikes without it */ }
     for (let i = 0; i < strokes; i++) hit('church', pan, v, t + i * 2.6);
   };
@@ -138,6 +139,7 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
       if (seated && here.pieces && now >= (here.next ?? 0)) perform(here);
       for (const r of Object.values(ROOM)) ease(r.out.gain, r === here && seated ? 1 : 0, .5);
       const shut = seated && !here.open; ease(outside.gain, shut ? here.street ?? .12 : seated ? .7 : 1, .5); ease(pane.frequency, shut ? 520 : 15000, .4);
+      for (const g of [tower, towerFar]) ease(g.gain, shut ? 1.2 : 1, .5);
       ease(wind.g, .14 + .2 * w + .1 * high, .8); ease(wind.f, 300 + 260 * w, 1.2); ease(gust.g, .01 + .1 * w * w, .9); ease(gust.f, 620 + 520 * w, 1.5); ease(hush.g, .014 + .026 * snow, 1);
       ease(streetTone.frequency, 9000 - 6800 * high, .4); ease(street.gain, 1 - .55 * high, .4);
       ease(road.g, .13 * r); ease(road.p, rp); ease(wet.g, .03 * r); ease(wet.p, rp); ease(rails.g, .24 * tr); ease(rails.p, tp); ease(humG.gain, .012 * tr); ease(hum.frequency, 62 + 74 * sp, .3); due = 0;

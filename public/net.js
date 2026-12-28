@@ -41,7 +41,7 @@ const mineNow = () => state?.members.find(m => m.id === state.me);
 // what the town shows: the friends, and for somebody who is choosing also the free windows and their own figure in the chosen one
 function show() {
   if (!state) return; const picking = !join.hidden && !mineNow(), list = [...state.members], full = list.length >= state.seats;
-  if (wantSeat !== null && list.some(m => m.seat === wantSeat)) { wantSeat = null; if (picking) say('Somebody has just taken that window. Choose another one.'); }
+  if (wantSeat !== null && !joining && list.some(m => m.seat === wantSeat)) { wantSeat = null; if (picking) say('Somebody has just taken that window. Choose another one.'); }
   jForm.hidden = full;
   jPick.textContent = full ? 'All the windows are taken for now, but you are welcome to look around.' : wantSeat === null ? 'Click a glowing window to choose it, or we will find one for you.' : 'This window will be yours. Click another one to change.';
   jGo.textContent = wantSeat === null ? 'Take any window' : 'Take this window';
