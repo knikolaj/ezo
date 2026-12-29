@@ -44,3 +44,13 @@ Published before 1926 and so in the public domain in the United States; all the 
 | `danube.mp3` | [Blue Danube Waltz](https://archive.org/details/78_blue-danube-waltz_the-aeolian-light-orchestra-strauss_gbia0331303a) by Johann Strauss II, The Aeolian Light Orchestra, Vocalion, 1922 |
 | `barcarolle.mp3` | [Barcarolle](https://archive.org/details/78_barcarolle_longo-trio-offenbach_gbia0009373a) by Jacques Offenbach, Longo Trio, Emerson, 1921 |
 | `ohio.mp3` | [Beautiful Ohio](https://archive.org/details/78_beautiful-ohio_fritz-kreisler-mary-earl_gbia0010965a), a waltz by Mary Earl (Robert A. King, died 1932), Fritz Kreisler with orchestra, Victrola 64817, 1919 |
+| `mraval.mp3` | [Mraval zhamier](https://archive.org/details/mikheil-kavadze-mraval-zhamier-1914), a Georgian folk song, the choir of Mikheil Kavsadze, Amour Gramophone, recorded in Tiflis in February 1914 |
+| `netavi.mp3` | [Netavi gogo](https://archive.org/details/mikheil-kavadze-netavi-gogo-1914), a Georgian folk song, the other side of the same record |
+
+The uploader of the last two marked them CC BY-NC-ND; the recordings themselves are in the public domain by age.
+
+# From Wikimedia Commons
+
+| File | Recording |
+|---|---|
+| `shen.mp3` | [Shen khar venakhi](https://commons.wikimedia.org/wiki/File:Shen_khar_venakhi1.ogg), a Georgian hymn of the 12th century; released into the public domain by the uploader, Sosomk; the performers are not named |

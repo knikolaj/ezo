@@ -72,7 +72,8 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
     /* Old Tbilisi */
     baths: { tapes: ['bath'] }, bakery: { tapes: ['oven', 'fire'], street: .3 },
     choir: { tapes: ['nave'], pieces: ['choir1', 'choir2'], gap: [9, 18], loud: 'choir' },
-    wine: { tapes: ['cafe', 'clink', 'pour'], pieces: ['feast'], gap: [25, 50], loud: 'feast', street: .2 } };
+    wine: { tapes: ['cafe', 'clink', 'pour'], pieces: ['feast'], gap: [25, 50], loud: 'feast', street: .2 },
+    yard: { tapes: ['winding'], pieces: ['mraval', 'netavi', 'shen'], gap: [6, 12], loud: 'folk', open: true } };
   for (const r of Object.values(ROOM)) Object.assign(r, { out: gain(0, master), loops: [], left: 0, opened: null, ready: false, retryAt: 0 });
   let nextCup = 0, nextCoffee = 0, nextToast = 0;
   const play = (b, t, v, to, { from = 0, sec = b.duration - from, up = .02, down = .3, speed = 1 } = {}) => { const s = ctx.createBufferSource(), g = gain(0, to); s.buffer = b; s.playbackRate.value = speed; const len = sec / speed; hold(g.gain, t, v, up, Math.max(up, len - down), down); s.connect(g); s.start(t, from, sec); };
@@ -113,6 +114,7 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
   /* low voices under the vault, too dull to make out a word */
   ROOM.wine.enter = () => turn(ring(TAPE.cafe), filter('lowpass', 900, .3, gain(LOUD.vault, ROOM.wine.out)), .9, Math.random() * .9);
   ROOM.music.enter = () => turn(ring(TAPE.winding), gain(LOUD.winding, ROOM.music.out), 1, 0);
+  ROOM.yard.enter = () => turn(ring(TAPE.winding), gain(LOUD.winding * .6, ROOM.yard.out), 1, 0);
   /* starts the next piece of a room; if it cannot be fetched, tries again a little later */
   const perform = r => {
     const piece = r.pieces[r.turn = ((r.turn ?? -1) + 1) % r.pieces.length]; r.next = Infinity;
@@ -194,4 +196,4 @@ window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => {
     },
   };
 };
-const LOUD = { tune: .3, violin: .2, shovel: .24, robin: .5, step: .2, crackle: .11, joint: .2, doors: .035, shop: .028, chuff: .14, whistle: .028, jingle: .022, snowball: .16, room: .35, fire: 3.4, cup: .3, grinder: .3, brew: .4, steam: .4, square: 1, church: .19, hymn: .7, nave: .8, organ: 1, music: 1, winding: .5, bath: .5, oven: .55, choir: .9, feast: .7, vault: 1, clink: .6, pour: .9 };
+const LOUD = { tune: .3, violin: .2, shovel: .24, robin: .5, step: .2, crackle: .11, joint: .2, doors: .035, shop: .028, chuff: .14, whistle: .028, jingle: .022, snowball: .16, room: .35, fire: 3.4, cup: .3, grinder: .3, brew: .4, steam: .4, square: 1, church: .19, hymn: .7, nave: .8, organ: 1, music: 1, winding: .5, bath: .5, oven: .55, choir: .9, feast: .7, folk: .9, vault: 1, clink: .6, pour: .9 };

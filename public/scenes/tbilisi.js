@@ -1231,7 +1231,7 @@ function frame(dt){flap+=dt*(3+squall*4+gale*7);fr++;styleStep(dt);live(dt);indo
  if(mood>.2&&GP)for(let i=0;i<F.length;i++){const z=seats[i];GP.tone(z.x,z.y,z.w,z.h,'#ffd05a',(mood-.2)*.52*cl(F[i].lv))}
  else if(mood>.2){g.globalCompositeOperation='multiply';for(let i=0;i<F.length;i++){const z=seats[i];g.globalAlpha=(mood-.2)*.52*cl(F[i].lv);rect(g,z.x,z.y,z.w,z.h,'#ffd05a')}g.globalAlpha=1;g.globalCompositeOperation='source-over'}
  if(GP){g.restore();pen();g.save();slide(1);for(const p of people)if(p.y<916&&p.al>.02&&p.q[0]?.a=='in')glow(p.x,862,46,.35*Math.min(p.al,1-p.al)*2);g.restore();mirror();pen('square',-M,560,W+M,1010,1);g.save();slide(1)}
- for(const k in VENUES)guests(VENUES[k],dt);shelves();KEEP.forEach((o,i)=>keeper(o,i,dt));baker();feast(dt);washing(WASH[1]);washing(WASH[2]);fairyLights();
+ for(const k in VENUES)guests(VENUES[k],dt);shelves();KEEP.forEach((o,i)=>keeper(o,i,dt));baker();feast(dt);phono(dt);washing(WASH[1]);washing(WASH[2]);fairyLights();
  for(const o of CATS)sitCat(o);
  /* light strings over the square */
  for(const[a,b,c,d,s]of[[806,628,1114,632,40],[806,728,1114,722,26]]){const blow=gale*(26+16*Math.sin(T*2.3+b))+squall*5*Math.sin(T*1.6+b),low=(b+d)/2+s*2-Math.abs(blow)*.5;g.beginPath();g.moveTo(a,b);g.quadraticCurveTo((a+c)/2+blow,low,c,d);g.strokeStyle=A('#3b3553');g.lineWidth=1.6;g.stroke();for(let i=1;i<15;i++){const t=i/15,x=a+(c-a)*t+2*t*(1-t)*blow,y=(1-t)**2*b+2*t*(1-t)*low+t*t*d+5+Math.sin(T*1.2+i)*.8;ell(g,x,y,3.4,4,'#ffe2a0');glow(x,y,19,.55)}}
@@ -1321,9 +1321,28 @@ function feast(dt){const want=set.time!='deep'&&pal.star<1.1&&gale<.25&&squall<.
   if(o.tamada){g.beginPath();g.moveTo(H[0]-1,H[1]+3);g.quadraticCurveTo(H[0]+1,H[1]-3,H[0]+7,H[1]-7);g.lineTo(H[0]+4,H[1]-9.4);g.quadraticCurveTo(H[0]-2,H[1]-4,H[0]-1,H[1]+3);g.fillStyle=A('#e6d6b4',l);g.fill();if(say>.3)line(g,[[o.x-4,Y-16],[o.x-10,Y-13-3*Math.sin(T*2.4)]],A(sh(o.c,-.1),l),3.4)}
   else{poly(g,[[H[0]-1.6,H[1]-5],[H[0]+1.6,H[1]-5],[H[0]+1,H[1]],[H[0]-1,H[1]]],A('#b5485a',l))}}
  /* the table: a clay jug, cheese bread, greens, a candle */g.globalAlpha=a0;rect(g,214,y-5,96,2.4,A('#f1e6d0',l));rect(g,214,y-2.8,96,4,A('#a5524a',l));poly(g,[[260,y-5],[257.6,y-10.4],[260.4,y-14],[260.4,y-17],[264,y-17],[264,y-14],[266.8,y-10.4],[264.4,y-5]],A('#b0683f',l));ell(g,234,y-6,7.4,2,A('#d9a24a',l));ell(g,234,y-6.4,3.4,1,A('#fbe6a8',l));ell(g,290,y-6.2,5,2,A('#5f8a56',l));for(const q of[284,297])ell(g,q,y-6.2,2,1.8,A('#c2453c',l));rect(g,275,y-10,1.8,5,A('#f6ead2',l));ell(g,275.9,y-11.6,1,1.9,'#fff0b0');g.restore();glow(276,y-11,16+Math.sin(T*9),.6*supra)}
+/* the balcony with a gramophone: an old man in a felt cap and his neighbour come out to listen, tea in hand; the record turns and the horn sings when we listen with them */
+let porch=0;
+function phono(dt){const on=inside()=='yard',want=on||set.time!='deep'&&pal.star<1.1&&gale<.25&&squall<.6;porch=cl(porch+(want?dt:-dt)*.7);if(away(1414,720,120))return;
+ const y=754,l=.5,X=1416,B=A('#7a4a36',l),br=A('#d9a24a',l),bd=A('#a9702f',l),beat=on?Math.sin(T*5.2)*.5+.5:0;
+ glow(X-4,y-26,62,.5);
+ /* neighbours, seen above the rail */
+ if(porch>0){const a0=g.globalAlpha;for(const o of[{x:1387,c:'#4f5f58',d:1,man:1},{x:1450,c:'#a5584a',d:-1}]){const q=Math.sin(T*(on?1.5:.5)+o.x)*(on?1:.5),k=(1-porch)*30,sip=ss(.75,.95,Math.sin(T*.21+o.x*.7)),Y=y+k;g.save();g.beginPath();g.rect(1360,y-70,120,70);g.clip();g.translate(o.x+q*.5,Y);g.rotate(q*.018);g.scale(o.d,1);
+  g.beginPath();g.moveTo(-10,2);g.quadraticCurveTo(-11,-17,-3.4,-20);g.lineTo(3.4,-20);g.quadraticCurveTo(10.6,-17,10,2);g.closePath();g.fillStyle=A(o.c,l);g.fill();
+  ell(g,.8,-26.5,5.4,6.3,A('#dba482',l));ell(g,5.8,-25.6,1.4,1.3,A('#cf8f70',l));line(g,[[2.6,-27.4],[4.4,-27.2]],A(INK,.2),.9);
+  if(o.man){g.beginPath();g.moveTo(-6,-28.5);g.quadraticCurveTo(-6,-36,.4,-36);g.quadraticCurveTo(6.6,-36,6.6,-28.8);g.closePath();g.fillStyle=A('#8b857f',l);g.fill();line(g,[[-6,-29],[6.6,-29.2]],A('#6b645f',l),1.8);line(g,[[-3,-35],[4,-30]],A('#5f5853',l),.8);line(g,[[1.6,-23.8],[6.6,-23.4]],A('#d9d4d0',l),2.2);poly(g,[[-4,-20],[4.4,-20],[1,-13]],A('#c9b99a',l))}
+  else{g.beginPath();g.moveTo(3.6,-32);g.quadraticCurveTo(-3,-35.6,-6.4,-28);g.quadraticCurveTo(-8,-18,-10,-12);g.lineTo(5,-17);g.quadraticCurveTo(-1,-20,-1.4,-26);g.quadraticCurveTo(-1,-30.4,3.6,-32);g.closePath();g.fillStyle=A('#d8b06a',l);g.fill();for(let i=0;i<5;i++)ell(g,-7+i*2.6,-14-i*.8,.8,.8,A('#a5524a',l))}
+  /* a small glass of tea */const hy=-8-13*sip,hx=11-3*sip;line(g,[[5,-14],[10.6,-7-5*sip],[hx,hy]],A(sh(o.c,.12),l),4);ell(g,hx,hy,2,2,A('#dba482',l));poly(g,[[hx-.4,hy-6],[hx+4,hy-6],[hx+3.2,hy],[hx+.4,hy]],A('#b8622f',l));line(g,[[hx-.4,hy-6],[hx+4,hy-6]],A('#fff0d0',l),.8);g.restore();
+  if(sip<.2)for(let j=0;j<2;j++){const z=(T*.3+j/2+o.x)%1;g.globalAlpha=.22*porch*Math.sin(z*Math.PI);ell(g,o.x+o.d*13+Math.sin(z*6+j)*1.5,Y-16-z*13,1.6+z*2,2+z*2,A('#ffffff',.3));g.globalAlpha=a0}}g.globalAlpha=a0}
+ /* the box stands on a small table; its horn opens towards us */
+ rect(g,X-15,y-4,30,4,A('#5b3a30',l));rect(g,X-12,y-14,24,10.4,B);rect(g,X-12,y-14,24,1.4,A('#a8694a',l));rect(g,X-9,y-11,18,5,A('#8f5a40',l));ell(g,X+13.4,y-8,1.4,1.4,br);line(g,[[X+13,y-8],[X+17,y-6],[X+17,y-9]],bd,1);
+ ell(g,X-2,y-15,10.4,2.2,A('#2b2430',.2));ell(g,X-2,y-15.2,3,.8,A('#c2503f',l));if(on){const a=T*8;g.globalAlpha=.7;line(g,[[X-2+Math.cos(a)*4,y-15+Math.sin(a)*.8],[X-2+Math.cos(a)*9,y-15+Math.sin(a)*1.9]],A('#9a93a5',.5),.8);g.globalAlpha=1}
+ g.beginPath();g.moveTo(X+9,y-14);g.bezierCurveTo(X+15,y-24,X+10,y-29,X+3,y-31);g.strokeStyle=bd;g.lineWidth=3;g.lineCap='round';g.stroke();line(g,[[X+8,y-15],[X-1,y-16]],br,1.2);
+ g.save();g.translate(X-2,y-34);g.rotate(-.2);const s=1+beat*.03;g.scale(s,s);for(let i=0;i<9;i++){const a=i/9*TAU;ell(g,Math.cos(a)*9.6,Math.sin(a)*8.6,4.7,4.4,i%2?br:A('#c98f3c',l))}ell(g,0,0,10.6,9.6,A('#e3b45c',l));ell(g,.8,.7,7,6.2,A('#b87a32',l));ell(g,1.8,1.4,3.4,3,A('#5a3426',l));for(let i=0;i<9;i++){const a=(i+.5)/9*TAU;line(g,[[Math.cos(a)*4,Math.sin(a)*3.6],[Math.cos(a)*12,Math.sin(a)*11]],bd,.6)}g.globalAlpha=.6;ell(g,-4,-4.6,3,1.6,A('#fff0c4',l));g.globalAlpha=1;g.restore();
+ if(on)for(let i=0;i<4;i++){const z=(T*.16+i/4)%1,nx=X-8-z*20+Math.sin(z*7+i*2)*7,ny=y-46-z*44;g.globalAlpha=.85*Math.sin(z*Math.PI);ell(g,nx,ny,2.5,1.9,'#ffe6ae');line(g,[[nx+2.2,ny-.4],[nx+2.2,ny-9]],'#ffe6ae',1.1);if(i%2)line(g,[[nx+2.2,ny-9],[nx+6,ny-6.6]],'#ffe6ae',1.5)}g.globalAlpha=1}
 /* ---------- places with their own sound: click the place or choose it in the Atmosphere menu ---------- */
 /* the rectangles follow the drawing; par: they lie on a farther layer, where nearer houses may cover them */
-const SPOTS={baths:{x:850,y:684,w:284,h:140,par:mid.par,name:'Sulphur baths',go:'Step into the steam'},wine:{x:1160,y:BASE-116,w:214,h:116,name:'Wine cellar',go:'Join the table'},bakery:{x:130,y:BASE-116,w:202,h:116,name:'Bakery',go:'Listen by the oven'},choir:{x:156,y:214,w:140,h:218,par:cliff.par,name:'Church on the cliff',go:'Listen to the choir'}},inside=()=>set.sound&&SPOTS[set.place]?set.place:null;
+const SPOTS={baths:{x:850,y:684,w:284,h:140,par:mid.par,name:'Sulphur baths',go:'Step into the steam'},wine:{x:1160,y:BASE-116,w:214,h:116,name:'Wine cellar',go:'Join the table'},bakery:{x:130,y:BASE-116,w:202,h:116,name:'Bakery',go:'Listen by the oven'},yard:{x:1364,y:682,w:102,h:88,name:'Gramophone balcony',go:'Listen with the neighbours'},choir:{x:156,y:214,w:140,h:218,par:cliff.par,name:'Church on the cliff',go:'Listen to the choir'}},inside=()=>set.sound&&SPOTS[set.place]?set.place:null;
 /* the gale takes powder snow off the roofs: gusts run across the town, far roofs give a little, near ones only a pale veil */
 function roofPowder(l){if(gale<.03)return;const t=tf(l.par);const near=l==front,step=near||l==mid?1:l==back?2:3;for(let i=0;i<l.ridges.length;i+=step){const[x0,x1,y,s]=l.ridges[i],gust=ss(-.35,.55,Math.sin(T*1.15-x0*.0052)+.35*Math.sin(T*2.7+i));if(gust<.03)continue;
   for(let j=0;j<(near?3:1);j++){const v=(i*.618+j*.377)%1,r=T*(.42+v*.2)+v*7,z=r%1,h=(Math.floor(r)*.618+v)%1,w=(120+110*z)*Math.pow(s,.8),X=x0+(x1-x0)*h+z*(70+v*50)*s-w*.05,Y=y-3*s-w*.25+z*z*20*s,im=wisps[(i+j+Math.floor(r))%3],al=Math.min(1,gale*gust*Math.min(1,z*6)*(1-z)*(near?1.5:2.6));img(im,t.x+X*t.a,t.y+Y*t.a,w*t.a,w*.36*t.a,al)}}g.globalAlpha=1}
@@ -1336,7 +1355,7 @@ function spotLight(p){const on=inside(),s=SPOTS[on];if(!s||on=='baths'||(s.par||
 let snd=null,sndT=0,hour=new Date().getHours(),heard=new WeakMap(),ears=[],earAt=1;
 const once=(o,k,v)=>{let m=heard.get(o);if(!m)heard.set(o,m={});if(m[k]===v)return false;const was=k in m;m[k]=v;return was};
 /* at: the moment on the audio clock these sounds belong to, when the town runs a little ahead of the ear */
-let birdAt=ur(6,30);const SPOTMUSIC={choir:1,wine:1};
+let birdAt=ur(6,30);const SPOTMUSIC={choir:1,wine:1,yard:1};
 function sounds(dt,at){if(!snd||!set.sound||snd.ctx.state!='running')return;const hit=(k,p,v)=>snd.hit(k,p,v,at),side=x=>cl((x-CX)/HALF*.8,-.9,.9),near=x=>1/(1+(Math.max(0,Math.abs(x-CX)-HALF*.6)/330)**2);
  /* a robin sings when the sun is up and the air is calm, most of all in the morning */if((birdAt-=dt)<0){birdAt=morning()?ur(9,26):ur(70,200);if(pal.star<.6&&squall<.3&&gale<.2)hit('robin',ur(-.8,.8),ur(.45,1))}
  if(playing&&!playing.on&&playing.t>2.4&&!SPOTMUSIC[inside()]){playing.on=1;snd.tune(playing.name,side(tf(1).x+playing.w.x),playing.t-2.4).catch(()=>{})}

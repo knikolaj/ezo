@@ -12,7 +12,7 @@ Both towns have sound, off at every visit until you turn it on: wind, steps in t
 
 In the Alpine town, click the café (the shop with steam over its sign) to listen from inside: a murmur of voices, cups, the coffee machine now and then, and the street muffled behind the glass. Click the window with the fireplace, just above the café, for a crackling fire. More places to listen from: the stalls by the tree (a Christmas square), the music shop (three gramophone records from 1919 to 1922) and the church on the hill (Bach on a church organ).
 
-In Old Tbilisi, click the sulphur baths behind the square, the wine cellar (Georgian table songs and clinking glasses), the bakery with its hot oven, or the church on the cliff (an Orthodox choir).
+In Old Tbilisi, click the sulphur baths behind the square, the wine cellar (Georgian table songs and clinking glasses), the bakery with its hot oven, the balcony where neighbours play old Georgian records on a gramophone, or the church on the cliff (an Orthodox choir).
 
 All these places are real recordings in the public domain, listed in [SOURCES.md](public/sounds/SOURCES.md); the street is synthesised in the browser. **Sounds** under **Atmosphere** switches the same places. The sound goes on when the tab is in the background: the town lives on, only nobody draws it.
 
