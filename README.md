@@ -42,7 +42,7 @@ The town also opens on a phone, so it can be mirrored to a projector without a c
 - A window lights up while the page is open and goes dark about 20 seconds after it closes. The window stays yours for two hours after that; then it is free for somebody else. When you come back, the town still knows you: you get the same window, or another free one if it is taken.
 - The arrow keys move the view in both towns, and it stays where you leave it.
 - Every hour the Alpine church plays a line of a hymn and then strikes, the first stroke exactly on the hour, if the sound is on (Old Tbilisi has just a quiet bell); **Atmosphere → Church clock** leaves only the bell, or nothing.
-- The clock button in the bar is a focus timer: 25 minutes unless you change it. While it runs, the time left stays in a small window in the corner: point at it for the buttons, or put it away with the dash and call it back with the clock. At the end it plays a short music box tune, even when the town's sound is off. It is yours alone: friends do not see it.
+- The clock button in the bar is a focus timer: 25 minutes unless you change it. While it runs, the time left stays in a small window in the corner: point at it for the buttons, or put it away with the dash and call it back with the clock. At the end it gives two soft strokes, even when the town's sound is off. It is yours alone: friends do not see it.
 - The people button in the bar frames the windows of everyone who is here and shows their names.
 - Status (Working, Tea break, Away) is the first menu in the bar at the bottom; click your own window to change name, task or look.
 - **Use on another device** gives a personal one-time link, for example for the computer behind the projector.

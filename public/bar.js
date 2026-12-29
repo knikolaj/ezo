@@ -99,16 +99,14 @@ let t = { min: 25, end: 0, left: 0, done: false, tucked: false }, beat = 0, ctx 
 try { const v = JSON.parse(localStorage.getItem(KEY)); if (v) t = { min: whole(v.min), end: +v.end || 0, left: +v.left || 0, done: !!v.done, tucked: !!v.tucked }; } catch { /* damaged or private mode: the usual 25 minutes */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(t)); } catch { /* private mode */ } };
 const left = () => t.end ? Math.max(0, t.end - Date.now()) : t.left;
-/* a short tune of a music box: it climbs, turns back and comes to rest on a chord. [when, midi note, loudness].
-   It is given to the audio clock beforehand, because a hidden tab is woken too rarely to ring in time */
-const TUNE = [[0, 67, .8], [.28, 72, .85], [.56, 76, .9], [.84, 79, 1], [1.4, 76, .75], [1.68, 81, .95], [1.96, 79, .9], [2.52, 74, .8], [2.8, 77, .85], [3.08, 76, .8], [3.36, 74, .75], [3.92, 72, .9], [3.95, 64, .5], [3.98, 67, .5], [4.55, 84, .45]];
+/* two soft low strokes, like a singing bowl touched with felt: they swell instead of striking, so nobody jumps.
+   They are given to the audio clock beforehand, because a hidden tab is woken too rarely to ring in time */
 const mute = () => { if (!chime) return; try { chime.out.disconnect(); } catch { /* already gone */ } chime = null; };
 const ring = ms => {
-  mute(); if (!ctx) return; const at = ctx.currentTime + ms / 1000 + .05, out = ctx.createGain(), dull = ctx.createBiquadFilter(); out.gain.value = .15; dull.type = 'lowpass'; dull.frequency.value = 5200; out.connect(dull).connect(ctx.destination);
-  // the tooth of the comb: the note itself, its octave, and a short bright tick
-  for (const [when, midi, v] of TUNE) for (const [m, a, d] of [[1, 1, 2.4], [2.003, .28, 1.3], [5.4, .07, .22]]) {
-    const o = ctx.createOscillator(), g = ctx.createGain(), s = at + when; o.frequency.value = 440 * 2 ** ((midi - 69) / 12) * m;
-    g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(a * v, s + .006); g.gain.exponentialRampToValueAtTime(.0006, s + d); o.connect(g).connect(out); o.start(s); o.stop(s + d + .05);
+  mute(); if (!ctx) return; const at = ctx.currentTime + ms / 1000 + .05, out = ctx.createGain(), dull = ctx.createBiquadFilter(); out.gain.value = .13; dull.type = 'lowpass'; dull.frequency.value = 1300; out.connect(dull).connect(ctx.destination);
+  for (const [when, v] of [[0, 1], [2.2, .7]]) for (const [f, a, d] of [[349.23, 1, 3.6], [350.4, .5, 3.4], [523.25, .4, 2.8], [698.46, .08, 1.6]]) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), s = at + when; o.frequency.value = f;
+    g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(a * v, s + .14); g.gain.exponentialRampToValueAtTime(.0006, s + d); o.connect(g).connect(out); o.start(s); o.stop(s + d + .05);
   }
   chime = { out, at };
 };
