@@ -29,6 +29,11 @@
   <button id="spot-in"></button>
   <button id="spot-off">Sound off</button>
 </section>
+<section id="tick" hidden aria-label="Focus timer">
+  <p id="tick-name" role="status"></p>
+  <output id="left" role="timer"></output>
+  <div><button id="hold"></button><button id="reset" class="icon" aria-label="Start over" title="Start over"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v4.5h4.5M5.4 9.5A7.5 7.5 0 1 1 4.5 13"/></svg></button><button id="end" class="icon" aria-label="Close the timer" title="Close the timer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
+</section>
 <nav id="bar" aria-label="Scene settings">
   <button id="mood" aria-expanded="false" aria-controls="moods">Atmosphere <svg viewBox="0 0 24 24" aria-hidden="true" class="up"><path d="m7 14 5-5 5 5"/></svg></button>
   <div id="moods" class="panel hold" hidden>
@@ -63,6 +68,12 @@
     <div id="kinds"></div>
     <div class="two"><button id="hush">All off</button><button id="even">As it was</button></div>
   </div>
+  <button id="timer" class="icon" aria-expanded="false" aria-controls="timing" aria-label="Focus timer" title="Focus timer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.8M9.5 3h5"/></svg></button>
+  <form id="timing" class="panel hold" hidden>
+    <label for="minutes">Focus session, minutes</label>
+    <div class="dial"><button type="button" id="less" aria-label="5 minutes less">−</button><input id="minutes" inputmode="numeric" maxlength="3" autocomplete="off"><button type="button" id="more" aria-label="5 minutes more">+</button></div>
+    <div data-pick><button id="begin" class="main">Start</button></div>
+  </form>
   <button id="pause" class="icon" aria-pressed="false" aria-label="Pause" title="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="no" d="M9 6v12M15 6v12"/><path class="yes" d="M8.5 5.5v13l10-6.5z"/></svg></button>
   <button id="full" class="icon" aria-label="Full screen" title="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="no" d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/><path class="yes" d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/></svg></button>
 </nav>
