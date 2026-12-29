@@ -92,20 +92,23 @@ window.townMixer = (names, keep, tell) => {
 };
 }
 {
-/* the focus timer. It lives in localStorage, so it goes on after a reload or a change of town: end = the moment it runs out, left = what remained when it was paused (milliseconds) */
+/* the focus timer. It lives in localStorage, so it goes on after a reload or a change of town: end = the moment it runs out, left = what remained when it was paused (milliseconds), tucked = its window is put away until the clock in the bar is pressed or the time is up */
 const $ = id => document.getElementById(id), KEY = 'ezo-timer', box = $('tick'), minutes = $('minutes');
 const whole = v => Math.min(180, Math.max(1, Math.round(+v) || 25));
-let t = { min: 25, end: 0, left: 0, done: false }, beat = 0, ctx = null, chime = null;
-try { const v = JSON.parse(localStorage.getItem(KEY)); if (v) t = { min: whole(v.min), end: +v.end || 0, left: +v.left || 0, done: !!v.done }; } catch { /* damaged or private mode: the usual 25 minutes */ }
+let t = { min: 25, end: 0, left: 0, done: false, tucked: false }, beat = 0, ctx = null, chime = null;
+try { const v = JSON.parse(localStorage.getItem(KEY)); if (v) t = { min: whole(v.min), end: +v.end || 0, left: +v.left || 0, done: !!v.done, tucked: !!v.tucked }; } catch { /* damaged or private mode: the usual 25 minutes */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(t)); } catch { /* private mode */ } };
 const left = () => t.end ? Math.max(0, t.end - Date.now()) : t.left;
-/* three soft strokes. They are given to the audio clock beforehand, because a hidden tab is woken too rarely to ring in time */
+/* a short tune of a music box: it climbs, turns back and comes to rest on a chord. [when, midi note, loudness].
+   It is given to the audio clock beforehand, because a hidden tab is woken too rarely to ring in time */
+const TUNE = [[0, 67, .8], [.28, 72, .85], [.56, 76, .9], [.84, 79, 1], [1.4, 76, .75], [1.68, 81, .95], [1.96, 79, .9], [2.52, 74, .8], [2.8, 77, .85], [3.08, 76, .8], [3.36, 74, .75], [3.92, 72, .9], [3.95, 64, .5], [3.98, 67, .5], [4.55, 84, .45]];
 const mute = () => { if (!chime) return; try { chime.out.disconnect(); } catch { /* already gone */ } chime = null; };
 const ring = ms => {
-  mute(); if (!ctx) return; const at = ctx.currentTime + ms / 1000 + .05, out = ctx.createGain(); out.gain.value = .16; out.connect(ctx.destination);
-  for (let i = 0; i < 3; i++) for (const [f, a, d] of [[523.25, 1, 2.6], [1046.5, .35, 1.6], [1568, .12, .9]]) {
-    const o = ctx.createOscillator(), g = ctx.createGain(), s = at + i * 1.1; o.frequency.value = f;
-    g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(a, s + .012); g.gain.exponentialRampToValueAtTime(.0008, s + d); o.connect(g).connect(out); o.start(s); o.stop(s + d + .05);
+  mute(); if (!ctx) return; const at = ctx.currentTime + ms / 1000 + .05, out = ctx.createGain(), dull = ctx.createBiquadFilter(); out.gain.value = .15; dull.type = 'lowpass'; dull.frequency.value = 5200; out.connect(dull).connect(ctx.destination);
+  // the tooth of the comb: the note itself, its octave, and a short bright tick
+  for (const [when, midi, v] of TUNE) for (const [m, a, d] of [[1, 1, 2.4], [2.003, .28, 1.3], [5.4, .07, .22]]) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), s = at + when; o.frequency.value = 440 * 2 ** ((midi - 69) / 12) * m;
+    g.gain.setValueAtTime(0, s); g.gain.linearRampToValueAtTime(a * v, s + .006); g.gain.exponentialRampToValueAtTime(.0006, s + d); o.connect(g).connect(out); o.start(s); o.stop(s + d + .05);
   }
   chime = { out, at };
 };
@@ -113,23 +116,26 @@ const ring = ms => {
 const voice = () => { if (ctx) return; const C = window.AudioContext || window.webkitAudioContext; if (!C) return; ctx = new C(); ctx.resume?.(); if (t.end) ring(left()); };
 const show = () => {
   const on = !!(t.end || t.left || t.done), s = Math.ceil(left() / 1000), h = Math.floor(s / 60);
-  box.hidden = !on; box.classList.toggle('held', on && !t.end && !t.done); box.classList.toggle('done', t.done); $('timer').classList.toggle('going', !!t.end);
+  box.hidden = !on || t.tucked; box.classList.toggle('held', on && !t.end && !t.done); box.classList.toggle('done', t.done); $('timer').classList.toggle('going', !!t.end); $('timer').title = on && t.tucked ? 'Show the timer' : 'Focus timer';
   const name = t.done ? 'Time for a break' : t.end ? 'Focus session' : 'Paused', figures = h + ':' + String(s % 60).padStart(2, '0');
   if ($('tick-name').textContent !== name) $('tick-name').textContent = name; if ($('left').textContent !== figures) $('left').textContent = figures;
   $('hold').textContent = t.done ? 'Once more' : t.end ? 'Pause' : 'Resume'; $('reset').hidden = t.done; $('begin').textContent = on && !t.done ? 'Start anew' : 'Start';
 };
 const step = () => {
   clearTimeout(beat);
-  if (t.end && !left()) { if (chime && ctx && chime.at - ctx.currentTime > .5) ring(0); chime = null; Object.assign(t, { end: 0, left: 0, done: true }); keep(); } // the computer slept: ring now
+  if (t.end && !left()) { if (chime && ctx && chime.at - ctx.currentTime > .5) ring(0); chime = null; Object.assign(t, { end: 0, left: 0, done: true, tucked: false }); keep(); } // the computer slept: ring now
   show(); if (t.end) beat = setTimeout(step, left() % 1000 + 15);
 };
-const go = ms => { voice(); Object.assign(t, { end: Date.now() + ms, left: 0, done: false }); ring(ms); keep(); step(); };
+const go = ms => { voice(); Object.assign(t, { end: Date.now() + ms, left: 0, done: false, tucked: false }); ring(ms); keep(); step(); };
 const set = v => { t.min = whole(v); minutes.value = t.min; keep(); };
 $('less').onclick = () => set(Math.max(5, (Math.ceil(t.min / 5) - 1) * 5)); $('more').onclick = () => set((Math.floor(t.min / 5) + 1) * 5);
 minutes.onchange = () => set(minutes.value); minutes.onfocus = () => minutes.select();
 $('timing').onsubmit = e => { e.preventDefault(); set(minutes.value); go(t.min * 60000); };
 $('hold').onclick = () => { if (t.done) go(t.min * 60000); else if (t.end) { t.left = left(); t.end = 0; mute(); keep(); step(); } else go(t.left); };
 $('reset').onclick = () => { if (t.end) go(t.min * 60000); else { t.left = t.min * 60000; keep(); step(); } };
+$('tuck').onclick = () => { t.tucked = true; keep(); step(); };
+// a window that was put away comes back at the first press; the next one opens the panel as usual
+$('timer').addEventListener('click', e => { if (!t.tucked || !(t.end || t.left)) return; e.stopPropagation(); t.tucked = false; keep(); step(); if (e.detail) $('timer').blur(); });
 $('end').onclick = () => { mute(); Object.assign(t, { end: 0, left: 0, done: false }); keep(); step(); };
 box.addEventListener('click', e => { if (e.detail) e.target.closest('button')?.blur(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) step(); });

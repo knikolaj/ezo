@@ -78,7 +78,7 @@ body:has(#join:not([hidden])) #load{inset:6vh 0 auto}@media(max-aspect-ratio:1/1
 .plain .card{position:static;margin:0}
 #bar [hidden]{display:none}
 @media(max-height:480px){#join,.card:not(#who,#spot){top:12px}#join{padding:10px 16px;gap:5px;width:min(300px,calc(100vw - 24px))}#join h1{font-size:26px}#jhint{display:none}#jpick{padding:4px 10px;line-height:1.3;font-size:15px}.fields{grid-template-columns:1fr 1fr;gap:5px 8px}.fields label{font-size:12px;white-space:nowrap}.fields input{display:block}.fields .main{grid-column:1/-1}.plain .card{top:auto}}
-/* the focus timer: set in the bar, shown in a small window of its own; when nobody moves the mouse, only the figures stay */
+/* the focus timer: set in the bar, shown in a small window of its own; only the figures are seen until the mouse comes to them */
 #timing label{display:block;padding:4px 6px 8px;color:#d8cde6;font-size:14px}#timing{width:236px;padding:12px}
 .dial{display:flex;align-items:center;gap:6px;margin-bottom:10px}#bar .dial button{flex:none;width:44px;justify-content:center;padding:0;background:#3c3a70;font-size:22px}#bar .dial button:hover{background:#4a4588}
 .dial input{flex:1;padding:0;text-align:center;background:none;font-size:40px;font-weight:700;font-variant-numeric:tabular-nums}
@@ -89,5 +89,6 @@ body:has(#join:not([hidden])) #load{inset:6vh 0 auto}@media(max-aspect-ratio:1/1
 #tick div{display:flex;gap:4px;margin-top:8px}#tick button{min-height:40px;background:#3c3a70}#tick button:hover{background:#4a4588}#hold{flex:1}#tick .icon{padding:0 9px}#tick button[hidden]{display:none}
 #tick.done button{background:#ffc864;color:#29234f}#tick.done button:hover{background:#ffd88c}
 #tick svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;display:block}
-.idle #tick:not(.done):not(:focus-within){min-width:0;background:rgba(24,24,58,.6)}.idle #tick:not(.done):not(:focus-within) :is(p,div){display:none}
+#tuck{position:absolute;top:6px;right:6px}#tick #tuck{min-height:32px;padding:0 5px;background:none}#tick #tuck:hover{background:#4a4588}#tick.done #tuck{display:none}
+:is(#tick:not(:hover),.idle #tick):not(.done,:focus-within){min-width:0;background:rgba(24,24,58,.6)}:is(#tick:not(:hover),.idle #tick):not(.done,:focus-within) :is(p,div,#tuck){position:absolute;width:1px;height:1px;min-height:0;margin:0;overflow:hidden;clip-path:inset(50%)}
 #timer.going{color:#ffc864}
