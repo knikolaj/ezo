@@ -100,7 +100,9 @@ function click(i, x, y) {
   }
   card.append(btn('Close', close)); if (m) card.append(lamp); card.hidden = false; tick();
   const w = card.offsetWidth, h = card.offsetHeight;
-  card.style.left = Math.max(12, Math.min(innerWidth - w - 12, x + 18)) + 'px'; card.style.top = Math.max(12, Math.min(innerHeight - h - 12, y - 60)) + 'px';
+  // beside the window, so that the person in it stays in sight; on a narrow screen there is no room for that
+  const [l, , r] = window.ROOM.scene?.where?.(i) ?? [x, y, x], gap = 26, left = r + gap + w <= innerWidth - 12 ? r + gap : l - gap - w >= 12 ? l - gap - w : x + 18;
+  card.style.left = Math.max(12, Math.min(innerWidth - w - 12, left)) + 'px'; card.style.top = Math.max(12, Math.min(innerHeight - h - 12, y - 60)) + 'px';
 }
 // a button that asks once more before doing something hard to undo
 function sure(label, ask, run) { const b = el('button', { type: 'button', textContent: label }); let armed = false; b.onclick = async () => { if (!armed) { armed = true; b.textContent = ask; setTimeout(() => { armed = false; b.textContent = label; }, 4000); return; } try { await run(); } catch { /* shown */ } }; return b; }

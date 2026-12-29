@@ -1427,6 +1427,8 @@ $('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():doc
 $('time').value=set.time;$('snow').value=set.snow;$('style').value=set.style;$('style').hidden=false;$('names').setAttribute('aria-pressed',set.names);showP();
 let rt;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(size,200)});
 if(ONLINE)window.ROOM.scene={seats:F.length,looks:LOOKS.length,
+ /* where a window is on the screen now: left, top, right, bottom */
+ where(i){const s=seats[i],t=tf(1),x=v=>((v*t.a+t.x)*view.k+view.ox)/view.d,y=v=>((v*t.a+t.y)*view.k+view.oy)/view.d;return s&&[x(s.x),y(s.y),x(s.x+s.w),y(s.y+s.h)]},
  set(list){F.forEach((f,i)=>{const m=list.find(m=>m.seat==i);if(m)Object.assign(f,{name:m.name,task:m.task,st:m.status,look:m.look,...LOOKS[m.look]});else Object.assign(f,{name:'',task:'',st:'off',look:i})});if(paused&&baked&&!busy)frame(0)},
  choose(on,seat){choosing=on;chosen=on?seat??-1:-1;if(paused&&baked&&!busy)frame(0)},wake};
 const start=()=>{if(ready)return;near1.push(mkTram(300));if(set.gpu!==false)try{GP=makeGPU()}catch(e){console.warn('GPU drawing is off:',e.message)}
