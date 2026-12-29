@@ -60,6 +60,8 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid 
 .card[hidden],#note[hidden]{display:none}
 .card h1,.card h2{margin:0;font:700 34px/1.05 Caveat,cursive;overflow-wrap:anywhere}.card h2{font-size:28px}
 .card p{margin:0;color:#e4dbef}
+.card .running{position:absolute;top:14px;right:16px;display:flex;align-items:center;gap:7px;color:#ffe3ad;font-weight:700;font-variant-numeric:tabular-nums}.card .running[hidden]{display:none}.card:has(.running:not([hidden])) h2{padding-right:92px}
+.light{width:10px;height:10px;border-radius:50%;background:#ff9d4d;box-shadow:0 0 9px #ff9d4d;animation:blink 1.8s ease-in-out infinite}@keyframes blink{50%{opacity:.2}}@media(prefers-reduced-motion:reduce){.light{animation:none}}
 .card label{display:block;font-size:14px;color:#d8cde6}
 .card input{width:100%;background:#3c3a70;margin-top:3px}
 .card button{background:#3c3a70}

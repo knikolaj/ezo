@@ -146,3 +146,12 @@ test('giving up a window closes its pages, not the door for others', async t => 
   const { base, post } = await up(t), { token } = await post('/api/rooms'), a = await post(`/api/t/${token}/join`, { name: 'Ann' }), e = await listen(base, token, a.cookie); await e.next();
   assert.equal((await post(`/api/t/${token}/leave`, {}, a.cookie)).http, 200); await e.ended(); const v = await listen(base, token); assert.equal((await v.next()).members.length, 0); v.close();
 });
+test('friends see how much is left of a focus timer', async t => {
+  const { base, post, dataFile } = await up(t), { token } = await post('/api/rooms'), a = await post(`/api/t/${token}/join`, { name: 'Ann' }), b = await post(`/api/t/${token}/join`, { name: 'Bob' });
+  const ea = await listen(base, token, a.cookie), eb = await listen(base, token, b.cookie); assert.equal(by(await eb.next(s => by(s, 'Ann').status === 'work'), 'Ann').focus, 0);
+  assert.equal((await post(`/api/t/${token}/me`, { focus: 1500000 }, a.cookie)).http, 200); let s = await eb.next(s => by(s, 'Ann').focus); assert.ok(by(s, 'Ann').focus > 1490000 && by(s, 'Ann').focus <= 1500000); assert.equal(by(s, 'Bob').focus, 0);
+  assert.ok(!fs.readFileSync(dataFile, 'utf8').includes('focus')); // only in memory
+  for (const focus of [-1, 1e12, 'x', null]) assert.equal((await post(`/api/t/${token}/me`, { focus }, a.cookie)).http, 400);
+  await post(`/api/t/${token}/me`, { focus: 0 }, a.cookie); await eb.next(s => !by(s, 'Ann').focus);
+  await post(`/api/t/${token}/me`, { focus: 60000 }, a.cookie); await eb.next(s => by(s, 'Ann').focus); ea.close(); s = await eb.next(s => by(s, 'Ann').status === 'off'); assert.equal(by(s, 'Ann').focus, 0); eb.close();
+});

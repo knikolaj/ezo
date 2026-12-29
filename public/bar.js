@@ -97,7 +97,8 @@ const $ = id => document.getElementById(id), KEY = 'ezo-timer', box = $('tick'),
 const whole = v => Math.min(180, Math.max(1, Math.round(+v) || 25));
 let t = { min: 25, end: 0, left: 0, done: false, tucked: false }, beat = 0, ctx = null, chime = null;
 try { const v = JSON.parse(localStorage.getItem(KEY)); if (v) t = { min: whole(v.min), end: +v.end || 0, left: +v.left || 0, done: !!v.done, tucked: !!v.tucked }; } catch { /* damaged or private mode: the usual 25 minutes */ }
-const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(t)); } catch { /* private mode */ } };
+const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(t)); } catch { /* private mode */ } dispatchEvent(new Event('town-timer')); };
+window.townTimer = () => left() && t.end ? left() : 0; // for net.js: friends see on the card how much is left
 const left = () => t.end ? Math.max(0, t.end - Date.now()) : t.left;
 /* two soft low strokes, like a singing bowl touched with felt: they swell instead of striking, so nobody jumps.
    They are given to the audio clock beforehand, because a hidden tab is woken too rarely to ring in time */

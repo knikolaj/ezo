@@ -47,12 +47,14 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
   const streams = new Map(); // room id -> Set of { res, member, key }
   const online = new Map(); // member id -> open streams
   const grace = new Map(); // member id -> timer
+  const focus = new Map(); // member id -> when the focus timer runs out, by this clock; not worth a place in the file: the page tells it again after a restart
   const codes = new Map(); // one-time device code -> { room, member, until }
   const seated = m => m.seat !== null;
   const isOn = m => online.get(m.id) > 0 || grace.has(m.id);
+  const focusLeft = m => isOn(m) ? Math.max(0, (focus.get(m.id) ?? 0) - Date.now()) : 0; // what is left, not when: clocks of friends differ
   const view = (room, meId) => ({
     name: room.name, token: room.token, me: meId ?? null, host: !!meId && room.host === meId, seats: SEATS,
-    members: room.members.filter(seated).map(m => ({ id: m.id, name: m.name, task: m.task, seat: m.seat, look: m.look, status: isOn(m) ? m.status : 'off' })),
+    members: room.members.filter(seated).map(m => ({ id: m.id, name: m.name, task: m.task, seat: m.seat, look: m.look, status: isOn(m) ? m.status : 'off', focus: focusLeft(m) })),
   });
   // a page that stopped reading must not pile up states in memory; if it is alive, it connects again
   const write = (s, d) => { if (s.res.writableEnded) return; if (s.res.writableLength > 200000) s.res.destroy(); else s.res.write(d); };
@@ -127,7 +129,7 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
     room.members = room.members.filter(m => m.id !== id);
     if (room.host === id) room.host = room.members[0]?.id ?? null;
     save();
-    clearTimeout(grace.get(id)); grace.delete(id); online.delete(id);
+    clearTimeout(grace.get(id)); grace.delete(id); online.delete(id); focus.delete(id);
     for (const [k, c] of codes) if (c.member === id) codes.delete(k);
     cut(room, s => s.member === id); // their pages connect again, as visitors
   };
@@ -152,7 +154,12 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
       if ('status' in b) { if (!STATUSES.includes(b.status)) throw new Fail(400, 'Unknown status.'); to.status = b.status; }
       if ('look' in b) to.look = lookOf(b.look, m.look);
       if ('seat' in b && b.seat !== m.seat) { if (freeSeat(room, b.seat) !== b.seat) throw new Fail(409, 'That window is taken.'); to.seat = b.seat; }
-      Object.assign(m, to); save(); broadcast(room);
+      if ('focus' in b) { // milliseconds left, 0: no timer or a pause
+        if (!Number.isFinite(b.focus) || b.focus < 0 || b.focus > 181 * 60000) throw new Fail(400, 'Wrong time.');
+        if (b.focus) focus.set(m.id, Date.now() + b.focus); else focus.delete(m.id);
+      }
+      if (Object.keys(to).length) { Object.assign(m, to); save(); }
+      broadcast(room);
     },
     leave(req, res, room, b, m) { drop(room, m.id); setKey(req, res, room, ''); broadcast(room); },
     remove(req, res, room, b, m) {

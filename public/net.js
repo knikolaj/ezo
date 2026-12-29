@@ -64,6 +64,21 @@ function SCENES() { return [['alpine', 'Alpine town'], ['tbilisi', 'Old Tbilisi'
 const card = el('section', { id: 'who', className: 'card hold', hidden: true });
 const close = () => { card.hidden = true; };
 let shown = null;
+/* the focus timer of the person on the card: a blinking light and the time left, in the corner while it runs */
+const clock = el('span', { className: 'num' }), lamp = el('p', { className: 'running', title: 'Focus timer' }, el('span', { className: 'light' }), clock); let ticking;
+function tick() {
+  clearTimeout(ticking); if (card.hidden) return; const ms = Math.max(0, (state?.members.find(m => m.id === shown)?.until ?? 0) - Date.now()), s = Math.ceil(ms / 1000);
+  lamp.hidden = !ms; if (!ms) return;
+  clock.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); ticking = setTimeout(tick, ms % 1000 + 15);
+}
+/* my own timer is told to the town when it starts, stops or is paused, and again after every new connection. A device without a timer says nothing: it may run on another one */
+let told = 0;
+function tell(again) {
+  const me = mineNow(), ms = Math.round(window.townTimer()), end = ms && Date.now() + ms; if (!me || Math.abs(end - told) < 1500 && !again) return;
+  if (!ms && (again || me.until < Date.now() + 1500)) { told = 0; return; }
+  told = end; quiet(post('me', { focus: ms }));
+}
+addEventListener('town-timer', () => tell());
 function click(i, x, y) {
   if (!state) return; const m = state.members.find(m => m.seat === i), me = state.members.find(m => m.id === state.me);
   if (!m && !me) { wantSeat = i; close(); ask(true); return; }
@@ -83,7 +98,7 @@ function click(i, x, y) {
   } else {
     card.append(el('p', { textContent: 'This window is free.' }), btn('Move here', async () => { try { await act('me', { seat: i }); close(); } catch { /* shown */ } }, 'main'));
   }
-  card.append(btn('Close', close)); card.hidden = false;
+  card.append(btn('Close', close)); if (m) card.append(lamp); card.hidden = false; tick();
   const w = card.offsetWidth, h = card.offsetHeight;
   card.style.left = Math.max(12, Math.min(innerWidth - w - 12, x + 18)) + 'px'; card.style.top = Math.max(12, Math.min(innerHeight - h - 12, y - 60)) + 'px';
 }
@@ -100,15 +115,17 @@ function apply() {
   mine.hidden = invite.hidden = !me; if (me) { joinBtn.hidden = join.hidden = true; for (const s of ['work', 'tea', 'away']) $('my-' + s).setAttribute('aria-pressed', me.status === s); mine.replaceChildren(dot(me.status), STATUS[me.status], up); mine.ariaLabel = 'My status: ' + STATUS[me.status]; }
   if (shown && !state.members.some(m => m.id === shown)) { close(); shown = null; }
   if (state.token) moved(state);
+  tick(); if (greet && me) { greet = false; tell(true); }
   if (first) { first = false; if (!me) ask(true); }
   else if (!me && join.hidden) joinBtn.hidden = false;
   show();
 }
-let fails = 0, again;
+let fails = 0, again, greet = true;
 function connect() {
   clearTimeout(again);
-  es?.close(); const my = es = new EventSource(`/api/t/${token}/events`);
-  es.onmessage = e => { if (fails) note.hidden = true; fails = 0; state = JSON.parse(e.data); apply(); };
+  greet = true; es?.close(); const my = es = new EventSource(`/api/t/${token}/events`);
+  es.onmessage = e => { if (fails) note.hidden = true; fails = 0; state = JSON.parse(e.data); for (const m of state.members) m.until = m.focus ? Date.now() + m.focus : 0; apply(); };
+  es.onopen = () => { if (my === es) greet = true; }; // also when the browser connects again by itself
   es.onerror = async () => {
     if (my !== es) return; const refused = es.readyState === EventSource.CLOSED; if (++fails < 2 && !refused) return; say('Connection lost. Reconnecting…', true);
     if (refused) { // the server refused, so the browser gave up: find out why
