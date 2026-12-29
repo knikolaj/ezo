@@ -1235,13 +1235,13 @@ const trailS=(()=>{const c=mkc(256,32),x=c.getContext('2d'),im=x.createImageData
 /* fx, fy: from the painted sky to the screen */
 function meteor(dt,fx,fy){const s=visit('meteor',dt,pal.star>.7);if(!s)return;const r=v=>{const q=Math.sin(s.k*v)*9871.3;return q-Math.floor(q)},d=r(3.7)<.5?-1:1,z=s.t/1.3,L=150+r(5.1)*90,x=fx(W*(.2+r(1.3)*.6)),y=fy(26+r(2.9)*70),way=z*(300+r(4.3)*120);
  g.save();g.translate(x,y);g.scale(d,1);g.rotate(.3+r(6.7)*.22);const l=L*Math.min(1,z*2.4);shineOn(trailS,way-l,-4.5,l,9,cl(Math.min(z*7,(1-z)*2.6))*cl(pal.star));g.restore()}
-/* The fox: looks over the ridge, climbs up, trots, sits, hears something under the snow and dives for it, sleeps a little and goes the way it came: behind the roof */
-const FOX={y:377,x0:594,x1:688};
+/* The fox: looks over the ridge, jumps up, trots, sits, hears something under the snow and dives for it, sleeps a little and leaps down the other side of the roof. y: the upper edge of the snow on the ridge, where the paws stand; below it the roof hides her */
+const FOX={y:372,x0:594,x1:688};
 function fox(dt){const s=visit('fox',dt,pal.star>.2&&gale<.3);if(!s)return;const t=s.t,d=s.k%2?1:-1,a=d>0?FOX.x0:FOX.x1,mid=(FOX.x0+FOX.x1)/2,u=(p,q)=>cl((t-p)/(q-p)),mix2=(p,q,z)=>p+(q-p)*z;
- /* up: 0 behind the roof, 1 on the ridge */
- const up=t<8?.5*ss(0,1.4,t)+.5*ss(6.2,7.6,t):1-ss(89,91.4,t),X1=mid-d*14,X2=mid+d*14,X3=mid+d*34;let x=a,pose='stand',k=0,hop=0,look=Math.sin(t*1.3)>.2?1:-1;
- if(t<8)look=t<3.4?1:-1;else if(t<11.4){x=mix2(a,X1,u(8,11.4));pose='walk'}else if(t<27){x=X1;pose='sit'}else if(t<29.4){x=X1;pose='crouch';k=ss(27,28.4,t)}else if(t<30.2){const z=u(29.4,30.2);x=mix2(X1,X2,z);hop=Math.sin(z*Math.PI)*20;pose='dive';k=z}else if(t<34.4){x=X2;pose='dig';k=t-30.2}else if(t<36){x=X2;pose='shake';k=t-34.4}else if(t<44){x=X2;pose='sit'}else if(t<80){x=X2;pose='nap';k=ss(44,45.5,t)}else if(t<83){x=X2;pose='stretch';k=Math.sin(u(80,83)*Math.PI)}else if(t<86.4){x=mix2(X2,X3,u(83,85));pose=t<85?'walk':'stand'}else x=X3;
- g.save();g.beginPath();g.rect(FOX.x0-60,FOX.y-70,FOX.x1-FOX.x0+120,71);g.clip();g.translate(x,FOX.y+(1-up)*31-hop);const z=.82;g.scale(d*z,z);
+ /* low: how far below the ridge she is */
+ const jump=u(6.4,7.5),leap=u(89.7,90.8),low=t<6.4?31-12*ss(0,1.4,t):t<7.5?19*(1-jump)-Math.sin(jump*Math.PI)*15:140*leap*leap-72*leap,X1=mid-d*14,X2=mid+d*14,X3=mid+d*34;let x=a,pose='stand',k=0,hop=0,look=Math.sin(t*1.3)>.2?1:-1;
+ if(t>=6.4&&t<7.5){pose='dive';k=.12+.31*jump}else if(t<8)look=t<3.4?1:-1;else if(t<11.4){x=mix2(a,X1,u(8,11.4));pose='walk'}else if(t<27){x=X1;pose='sit'}else if(t<29.4){x=X1;pose='crouch';k=ss(27,28.4,t)}else if(t<30.2){const z=u(29.4,30.2);x=mix2(X1,X2,z);hop=Math.sin(z*Math.PI)*20;pose='dive';k=z}else if(t<34.4){x=X2;pose='dig';k=t-30.2}else if(t<36){x=X2;pose='shake';k=t-34.4}else if(t<44){x=X2;pose='sit'}else if(t<80){x=X2;pose='nap';k=ss(44,45.5,t)}else if(t<83){x=X2;pose='stretch';k=Math.sin(u(80,83)*Math.PI)}else if(t<86.4){x=mix2(X2,X3,u(83,85));pose=t<85?'walk':'stand'}else if(t<88.6)x=X3;else if(t<89.7){x=X3;pose='crouch';k=ss(88.6,89.4,t)}else{if(leap==1)return;x=X3+d*14*leap;pose='dive';k=.12+1.05*leap}
+ g.save();g.beginPath();g.rect(FOX.x0-60,FOX.y-70,FOX.x1-FOX.x0+120,71);g.clip();g.translate(x,FOX.y+low-hop);const z=.82;g.scale(d*z,z);
  const c=A('#c9713b',.09),hi=A('#de8f57',.09),dk=A('#a5562f',.09),wh=A('#f6eadb',.09),sock=A('#4c3638',.14),br=Math.sin(T*1.7)*.4;
  const shape=(p,col)=>{g.beginPath();g.moveTo(p[0],p[1]);for(let i=2;i<p.length;i+=6)g.bezierCurveTo(...p.slice(i,i+6));g.closePath();g.fillStyle=col;g.fill()};
  const head=(X,Y,turn,o={})=>{g.save();g.translate(X,Y);g.scale(o.back?-1:1,1);g.rotate(turn);const tw=Math.sin(T*.8+1)>.97?1.2:0;poly(g,[[-5.6,-3.6],[-5.2-tw,-13.4],[-.6,-6.4]],dk);poly(g,[[-5.1,-9],[-5.2-tw,-13.4],[-3,-10]],sock);
