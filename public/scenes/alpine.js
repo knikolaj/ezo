@@ -963,7 +963,7 @@ function step(p,dt){
  if(c.f)p.d=p.s<8?c.f:p.d;
  if(c.a=='go'){p.pose='';const dx=c.x-p.x,dy=c.y-p.y,ds=Math.hypot(dx,dy);p.run=(1+squall*.22+gale*.2*p.d)*(c.cross?1.25:1);if(ds<2.2||ds<p.s*dt*1.5){if(c.end)return leave(p);done()}else move(p,Math.min(p.v*kOf(p.y)*p.run*(p.kid?1.12:1),ds*3+6),dx,dy,ds,dt)}
  else if(c.a=='st'){still();p.pose=c.pose;if((c.t-=dt)<0){done();p.pose=''}}
- else if(c.a=='dig'){p.s=0;c.w+=dt;const n=Math.floor(c.w/STROKE),u=c.w/STROKE%1,rest=n%5==4;p.pose='dig';p.u=rest?-1:u;p.n1=n;p.x=c.x+c.f*((n-Math.floor(n/5))%12*5+(rest?0:9*ss(0,.4,u)*(1-ss(.62,1,u))));if(c.w>c.t&&u<.1){done();p.pose=''}}
+ else if(c.a=='dig'){p.s=0;c.w+=dt;const n=Math.floor(c.w/STROKE),u=c.w/STROKE%1,rest=n%5!=0&&n%5!=2,full=2*Math.floor(n/5)+(n%5>0)+(n%5>2);p.pose='dig';p.u=rest?-1:u;p.n1=n;p.x=c.x+c.f*(full*5+(rest?0:9*ss(0,.4,u)*(1-ss(.62,1,u))));if(c.w>c.t&&u<.1){done();p.pose=''}}
  else if(c.a=='buy'){p.cup=ur(35,80);done()}
  else if(c.a=='in'){still();c.w+=dt;if(c.bye&&c.w>c.t/2)return leave(p);/* z: how far through the door */const back=c.t-c.w;p.pose=back<2?'look':'back';p.z=c.w<c.t/2?ss(.55,1.35,c.w):ss(.2,1,back);p.al=1-ss(.6,1,p.z);if(c.w>c.t){p.al=1;p.z=0;p.pose='';if(c.bun||Math.random()<.6)p.bag=true;done()}}
  else if(c.a=='gap'){still();p.pose='look';p.d=Math.sin(T*1.6+p.ph)>0?1:-1;c.w+=dt;if(c.w>.8&&safe())done()}
@@ -971,7 +971,7 @@ function step(p,dt){
  else if(c.a=='tram'){still();c.t-=dt;p.pose=Math.sin(T*.13+p.ph)>.2?'phone':'look';if(p.pose=='look')p.d=-1;const o=tramIn();if(o&&o.left>1.6){const x=o.x+(Math.abs(p.x-o.x+119)<Math.abs(p.x-o.x-115)?-119:115);p.q=[go(x+ur(-5,5),1027),{a:'board',w:0}]}else if(c.t<0)done()}
  else if(c.a=='board'){still();p.pose='back';if(!c.w&&!tramIn()){p.q=[go(ur(700,785),ur(1036,1046)),{a:'tram',t:60}];return}c.w+=dt;p.al=1-cl(c.w/.6);if(c.w>.6)leave(p)}}
 function move(p,v,dx,dy,ds,dt){p.s+=cl(v-p.s,-160*dt,95*dt);if(v>0&&ds>.01){const m=Math.min(p.s*dt,ds);p.x+=dx/ds*m;p.y+=dy/ds*m;p.g+=m/(kOf(p.y)*(p.kid?.7:1)*7.6);if(Math.abs(dx)>3)p.d=dx>0?1:-1}else p.s=Math.max(0,p.s-200*dt)}
-/* the street sweeper clears the pavement with a shovel: most mornings, at other hours now and then. Every fifth stroke he takes a rest */
+/* the street sweeper clears the pavement with a shovel: most mornings, at other hours now and then. Two strokes out of five, between them he leans on the shovel */
 const STROKE=3.2,morning=()=>{const h=new Date().getHours();return h>5&&h<11};
 function sweeper(dt){const s=visit('sweeper',dt,pal.star<1.1&&squall<.5&&gale<.2&&(morning()||Math.floor(Date.now()/6e5)%4==0));if(!s||s.met||people.some(p=>p.job))return;s.met=1;const p=mkP(0),[door,x,d]=[[1332,1262,-1],[718,600,-1],[1332,1402,1],[486,566,1]][s.k%4];/* out of a door and back into it when the work is done */Object.assign(p,{x:door,y:895,d,v:44,kid:false,dog:false,bag:false,umb:false,fit:'parka',hat:0,c:'#c2803a',c2:'#5a7a8c',legs:'#4a4a5c',job:1,al:0,q:[{a:'in',t:4,w:2.3},go(x,911),{a:'dig',t:115,w:0,x,f:d},go(door,895),{a:'in',t:4,w:0,bye:1}]});people.push(p)}
 function leave(p){p.job=p.z=0;if(p.up||people.filter(q=>!q.lead).length>15){p.gone=1;return}Object.assign(p,mkP(Math.random()<.45),{hold:ur(1,16)})}
@@ -1406,7 +1406,7 @@ function sounds(dt,at){if(!snd||!set.sound||snd.ctx.state!='running')return;cons
  if(playing&&!playing.on&&playing.t>2.4&&!SPOTMUSIC[inside()]){playing.on=1;snd.tune(playing.name,pan(tf(1).x+playing.w.x),playing.t-2.4).catch(()=>{})}
  /* of the whole crowd only one or two walkers are heard at a time, each until they stop or go away: every step of everybody is just a rustle */
  {const walks=p=>p.s>4&&p.al>.5&&!(p.hold>0)&&p.y>850&&near(p.x)>.55;ears=ears.filter(p=>walks(p)&&people.includes(p));if((earAt-=dt)<0&&ears.length<2){earAt=ur(2,7);const l=people.filter(p=>walks(p)&&!ears.includes(p)),n=l.filter(p=>p.y>1000);if(l.length)ears.push(up(n.length?n:l))}}
- for(const p of people){if(p.pose=='dig'&&p.u>=0&&p.u<.3&&once(p,'dig',p.n1)&&!away(p.x,p.y,200))hit('shovel',pan(p.x),near(p.x));if(ears.includes(p)&&once(p,'step',Math.floor(p.g/Math.PI)))hit('step',pan(p.x),near(p.x)*(p.y>1000?.65:.35)*(p.kid?.6:1)*ur(.75,1));const c=p.q[0];if(c?.a=='in'&&once(p,'door',c)&&c.w<1)hit('shop',pan(p.x),near(p.x))}
+ for(const p of people){if(p.pose=='dig'&&p.u>=0&&p.u<.3&&once(p,'dig',p.n1)&&!away(p.x,p.y,200))hit('shovel',pan(p.x),near(p.x)*.5);if(ears.includes(p)&&once(p,'step',Math.floor(p.g/Math.PI)))hit('step',pan(p.x),near(p.x)*(p.y>1000?.65:.35)*(p.kid?.6:1)*ur(.75,1));const c=p.q[0];if(c?.a=='in'&&once(p,'door',c)&&c.w<1)hit('shop',pan(p.x),near(p.x))}
  let road=0,rp=0,tr=0,tp=0,sp=0;for(const o of[...far1,...near1]){const v=near(o.x)*cl(o.cv/90);if(o.pas){tr=v;tp=pan(o.x);sp=cl(o.cv/84);if(once(o,'joint',Math.floor(o.x/118))&&v>.08)hit('joint',tp,v);if(once(o,'open',o.door>.02))hit('doors',tp,near(o.x))}else{road+=v;rp+=v*pan(o.x)}}
  if(train){const q=train.x+train.d*30,inside=q>TUN.x?.18:1,v=near(q)*inside*.9;if(!train.wh&&q>150&&q<TUN.x-20){train.wh=1;hit('whistle',pan(q)*.6,.9)}train.ch=(train.ch||0)-dt;if(train.ch<0&&train.x-train.d*150>-90){train.ch=train.goods?.33:.26;hit('chuff',pan(q)*.7,v*ur(.8,1))}}
  if(sleigh&&Math.random()<dt*9)hit('jingle',pan(sleigh.x),near(sleigh.x)*ur(.2,.5));
