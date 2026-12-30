@@ -36,6 +36,16 @@ const awake = async () => {
 };
 for (const k of ['visibilitychange', 'fullscreenchange', 'pointerup']) document.addEventListener(k, awake); awake();
 }
+/* every visit starts silent, but whoever goes from one town to another with the sound on hears the next one, too: the page is loaded anew, so the wish waits in the session.
+   on: turns the sound on; wake: called at the first click or key, for browsers that keep a new page silent until then */
+{
+const KEY = 'ezo-sound';
+window.leaveTown = () => { try { if (document.getElementById('sound').getAttribute('aria-pressed') === 'true') sessionStorage.setItem(KEY, '1'); } catch { /* private mode */ } };
+window.arriveTown = (on, wake) => {
+  try { if (!sessionStorage.getItem(KEY)) return; sessionStorage.removeItem(KEY); } catch { return; }
+  on(); for (const k of ['pointerup', 'keydown']) addEventListener(k, wake, { once: true });
+};
+}
 {
 const bar = document.getElementById('bar'), full = document.getElementById('full');
 let open = null, idle;

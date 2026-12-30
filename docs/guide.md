@@ -24,13 +24,15 @@ In the winter castle the friends' windows are round the market place. The camera
 
 ## Sound
 
-All towns have sound, off at every visit until you turn it on: wind, steps in the snow, traffic, the tram and the train, shop doors, and the church clock on the hour. Use the speaker button and slider, or **M** to mute and **+** / **-** for volume. The mixer button next to the slider sets every kind of sound apart: click a name to mute it, drag its slider to make it louder or quieter (rare sounds play a short sample).
+All towns have sound, off at every visit until you turn it on (it stays on when you go from one town to another): wind, steps in the snow, traffic, the tram and the train, shop doors, and the church clock on the hour. Use the speaker button and slider, or **M** to mute and **+** / **-** for volume. The mixer button next to the slider sets every kind of sound apart: click a name to mute it, drag its slider to make it louder or quieter (rare sounds play a short sample).
 
 In the Alpine town, click the café (the shop with steam over its sign) to listen from inside: a murmur of voices, cups, the coffee machine now and then, and the street muffled behind the glass. Click the window with the fireplace, just above the café, for a crackling fire. More places to listen from: the stalls by the tree (a Christmas square), the music shop (three gramophone records from 1919 to 1922) and the church on the hill (Bach on a church organ).
 
 In Old Tbilisi, click the sulphur baths behind the square, the wine cellar (Georgian table songs and clinking glasses), the bakery with its hot oven, the balcony where neighbours play old Georgian records on a gramophone, or the church on the cliff (an Orthodox choir).
 
-All these places are real recordings in the public domain, listed in [SOURCES.md](../public/sounds/SOURCES.md); the street is synthesised in the browser. **Sounds** under **Atmosphere** switches the same places. The sound goes on when the tab is in the background: the town lives on, only nobody draws it.
+All these places are real recordings in the public domain, listed in [SOURCES.md](../public/sounds/SOURCES.md); the street is synthesised in the browser. **Places** under **Atmosphere** switches the same places. The sound goes on when the tab is in the background: the town lives on, only nobody draws it.
+
+In the winter castle, click the café with the red door, the attic window with a fire beside the arch, the inn by the road to the castle, or the pines on the way to the lake.
 
 The winter castle has a radio of its own: the note button in the bar plays an hour of quiet winter music, chosen by the hour of the town, with a pause after each piece; when the carol singers sing, it steps back. Point at the note for a strip with the name of the piece, the way back and on, the volume (the same as **Radio** in the mixer) and a small sign that leads to the authors. The stream and the pines are off until you turn them on in the mixer.
 

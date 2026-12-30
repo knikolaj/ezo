@@ -1461,7 +1461,7 @@ const showP=()=>{$('pause').setAttribute('aria-pressed',paused);$('pause').ariaL
 $('pause').onclick=()=>{paused=!paused;showP();quiet()};
 if(!set.mix||typeof set.mix!='object')set.mix={};const levels=window.townMixer({},set.mix,(l,k)=>{snd?.mix(l);sndT=0;if(k)snd?.taste(k);save()});
 /* every visit starts silent; only the volume and the mixer are remembered */
-set.sound=false;$('sound').hidden=false;$('sound').onclick=()=>sound(!set.sound);$('vol').oninput=e=>{set.vol=e.target.value/100;quiet(.15);save()};showSnd();document.addEventListener('visibilitychange',background);
+set.sound=false;$('sound').hidden=false;$('sound').onclick=()=>sound(!set.sound);$('vol').oninput=e=>{set.vol=e.target.value/100;quiet(.15);save()};showSnd();document.addEventListener('visibilitychange',background);window.arriveTown?.(()=>sound(true),()=>{if(set.sound)snd?.ctx.resume()});
 /* where we listen from: the street or one of SPOTS; the place itself and the Atmosphere menu both switch it */
 const listen=p=>{set.place=$('place').value=p;sndT=0;if(!set.sound)sound(true);save()};
 function spotCard(e,k){const c=$('spot'),s=SPOTS[spotNow=k];$('spot-name').textContent=s.name;c.ariaLabel=s.name;$('spot-in').textContent=inside()==k?'Back to the street':s.go;$('spot-off').hidden=!set.sound;c.hidden=false;c.style.left=cl(e.clientX+18,12,Math.max(12,innerWidth-c.offsetWidth-12))+'px';c.style.top=cl(e.clientY-c.offsetHeight-12,12,Math.max(12,innerHeight-c.offsetHeight-12))+'px'}
