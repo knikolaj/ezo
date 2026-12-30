@@ -1067,7 +1067,7 @@ let winAt=1;
    changing one window in it would make the browser hand over the whole picture again. It goes back into the big one after a quiet while */
 function ownWin(l,w){let o=w.own;if(!o){const X=Math.floor((w.x-1+M)*S),Y=Math.floor((w.y-1)*S),cn=mkc((w.w+3)*S+1,(w.h+3)*S+1),c=cn.getContext('2d');c.setTransform(S,0,0,S,M*S-X,-Y);o=w.own={cn,c,x:X/S-M,y:Y/S,w:cn.width/S,h:cn.height/S};l.l.clearRect(w.x-.5,w.y-.5,w.w+1,w.h+1)}o.calm=0;litWin(o.c,w)}
 function putOwn(l){const t=tf(l.par),L0=-view.ox/view.k,R1=(cv.width-view.ox)/view.k;for(const{own:o}of l.wins)if(o){const x=t.x+o.x*t.a,w=o.w*t.a;if(x+w>L0&&x<R1)g.drawImage(o.cn,x,t.y+o.y*t.a,w,o.h*t.a)}}
-function wins(l,dt){for(const w of l.wins){w.next-=dt;/* a friend's window is an ordinary room until somebody takes it */if(taken(w)){w.on=false;w.next=ur(3,14);w.want=0;if(w.lv<.01&&w.ev)w.ev=null}else if(w.next<0){if(w.ev)w.next=w.ev.dur-w.ev.t+ur(2,20);else{w.on=Math.random()<pal.on;w.next=ur(25,170)}}const t=w.on?1:0,cv=w.want||0;let dirty=0;if(Math.abs(w.lv-t)>.005){w.lv+=cl(t-w.lv,-dt*.9,dt*.9);dirty=1}if(Math.abs((w.shut||0)-cv)>.005){w.shut=(w.shut||0)+cl(cv-(w.shut||0),-dt*.45,dt*.45);dirty=1}if(w.ev){w.ev.t+=dt;if(w.ev.t>w.ev.dur){w.ev=null;dirty=1}else if(fr%2==0)dirty=1}if(w.live&&(fr+w.no)%3==0&&(w.lv>.01||w.str&&!taken(w)))dirty=1;if(GP){if(dirty){litWin(l.l,w);l.dirty.add(w)}}else if(dirty)ownWin(l,w);else if(w.own&&!w.ev&&++w.own.calm>40){drop(w.own.cn);w.own=null;litWin(l.l,w)}}}
+function wins(l,dt){for(const w of l.wins){w.next-=dt;/* a friend's window is an ordinary room until somebody takes it */if(taken(w)){w.on=false;w.next=ur(3,14);w.want=0;if(w.lv<.01&&w.ev)w.ev=null}else if(w.next<0){if(w.ev)w.next=w.ev.dur-w.ev.t+ur(2,20);else{w.on=Math.random()<pal.on;w.next=ur(25,170)}}const t=w.on?1:0,cv=w.want||0;let dirty=0;if(Math.abs(w.lv-t)>.005){w.lv+=cl(t-w.lv,-dt*.9,dt*.9);dirty=1}if(Math.abs((w.shut||0)-cv)>.005){w.shut=(w.shut||0)+cl(cv-(w.shut||0),-dt*.45,dt*.45);dirty=1}if(w.ev){w.ev.t+=dt;if(w.ev.t>w.ev.dur){w.ev=null;dirty=1}else if(fr%(set.fps<60?1:2)==0)dirty=1}if(w.live&&(fr+w.no)%(set.fps<60?2:3)==0&&(w.lv>.01||w.str&&!taken(w)))dirty=1;if(GP){if(dirty){litWin(l.l,w);l.dirty.add(w)}}else if(dirty)ownWin(l,w);else if(w.own&&!w.ev&&++w.own.calm>40){drop(w.own.cn);w.own=null;litWin(l.l,w)}}}
 /* Music at home: once in some minutes somebody plays the violin or the piano, never two at a time. It is scheduled in live(), so that it is heard in a hidden tab too;
    len: the length of the recording, the player needs 2.4 seconds to come and as much to go */
 const TUNES={violin:[['violin1',28.9],['violin2',24.1]],piano:[['piano1',24.2],['piano2',19.9]]};let playing=null,fiddles=Math.floor(ur(0,4)),tuneAt=ur(35,90),tuneWas='';
@@ -1277,7 +1277,7 @@ let fpsN=0,fpsT=0;
 let due=0;function loop(t){requestAnimationFrame(loop);const step=1000/set.fps;if(t<due-step*.3)return;due=Math.min(Math.max(due,t-step)+step,t+step);const raw=(t-last)/1000;last=t;if(busy)return;const dt=Math.min(raw,.05),steered=moving=steer(dt);if(paused){if(steered)frame(0);else if(set.cam!='auto'&&!rest&&(set.cam=='high'?camU<1:camU>0)){camStep(dt);frame(0)}return}
  fpsN++;fpsT+=raw;if(fpsT>1){if(!document.body.classList.contains('idle'))$('fps').textContent=Math.round(fpsN/fpsT)+' fps';fpsN=fpsT=0}
  /* long gaps are the tab being away, not a slow machine; with the card the picture always stays sharp */
- if(raw<.25)slow=slow*.98+raw*.02;if(!GP&&slow>.034&&q>.8&&T>8&&!document.hidden){q=.75;slow=.016;size()}
+ if(raw<.25)slow=slow*.98+raw*.02;if(!GP&&slow>Math.max(.034,.0013*step)&&q>.8&&T>8&&!document.hidden){q=.75;slow=.016;size()}
  if((clockT+=dt)>240){clockT=0;if(set.time=='clock'&&JSON.stringify(curPal())!=JSON.stringify(pal))recolor(1)}
  if(Math.random()<dt/28){const f=up(F);if(!ONLINE&&!f.mine&&f.st!='off')f.st=up(['work','work','work','tea','away'])}
  frame(dt);sounds(dt)}
@@ -1405,7 +1405,7 @@ addEventListener('keydown',e=>{wake();if(e.key=='Escape')pop.hidden=$('spot').hi
 $('camera').onchange=e=>camera(e.target.value);for(const s of $('bar').querySelectorAll('select'))s.addEventListener('change',()=>s.blur());if(!/^(auto|low|high)$/.test(set.cam))set.cam='auto';$('camera').value=set.cam;$('camera').hidden=false;if(set.cam!='auto'&&set.at?.every?.(isFinite)){camU=cl(set.at[0]);top=cl(set.at[1],1,HIGH);cy=ss(0,1,camU)*top;rest=Infinity}else delete set.at;
 $('fst').onclick=e=>{const s=e.target.dataset.s;if(s){F[sel].st=s;touch();showSt()}};
 $('fname').oninput=e=>{F[sel].name=e.target.value;touch()};$('ftask').oninput=e=>{F[sel].task=e.target.value;touch()};
-if(set.fps!=120)set.fps=60;$('rate').value=set.fps;$('rate').hidden=$('fps').hidden=false;$('rate').onchange=e=>{set.fps=+e.target.value;save()};
+if(set.fps!=120&&set.fps!=30)set.fps=60;$('rate').value=set.fps;$('rate').hidden=$('fps').hidden=false;$('rate').onchange=e=>{set.fps=+e.target.value;save()};
 $('time').onchange=e=>{set.time=e.target.value;recolor(1);save()};$('snow').onchange=e=>{set.snow=e.target.value;save()};
 $('style').onchange=e=>{set.style=e.target.value;save();if(set.style=='drift')styleT=Math.acos(cl(1-(mood-.1)/.42,-1,1))/TAU*CYCLE;if(paused&&!busy){mood=moodGoal();frame(0)}};
 $('gpu').onclick=()=>{if(busy)return;set.gpu=!GP;save();gpuOn(set.gpu);showG()};
