@@ -1,65 +1,77 @@
 # Ezo
 
-![Alpine town](docs/alpine.jpg)
+**Your friends' windows light up while they work.** A painted town for your second screen or projector: no calls, no avatars to steer.
 
-A living watercolour town for a second screen or projector. *Ezo* (ეზო) is Georgian for a shared courtyard, where neighbours see each other's windows. Friends join by an invite link; each gets a window in the town, and the light, the figure and the name tag show who is working, on a tea break, away or offline.
+### [Open the live demo →](https://knikolaj.github.io/ezo/)
 
-There are two towns to choose from under **Atmosphere** in the bar: a snowy Alpine town, and Old Tbilisi, whose picture slowly drifts from watercolour to late Van Gogh brushwork and back. Everyone picks their own view; the windows are shared. Old Tbilisi is drawn by the graphics card when the browser has one (the **Graphics card** switch under **Atmosphere** turns this off and shows the frame rate).
+[![Friends come one by one and their windows light up, a train crosses the viaduct, a tram leaves its stop](docs/town.webp)](https://knikolaj.github.io/ezo/)
 
-In the Alpine town the camera slowly rises to the rooftops and back. The arrow keys always work: up and down move the camera, left and right follow the street when it does not fit the screen. **C** switches between street and rooftops, and **Atmosphere** has fixed views and the automatic one. On an upright (portrait) screen the camera steps back, so more of the town, the mountains and the sky fit in; dragging sideways works too.
+*Ezo* (ეზო) is Georgian for a shared courtyard, where neighbours see each other's windows. Send friends a link, each takes a window, and the town shows who is working, on a tea break or away. You feel the company without having to talk.
 
-Both towns have sound, off at every visit until you turn it on: wind, steps in the snow, traffic, the tram and the train, shop doors, and the church clock on the hour. Use the speaker button and slider, or **M** to mute and **+** / **-** for volume. The mixer button next to the slider sets every kind of sound apart: click a name to mute it, drag its slider to make it louder or quieter (rare sounds play a short sample).
+## What you get
 
-In the Alpine town, click the café (the shop with steam over its sign) to listen from inside: a murmur of voices, cups, the coffee machine now and then, and the street muffled behind the glass. Click the window with the fireplace, just above the café, for a crackling fire. More places to listen from: the stalls by the tree (a Christmas square), the music shop (three gramophone records from 1919 to 1922) and the church on the hill (Bach on a church organ).
+- **Work side by side, quietly.** Open the page and your light goes on for everyone. Close it and the window goes dark. Up to fifteen friends in one town.
+- **A focus timer that friends can see.** Click a lit window to see what your friend is working on and how much of the session is left.
+- **A town that lives by itself.** Trams, trains, bakers, cats, a street sweeper; once in a while a fox, a falling star or northern lights.
+- **Places to listen from.** Sit in the café, by the fire, in a wine cellar or in a church. The recordings are real, and every sound has its own slider.
+- **Made for a screen across the room.** Wide or upright, day to deep night, or following your local time. Phones work too.
+- **Nothing to install, nothing to win.** Friends need only a browser and a name: no accounts, points or levels.
 
-In Old Tbilisi, click the sulphur baths behind the square, the wine cellar (Georgian table songs and clinking glasses), the bakery with its hot oven, the balcony where neighbours play old Georgian records on a gramophone, or the church on the cliff (an Orthodox choir).
+## A walk around
 
-All these places are real recordings in the public domain, listed in [SOURCES.md](public/sounds/SOURCES.md); the street is synthesised in the browser. **Sounds** under **Atmosphere** switches the same places. The sound goes on when the tab is in the background: the town lives on, only nobody draws it.
+| | |
+|---|---|
+| ![The invite page over the town](docs/join.jpg)<br>The free windows glow: click one, and it is yours | ![A friend's card with the time left](docs/friend.jpg)<br>Sonya is sketching, with 18 minutes to go |
+| ![The Alpine town from the rooftops](docs/alpine.jpg)<br>The camera slowly rises to the rooftops and back | ![Old Tbilisi in thick swirling brushwork](docs/tbilisi.jpg)<br>[Old Tbilisi](https://knikolaj.github.io/ezo/?town=tbilisi) drifts from watercolour to late Van Gogh |
+| ![Northern lights over the sleeping town](docs/aurora.jpg)<br>Northern lights, late at night and only if you are lucky | ![The Alpine town by day](docs/day.jpg)<br>By day the light is soft and the hills are clear |
 
-![Old Tbilisi](docs/tbilisi.jpg)
+Keys, sounds, cameras, phones and projectors: see the [guide](docs/guide.md).
 
-## Requirements
+## Your own town
 
-Node.js 22 or newer. No packages to install.
-
-## Run
+You need Node.js 22 or newer. There are no packages to install.
 
 ```sh
+git clone https://github.com/knikolaj/ezo.git && cd ezo
 npm start          # http://127.0.0.1:4180
 ```
 
-Open the page, create a town, then send friends the link copied by the share icon in the bar. On this address only your own computer can reach it; friends need a public deployment.
+Open the page, create a town, then send friends the link copied by the share icon in the bar. On this address only your own computer can reach it; friends need a public server.
 
-Settings are environment variables, listed in `.env.example`. To load them from a file: `node --env-file=.env server.js`. Data is one file, `data/town.json`.
+**Public server.** The `Dockerfile` runs it as it is. It needs `HOST_KEY` (the password for creating towns), a persistent volume at `/data`, one replica, and `HOST=0.0.0.0` (automatic on Railway). Health check: `/healthz`. All settings are environment variables, listed in `.env.example`; to load them from a file: `node --env-file=.env server.js`. The data is one file, `data/town.json`.
 
-## Phones and wireless projectors
+Anyone with the invite link can see names, tasks and statuses. The host, who is the first person to join, can remove people and replace the link.
 
-The town also opens on a phone, so it can be mirrored to a projector without a cable: open the link, turn the phone sideways and start screen mirroring. On a phone the picture is painted smaller to fit the browser's memory, and the screen stays on while the page is open. On an iPhone, *Share → Add to Home Screen* opens the town without the browser bars. The icon counts as a separate browser: to see your own window there, use **Use on another device**.
+## How it's made
 
-## How it works for friends
+```mermaid
+flowchart LR
+  A[Your browser<br>paints the town] -- status, task, timer --> S[One Node.js process<br>no dependencies]
+  B[Friends' browsers] -- status, task, timer --> S
+  S -- live state --> A
+  S -- live state --> B
+  S --- D[(town.json)]
+```
 
-- On the invite page the free windows glow: click one to choose it (your figure appears there at once), or let the town pick.
-- A window lights up while the page is open and goes dark about 20 seconds after it closes. The window stays yours for two hours after that; then it is free for somebody else. When you come back, the town still knows you: you get the same window, or another free one if it is taken.
-- The arrow keys move the view in both towns, and it stays where you leave it.
-- Every hour the Alpine church plays a line of a hymn and then strikes, the first stroke exactly on the hour, if the sound is on (Old Tbilisi has just a quiet bell); **Atmosphere → Church clock** leaves only the bell, or nothing.
-- The clock button in the bar is a focus timer: 25 minutes unless you change it. While it runs, the time left stays in a small window in the corner: point at it for the buttons, or put it away with the dash and call it back with the clock. At the end it gives two soft strokes, even when the town's sound is off. While it runs, friends who click your window see a blinking light and the time left on your card.
-- The people button in the bar frames the windows of everyone who is here and shows their names.
-- Status (Working, Tea break, Away) is the first menu in the bar at the bottom; click your own window to change name, task or look.
-- **Use on another device** gives a personal one-time link, for example for the computer behind the projector.
-- The first person to join is the host: they can remove people and replace the invite link.
-- Anyone with the invite link can see names, tasks and statuses.
+Every house, person and snowflake is drawn by code on a canvas: there are no picture files and no libraries. Old Tbilisi uses the graphics card for its brushwork.
 
-## Check
+**Light on your machine**
+
+- The first visit loads about 160 KB plus two fonts; recordings are fetched only when you listen.
+- Still things are painted once and only moving ones are drawn again. A hidden tab is not drawn at all.
+- A slow computer gets a softer picture instead of a slow one, and **Smoothness** can be set to 30 fps to save power.
+- The server sends something only when somebody's state changes, apart from a tiny ping every 25 seconds.
+
+## Development
 
 ```sh
 npm test             # server tests
 npm run standalone   # one-file demo pages without a server, in dist/
+npm run site         # the demo site, in dist/site/
 ```
 
-## Deploy
+Found a bug or miss something in the town? [Open an issue](https://github.com/knikolaj/ezo/issues).
 
-The `Dockerfile` runs the server. A public server needs `HOST_KEY` (the password for creating towns), a persistent volume mounted at `/data`, one replica, and `HOST=0.0.0.0` (automatic on Railway). Health check: `/healthz`.
+## Credits
 
-## License
-
-MIT, see [LICENSE](LICENSE).
+The recordings are in the public domain, listed with their authors in [SOURCES.md](public/sounds/SOURCES.md). The street itself is synthesised in the browser. The code is under the [MIT licence](LICENSE).
