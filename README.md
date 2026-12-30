@@ -58,7 +58,7 @@ There are no libraries. In the Alpine town and Old Tbilisi every house, person a
 
 **Light on your machine**
 
-- The first visit loads about 160 KB plus two fonts (the castle: about 8 MB of pictures, kept by the browser); recordings are fetched only when you listen.
+- The first visit loads about 160 KB plus two fonts (the castle: about 10 MB of pictures, kept by the browser); recordings are fetched only when you listen.
 - Still things are painted once and only moving ones are drawn again. A hidden tab is not drawn at all.
 - A slow computer gets a softer picture instead of a slow one, and **Smoothness** can be set to 30 fps to save power.
 - The server sends something only when somebody's state changes, apart from a tiny ping every 25 seconds.
