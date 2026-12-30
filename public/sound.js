@@ -1,6 +1,6 @@
 // Town sounds. The street is synthesised in the browser; the café and the fireplace use real recordings (sounds/SOURCES.md), loaded at the first visit. A scene tells what is happening; this file knows how it sounds.
 // townSound(ctx) works on any audio context, so tests can render it offline.
-window.townSound = (ctx, load = name => fetch(`/sounds/${name}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })) => {
+window.townSound = (ctx, load = name => fetch(`${window.BASE ?? '/'}sounds/${name}.mp3`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })) => {
   const rate = ctx.sampleRate, gain = (v, to) => { const n = (to?.context ?? ctx).createGain(); n.gain.value = v; if (to) n.connect(to); return n; };
   const filter = (type, f, q, to) => { const n = to.context.createBiquadFilter(); n.type = type; n.frequency.value = f; n.Q.value = q; n.connect(to); return n; };
   const panner = (p, to) => { const n = ctx.createStereoPanner(); n.pan.value = p; n.connect(to); return n; };

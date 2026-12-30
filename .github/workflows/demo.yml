@@ -1,0 +1,27 @@
+# The live demo: the page without a server and with made-up friends, on GitHub Pages.
+name: Demo
+on:
+  push:
+    branches: [main]
+    paths: ['public/**', 'scripts/site.js', 'scripts/demo.js', '.github/workflows/demo.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: demo
+jobs:
+  demo:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+      - run: node scripts/site.js
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist/site
+      - id: pages
+        uses: actions/deploy-pages@v5

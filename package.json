@@ -9,6 +9,7 @@
   "scripts": {
     "start": "node server.js",
     "test": "node --test",
-    "standalone": "node scripts/standalone.js"
+    "standalone": "node scripts/standalone.js",
+    "site": "node scripts/site.js"
   }
 }

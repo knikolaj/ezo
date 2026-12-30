@@ -94,3 +94,5 @@ body:has(#join:not([hidden])) #load{inset:6vh 0 auto}@media(max-aspect-ratio:1/1
 #tuck{position:absolute;top:6px;right:6px}#tick #tuck{min-height:32px;padding:0 5px;background:none}#tick #tuck:hover{background:#4a4588}#tick.done #tuck{display:none}
 :is(#tick:not(:hover),.idle #tick):not(.done,:focus-within){min-width:0;background:rgba(24,24,58,.6)}:is(#tick:not(:hover),.idle #tick):not(.done,:focus-within) :is(p,div,#tuck){position:absolute;width:1px;height:1px;min-height:0;margin:0;overflow:hidden;clip-path:inset(50%)}
 #timer.going{color:#ffc864}
+/* the demo page: the way to a town of one's own */
+#own{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:#ffc864;color:#29234f;font-weight:700;text-decoration:none;white-space:nowrap}#own:hover{background:#ffd88c}
