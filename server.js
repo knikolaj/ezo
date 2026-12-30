@@ -11,7 +11,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
 export const SEATS = 15;
 const STATUSES = ['work', 'tea', 'away'];
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg' };
 const secret = () => randomBytes(18).toString('base64url');
 const sha = s => createHash('sha256').update(s).digest('hex');
 const same = (a, b) => { const x = Buffer.from(sha(a)), y = Buffer.from(sha(b)); return timingSafeEqual(x, y); };
@@ -94,9 +94,11 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
     if (!old) limit(req, 'miss', 30, 60000); // guessing is limited, coming back by a retired link is not
     throw new Fail(404, 'This invite link no longer works.');
   };
+  const secure = req => req.socket.encrypted || (trustProxy && req.headers['x-forwarded-proto'] === 'https');
+  // the Host header comes from outside and ends up in the page: only a plain name with a port passes
+  const origin = req => /^[a-z\d.-]+(:\d+)?$/i.test(req.headers.host ?? '') ? `http${secure(req) ? 's' : ''}://${req.headers.host}` : '';
   const setKey = (req, res, room, key) => {
-    const https = req.socket.encrypted || (trustProxy && req.headers['x-forwarded-proto'] === 'https');
-    res.setHeader('Set-Cookie', `town_${room.id}=${key}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${https ? '; Secure' : ''}`);
+    res.setHeader('Set-Cookie', `town_${room.id}=${key}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${secure(req) ? '; Secure' : ''}`);
   };
   const freeSeat = (room, want) => {
     const taken = new Set(room.members.map(m => m.seat));
@@ -192,6 +194,11 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
     if (!f.startsWith(PUBLIC + path.sep) || !type || !fs.existsSync(f)) throw new Fail(404, 'Not found.');
     const audio = type === TYPES['.mp3'], head = { 'Content-Type': type, 'Cache-Control': audio ? 'public, max-age=604800' : 'no-cache' };
     if (audio) { res.writeHead(code, head); return void fs.createReadStream(f).pipe(res); }
+    if (type === TYPES['.jpg']) { head['Cache-Control'] = 'public, max-age=86400'; head['Content-Length'] = fs.statSync(f).size; res.writeHead(code, head); return void fs.createReadStream(f).pipe(res); }
+    if (type === TYPES['.html']) { // link previews in messengers want the full address of the picture
+      const page = Buffer.from(fs.readFileSync(f, 'utf8').replaceAll('{{origin}}', origin(req))), zip = /\bgzip\b/.test(req.headers['accept-encoding'] ?? '');
+      res.writeHead(code, { ...head, Vary: 'Accept-Encoding', ...zip && { 'Content-Encoding': 'gzip' } }); return void res.end(zip ? gzipSync(page) : page);
+    }
     head.Vary = 'Accept-Encoding';
     if (!/\bgzip\b/.test(req.headers['accept-encoding'] ?? '')) { res.writeHead(code, head); return void fs.createReadStream(f).pipe(res); }
     const at = fs.statSync(f).mtimeMs; let z = small.get(f); if (z?.at !== at) small.set(f, z = { at, data: gzipSync(fs.readFileSync(f)) });

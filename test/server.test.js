@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
+import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { createTown, SEATS } from '../server.js';
@@ -38,6 +39,15 @@ test('friends join by link and see each other live', async t => {
 test('café recordings are served as audio', async t => {
   const { base } = await up(t), r = await fetch(base + '/sounds/cup1.mp3'); assert.equal(r.status, 200); assert.equal(r.headers.get('content-type'), 'audio/mpeg'); assert.ok((await r.arrayBuffer()).byteLength > 10000);
   assert.equal((await fetch(base + '/sounds/none.mp3')).status, 404);
+});
+test('an invite link has a preview with a picture, and a strange Host never gets into the page', async t => {
+  const { base, post } = await up(t, { trustProxy: true }), { token } = await post('/api/rooms');
+  const get = (p, headers) => new Promise((ok, no) => http.get(base + p, { headers }, r => { let s = ''; r.on('data', d => s += d).on('end', () => ok({ s, r })); }).on('error', no));
+  for (const p of ['/', '/t/' + token]) {
+    const { s } = await get(p, { host: 'ezo.example', 'x-forwarded-proto': 'https' }); assert.match(s, /property="og:image" content="https:\/\/ezo\.example\/card\.jpg"/); assert.match(s, /property="og:title"/); assert.ok(!s.includes(token));
+  }
+  const { s } = await get('/', { host: 'x"><script>' }); assert.ok(!s.includes('x">')); assert.match(s, /content="\/card\.jpg"/);
+  const { r } = await get('/card.jpg', {}); assert.equal(r.headers['content-type'], 'image/jpeg'); assert.ok(+r.headers['content-length'] < 300000); // WhatsApp skips heavy pictures
 });
 test('a window left for long is free again, and its owner gets one on return', async t => {
   const { base, post, dataFile } = await up(t, { graceMs: 20, keepMs: 200 }), { token } = await post('/api/rooms'), a = await post(`/api/t/${token}/join`, { name: 'Ann', seat: 2 }), b = await post(`/api/t/${token}/join`, { name: 'Bob', seat: 5 });

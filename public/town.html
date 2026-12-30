@@ -4,6 +4,16 @@
 <meta charset="utf-8">
 <title>Ezo · a cozy town with friends</title>
 <meta name="claude:search" content="A living watercolour scene for a second screen or projector: a snowy old town with a tram, a train on a viaduct, strolling people and falling snow. Fifteen windows among the houses belong to friends and show who is working, having tea or away. People shop, chat, buy tea, cross the road and catch the tram, and flurries come and go. Change the time of day, the snow, and each window's name and status. Cozy ambience, lo-fi coworking.">
+<meta name="description" content="Your friends' windows light up while they work. Open the link and pick a window of your own.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Ezo">
+<meta property="og:title" content="Your window in our town is waiting">
+<meta property="og:description" content="Your friends' windows light up while they work. Open the link and pick a window of your own.">
+<meta property="og:image" content="{{origin}}/card.jpg">
+<meta property="og:image:width" content="1280">
+<meta property="og:image:height" content="640">
+<meta property="og:image:alt" content="A snowy watercolour town at dusk with lit windows, a tram and a Christmas tree">
+<meta name="twitter:card" content="summary_large_image">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -56,8 +66,8 @@
     <label class="row"><span>Camera</span><select id="camera" title="Key C switches; the arrow keys always move the view" hidden>
       <option value="auto">Drifts by itself</option><option value="low">Street view</option><option value="high">Rooftop view</option>
     </select></label>
-    <label class="row"><span>Smoothness <small id="fps" hidden></small></span><select id="rate" title="120 is for screens of 120 Hz and more; it takes twice the work" hidden>
-      <option value="60">60 fps</option><option value="120">Up to 120 fps</option>
+    <label class="row"><span>Smoothness <small id="fps" hidden></small></span><select id="rate" title="30 is easy on a laptop and its battery; 120 is for screens of 120 Hz and more and takes twice the work" hidden>
+      <option value="30">30 fps</option><option value="60">60 fps</option><option value="120">Up to 120 fps</option>
     </select></label>
     <label class="row"><span>Graphics card</span><button id="gpu" class="switch" aria-pressed="false" title="Draw with the graphics card" hidden></button></label>
   </div>
