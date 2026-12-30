@@ -1,0 +1,6 @@
+# not needed by the server; the upload has a size limit
+/drafts/
+/docs/
+/dist/
+/data/
+.env*
