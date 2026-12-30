@@ -34,7 +34,7 @@ let F=[['Anna','writing an essay','work','#7a4636','#6f9490','#eebd7c'],['Mike',
 ['Mila','sketching a poster','tea','#3f7f86','#c9775a','#d9a5a0'],['Felix','reading a thesis','work','#c79a5e','#6a6f9a','#c6b98e'],
 ['Emma','baking plans','away','#e6c98c','#9c5a68','#b58d92']]
 .map(a=>({name:a[0],task:a[1],st:a[2],hair:a[3],top:a[4],wall:a[5],lv:a[2]=='off'?0:1,ph:Math.random()*9}));
-let set={time:'night',snow:'1',names:false,cam:'auto',sound:false,vol:.7,place:'town',fps:60,radio:false};
+let set={time:'night',snow:'1',names:false,cam:'auto',sound:false,vol:.7,place:'town',fps:60,radio:false,rvol:100};
 try{const s=JSON.parse(localStorage.getItem('cozy-castle')||'null');if(s){Object.assign(set,s.set);(s.f||[]).forEach((o,i)=>F[i]&&Object.assign(F[i],o))}}catch{}
 /* window.ROOM is set by net.js on an invite page: friends then come from the server, not from the demo list */
 const LOOKS=F.map(({hair,top})=>({hair,top})),ONLINE=!!window.ROOM;
@@ -339,14 +339,14 @@ function playNext(t){clearTimeout(RAD.wait);if(!RAD.on||!voice.on)return;if(!t){
 /* a piece that does not come is passed over; when nothing comes at all, it asks more and more seldom */
 function silent(){if(RAD.wait_)return;RAD.wait_=setTimeout(()=>{RAD.wait_=0;playNext()},Math.min(60,2**++RAD.bad)*1000)}
 const loud=(v,k=.6)=>RAD.g&&RAD.g.gain.setTargetAtTime(v,V.ctx.currentTime,k);
-const level=()=>RAD.vol**1.6*1.5*RAD.duck*(lvl.radio??1);
+const level=()=>RAD.vol**1.6*1.5*RAD.duck*(set.rvol/100)**2;
 /* called whenever the sound or the radio is switched */
-function tune(){const want=RAD.on&&voice.on&&lvl.radio>0;if(want&&!RAD.a){const a=RAD.a=new Audio();a.preload='auto';RAD.g=V.ctx.createGain();RAD.g.gain.value=0;V.ctx.createMediaElementSource(a).connect(RAD.g).connect(S0.master);a.onended=()=>{RAD.now=null;clearTimeout(RAD.wait);RAD.wait=setTimeout(playNext,ur(9,20)*1000);named()};a.onerror=()=>{if(a.src)silent()}}
+function tune(){const want=RAD.on&&voice.on;if(want&&!RAD.a){const a=RAD.a=new Audio();a.preload='auto';RAD.g=V.ctx.createGain();RAD.g.gain.value=0;V.ctx.createMediaElementSource(a).connect(RAD.g).connect(S0.master);a.onended=()=>{RAD.now=null;clearTimeout(RAD.wait);RAD.wait=setTimeout(playNext,ur(9,20)*1000);named()};a.onerror=()=>{if(a.src)silent()}}
  if(!RAD.a)return;clearTimeout(RAD.stop);clearTimeout(RAD.wait);if(want){loud(level());if(RAD.now&&RAD.a.currentTime>0&&!RAD.a.ended)RAD.a.play().then(()=>say(RAD.now)).catch(silent);else playNext()}else{loud(0,.25);clearTimeout(RAD.wait_);RAD.wait_=0;RAD.stop=setTimeout(()=>RAD.a.pause(),1200);say(null)}}
 /* a few times a second, from listen(): the singers come first */
 function yieldTo(){if(!RAD.on||!voice.on||!RAD.g)return;const d=(SONG.on||SONG.st=='rest')&&!placeNow()?.10+.35*cl(rise):1;if(Math.abs(d-RAD.duck)>.02){RAD.duck=d;loud(level(),d<1?1.2:3)}}
 /* the name of the piece and its author, for some seconds */
-const named=()=>{const r=set.sound&&set.radio&&lvl.radio>0,t=RAD.now;$('piece').textContent=!r?'Winter radio':t?t.title:'A short pause…';$('piece').title=r&&t?t.title+' · '+t.by:''},
+const named=()=>{const r=set.sound&&set.radio,t=RAD.now;$('piece').textContent=!r?'Winter radio':t?t.title:'A short pause…';$('piece').title=r&&t?t.title+' · '+t.by:''},
 /* back: from the beginning, and right after the beginning the piece before */backTo=()=>{const a=RAD.a;if(!a||!RAD.last)return;clearTimeout(RAD.wait);if(RAD.now&&a.currentTime>4||!RAD.now||!RAD.past.length){if(RAD.now){a.currentTime=0;return}return playNext(RAD.last)}RAD.ahead.push(RAD.last);playNext(RAD.past.pop())};
 const sayEl=document.getElementById('now');function say(t){clearTimeout(say.t);if(!t){sayEl.classList.remove('on');return}sayEl.textContent=t.title+' · '+t.by;sayEl.classList.add('on');say.t=setTimeout(()=>sayEl.classList.remove('on'),9000)}
 /* ---------- rare things, children with a sledge, and the lamplighter ---------- */
@@ -694,10 +694,12 @@ const showWho=()=>$('names').setAttribute('aria-pressed',set.names);showWho();$(
 const showP=()=>{$('pause').setAttribute('aria-pressed',paused);$('pause').ariaLabel=$('pause').title=paused?'Resume':'Pause'};showP();$('pause').onclick=()=>{paused=!paused;showP();sounding()};
 $('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())?.catch(()=>{})};
 /* sound: every visit starts silent, the volume, the mixer and the wish for the radio are remembered */
-if(!set.mix||typeof set.mix!='object')set.mix={};const levels=window.townMixer({road:null,tram:null,train:null,homes:null,place:'Café, forest…',clock:'Castle clock',birds:'Owl',bells:'Coaches',work:'Smithy',market:'Market',choir:'Carol singers',creek:'Stream',pines:'Pines',radio:'Radio'},set.mix,l=>{lvl=l;S0?.mix(l);tickAt=0;tune();save();strip()},{creek:[100,1],pines:[100,1]});lvl=levels();
+if(!set.mix||typeof set.mix!='object')set.mix={};/* the radio is no sound of the town: it has its own loudness, and "All off" in the mixer leaves the music alone. It was a row there once */
+if(set.mix.radio){set.rvol=+set.mix.radio[0]||100;delete set.mix.radio}if(!(set.rvol>=0&&set.rvol<=150))set.rvol=100;
+const levels=window.townMixer({road:null,tram:null,train:null,homes:null,place:'Café, forest…',clock:'Castle clock',birds:'Owl',bells:'Coaches',work:'Smithy',market:'Market',choir:'Carol singers',creek:'Stream',pines:'Pines'},set.mix,l=>{lvl=l;S0?.mix(l);tickAt=0;save()},{creek:[100,1],pines:[100,1]});lvl=levels();
 function sounding(k=.4){voice.on=set.sound&&!paused;if(voice.on)soundOn();S0?.volume(voice.on?set.vol:0,k);RAD.on=set.radio;tune();if(!set.sound&&S0)setTimeout(()=>{if(!set.sound)S0.ctx.suspend()},1300);
  $('sound').setAttribute('aria-pressed',set.sound);$('vol').hidden=$('mix').hidden=!set.sound;$('vol').value=Math.round(set.vol*100);strip()}
-function strip(){const r=set.sound&&set.radio&&lvl.radio>0,[v,off]=set.mix.radio||[100,0];$('radio').setAttribute('aria-pressed',r);for(const k of['back','skip','rvol'])$(k).hidden=!r;$('rvol').value=v;$('rvol').classList.toggle('off',!!off);named()}
+function strip(){const r=set.sound&&set.radio;$('radio').setAttribute('aria-pressed',r);for(const k of['back','skip','rvol'])$(k).hidden=!r;$('rvol').value=set.rvol;named()}
 const sound=v=>{set.sound=v;sounding()},louder=d=>{set.vol=cl(Math.round((set.vol+d)*20)/20);if(d>0)set.sound=true;sounding(.15);save()};
 set.sound=false;$('sound').hidden=$('radio').hidden=false;sounding();$('sound').onclick=()=>sound(!set.sound);$('vol').oninput=e=>{set.vol=e.target.value/100;S0?.volume(voice.on?set.vol:0,.15);save()};$('vol').addEventListener('change',()=>$('vol').blur());
 const listenAt=p=>{set.place=$('place').value=p;tickAt=0;if(!set.sound)sound(true);save()};
@@ -706,12 +708,12 @@ $('spot-in').onclick=e=>{$('spot').hidden=true;listenAt(placeNow()==spotNow?'tow
 for(const o of[...$('place').options])if(o.value=='town')o.textContent='The village';else if(!PLACES[o.value])o.remove();
 if(!PLACES[set.place])set.place='town';$('place').value=set.place;$('place').hidden=false;$('place').addEventListener('change',e=>listenAt(e.target.value));
 /* whoever asks for the radio wants to hear it: the sound goes on with it */
-$('radio').onclick=()=>{set.radio=!(set.sound&&set.radio&&lvl.radio>0);if(set.radio){set.sound=true;if(!lvl.radio){set.mix.radio=[100,0];levels.show();lvl=levels()}}sounding();save()};
+$('radio').onclick=()=>{set.radio=!(set.sound&&set.radio);if(set.radio){set.sound=true;if(!set.rvol)set.rvol=100}sounding();save()};
 /* the strip of the radio: it comes when the mouse is over the button, stays while it is over the strip, and goes a moment after. A finger opens it with a tap on the button and closes it anywhere else */
 {const p=$('player'),b=$('radio');let t,kept=0;/* kept: when the radio goes on, the slider of the town appears in the bar and pushes the button away from under the mouse */const show=()=>{clearTimeout(t);if($('bar').querySelector('[aria-expanded=true]'))return;p.hidden=false},hide=(ms=350)=>{clearTimeout(t);t=setTimeout(()=>{kept=0;p.hidden=true},ms&&Math.max(ms,kept-performance.now()))};
  for(const n of[b,p]){n.addEventListener('pointerenter',e=>{if(e.pointerType!='touch'){if(n==p)kept=0;show()}});n.addEventListener('pointerleave',e=>{if(e.pointerType!='touch'&&!e.buttons)hide()});n.addEventListener('focusin',()=>{if(n.matches(':focus-visible')||n==p)show()});n.addEventListener('focusout',()=>{if(!p.matches(':hover')&&!b.matches(':hover'))hide()})}
  b.addEventListener('click',()=>{kept=performance.now()+5000;show();if(!b.matches(':hover')||!matchMedia('(hover:hover)').matches)hide()});p.addEventListener('pointerdown',()=>clearTimeout(t));addEventListener('pointerdown',e=>{if(!p.contains(e.target)&&!b.contains(e.target))hide(0)});addEventListener('pointerup',()=>{if(!p.hidden&&!p.matches(':hover')&&!b.matches(':hover')&&matchMedia('(hover:hover)').matches)hide()});
- $('back').onclick=backTo;$('skip').onclick=()=>{RAD.wait_&&clearTimeout(RAD.wait_);RAD.wait_=0;playNext()};$('rvol').oninput=e=>levels.set('radio',+e.target.value);$('rvol').onchange=()=>$('rvol').blur()}
+ $('back').onclick=backTo;$('skip').onclick=()=>{RAD.wait_&&clearTimeout(RAD.wait_);RAD.wait_=0;playNext()};$('rvol').oninput=e=>{set.rvol=+e.target.value;loud(level(),.15);save()};$('rvol').onchange=()=>$('rvol').blur()}
 addEventListener('keydown',e=>{wake();if(e.key=='Escape')pop.hidden=$('spot').hidden=true;if(!window.freeKeys?.(e)&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.code=='KeyM')sound(!set.sound);else if(e.key=='+'||e.key=='=')louder(.05);else if(e.key=='-')louder(-.05);else if(e.code=='KeyC')camera1(cam.u>.5?'low':'high');else if(/^Arrow/.test(e.key)){e.preventDefault();cam.held.add(e.key)}});
 if(ONLINE)window.ROOM.scene={seats:F.length,looks:LOOKS.length,where,

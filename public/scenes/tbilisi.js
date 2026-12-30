@@ -1261,7 +1261,7 @@ function frame(dt){flap+=dt*(3+squall*4+gale*7);fr++;styleStep(dt);live(dt);indo
  if(fade>0){g.setTransform(1,0,0,1,0,0);g.globalAlpha=fade;g.drawImage(snap,0,0);g.globalAlpha=1;if(!todo.length)fade-=dt/1.6}}
 
 /* ---------- run ---------- */
-let snap=mkc(1,1),fade=0,clockT=0,last=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,ready=false,slow=0,q=1;
+let snap=mkc(1,1),fade=0,clockT=0,last=0,paused=matchMedia('(prefers-reduced-motion: reduce)').matches,ready=false,slow=0,q=1,lag=0,softT=0,softFor=90;
 const curPal=()=>{if(set.time!='clock')return P[set.time];const d=new Date();return atHour(d.getHours()+d.getMinutes()/60)};
 function recolor(soft){if(soft&&baked&&GP){GP.snap();fade=1}else if(soft&&baked){snap=mkc(cv.width,cv.height);snap.getContext('2d').drawImage(cv,0,0);fade=1}pal=curPal();cache={};if(GP)for(const im of[puff,...wisps,skyI,...cloudI])GP.forget(im);puff=puffS();wisps=wispS();near1.forEach(o=>o.sp=0);far1.forEach(o=>o.sp=0);paintSky();newSky();todo.length=0;for(const l of LY)l.tint();hidden();roomY=Math.max(...seats.map(z=>z.y+z.h))+8;if(paused&&baked){while(todo.length)paintNext();fade=0;frame(0)}}
 function size(force){const d=Math.min(devicePixelRatio||1,Math.max(1,2560/innerWidth),(window.LIGHT?.side||1/0)/Math.max(innerWidth,innerHeight))*q,w=innerWidth,h=innerHeight;if(GP){cv.width=cv.height=1;fade=0}else{cv.width=w*d;cv.height=h*d}
@@ -1276,8 +1276,8 @@ let fpsN=0,fpsT=0;
 /* screens of 120 Hz and more ask for twice the frames: the town takes no more than the setting allows. A frame that comes a little early still counts, so a 60 Hz screen never misses one */
 let due=0;function loop(t){requestAnimationFrame(loop);const step=1000/set.fps;if(t<due-step*.3)return;due=Math.min(Math.max(due,t-step)+step,t+step);const raw=(t-last)/1000;last=t;if(busy)return;const dt=Math.min(raw,.05),steered=moving=steer(dt);if(paused){if(steered)frame(0);else if(set.cam!='auto'&&!rest&&(set.cam=='high'?camU<1:camU>0)){camStep(dt);frame(0)}return}
  fpsN++;fpsT+=raw;if(fpsT>1){if(!document.body.classList.contains('idle'))$('fps').textContent=Math.round(fpsN/fpsT)+' fps';fpsN=fpsT=0}
- /* long gaps are the tab being away, not a slow machine; with the card the picture always stays sharp */
- if(raw<.25)slow=slow*.98+raw*.02;if(!GP&&slow>Math.max(.034,.0013*step)&&q>.8&&T>8&&!document.hidden){q=.75;slow=.016;size()}
+ /* long gaps are the tab being away, not a slow machine; with the card the picture always stays sharp. Without it a machine that stays slow gets fewer pixels, but only for a while: a passing load must not leave the picture soft for good */
+ if(raw<.25)slow=slow*.98+raw*.02;lag=!GP&&slow>Math.max(.036,.0013*step)&&!document.hidden?lag+raw:0;if(q==1&&lag>6&&T>8){q=.75;slow=.016;lag=0;softT=softFor;softFor=Math.min(softFor*2,1800);size()}else if(q<1&&(softT-=raw)<0){q=1;slow=.016;size()}
  if((clockT+=dt)>240){clockT=0;if(set.time=='clock'&&JSON.stringify(curPal())!=JSON.stringify(pal))recolor(1)}
  if(Math.random()<dt/28){const f=up(F);if(!ONLINE&&!f.mine&&f.st!='off')f.st=up(['work','work','work','tea','away'])}
  frame(dt);sounds(dt)}

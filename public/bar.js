@@ -99,7 +99,6 @@ window.townMixer = (names, keep, tell, start = {}) => {
   }
   document.getElementById('hush').onclick = () => { for (const k in rows) keep[k] = [at(k)[0], 1]; show(); tell(levels()); };
   document.getElementById('even').onclick = () => { for (const k in rows) delete keep[k]; show(); tell(levels()); };
-  levels.show = show; levels.at = at; levels.set = (k, v, done) => put(k, v, 0, done); // for a second slider of the same kind elsewhere
   show(); return levels;
 };
 }
