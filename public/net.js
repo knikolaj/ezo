@@ -58,7 +58,7 @@ mine.setAttribute('aria-controls', 'states'); states.dataset.pick = '';
 for (const s of ['work', 'tea', 'away']) states.append(el('button', { type: 'button', id: 'my-' + s, onclick: () => quiet(act('me', { status: s })) }, dot(s), STATUS[s]));
 const invite = el('button', { type: 'button', id: 'invite', className: 'icon', ariaLabel: 'Copy invite link', title: 'Copy invite link', hidden: true, onclick: () => copy(`${location.origin}/t/${token}`, 'Invite link copied.') }, icon(['M20.5 5.5a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 0 1 5.6 0', 'M9 12a2.8 2.8 0 1 1-5.6 0A2.8 2.8 0 0 1 9 12', 'M20.5 18.5a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 0 1 5.6 0', 'm8.7 10.7 6.5-3.8', 'm8.7 13.3 6.5 3.8']));
 const place = el('select', { id: 'scene' }, ...SCENES().map(([v, t]) => el('option', { value: v, textContent: t })));
-function SCENES() { return [['alpine', 'Alpine town'], ['tbilisi', 'Old Tbilisi']]; }
+function SCENES() { return [['alpine', 'Alpine town'], ['tbilisi', 'Old Tbilisi'], ['castle', 'Winter castle']]; }
 
 /* ---------- a click on a window ---------- */
 const card = el('section', { id: 'who', className: 'card hold', hidden: true });
@@ -66,9 +66,11 @@ const close = () => { card.hidden = true; };
 let shown = null;
 /* the focus timer of the person on the card: a blinking light and the time left, in the corner while it runs */
 const clock = el('span', { className: 'num' }), lamp = el('p', { className: 'running', title: 'Focus timer' }, el('span', { className: 'light' }), clock); let ticking;
+// work until the same moment as the friend on the card; from then on it is my own timer
+const together = el('button', { type: 'button', className: 'main', textContent: 'Focus together', title: 'Your timer starts and ends together with this one', onclick: () => { const ms = (state?.members.find(m => m.id === shown)?.until ?? 0) - Date.now(); if (ms > 1000) window.joinTimer(ms); close(); } });
 function tick() {
   clearTimeout(ticking); if (card.hidden) return; const ms = Math.max(0, (state?.members.find(m => m.id === shown)?.until ?? 0) - Date.now()), s = Math.ceil(ms / 1000);
-  lamp.hidden = !ms; if (!ms) return;
+  lamp.hidden = !ms; together.hidden = !ms || Math.abs(window.townTimer() - ms) < 3000; if (!ms) return;
   clock.textContent = Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); ticking = setTimeout(tick, ms % 1000 + 15);
 }
 /* my own timer is told to the town when it starts, stops or is paused, and again after every new connection. A device without a timer says nothing: it may run on another one */
@@ -93,7 +95,7 @@ function click(i, x, y) {
       ...(state.host ? [sure('Replace invite link', 'Old link stops working. Replace?', async () => { moved(await act('renew')); say('New invite link is ready.'); close(); })] : []),
       sure('Give up my window', 'Really leave?', async () => { await act('leave'); close(); connect(); }));
   } else if (m) {
-    card.append(el('h2', { textContent: m.name }), el('p', { textContent: STATUS[m.status] + (m.task && m.status !== 'off' ? ': ' + m.task : '') }));
+    card.append(el('h2', { textContent: m.name }), el('p', { textContent: STATUS[m.status] + (m.task && m.status !== 'off' ? ': ' + m.task : '') }), ...(me ? [together] : []));
     if (state.host) card.append(sure('Remove from town', `Remove ${m.name} and replace the link?`, async () => { moved(await act('remove', { id: m.id })); say('Removed. The old invite link no longer works.'); close(); }));
   } else {
     card.append(el('p', { textContent: 'This window is free.' }), btn('Move here', async () => { try { await act('me', { seat: i }); close(); } catch { /* shown */ } }, 'main'));

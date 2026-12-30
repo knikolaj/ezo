@@ -5,7 +5,8 @@
 const veil = document.getElementById('veil'), soft = document.getElementById('soft'), page = document.body, read = k => { try { return localStorage.getItem(k); } catch { return null; } };
 page.dataset.town ||= read('town-scene') || 'alpine';
 const looks = window.LOOKS[page.dataset.town] || window.LOOKS.alpine;
-let set = {}; try { set = JSON.parse(read(page.dataset.town === 'tbilisi' ? 'cozy-tbilisi' : 'cozy-town'))?.set || {}; } catch { /* damaged settings: the scene starts afresh too */ }
+let set = {}; try { set = JSON.parse(read({ tbilisi: 'cozy-tbilisi', castle: 'cozy-castle' }[page.dataset.town] || 'cozy-town'))?.set || {}; } catch { /* damaged settings: the scene starts afresh too */ }
+set.time ||= page.dataset.town === 'castle' ? 'night' : 'dusk';
 const h = new Date().getHours(), time = set.time === 'clock' ? h >= 9 && h < 16 ? 'day' : h === 8 || h === 16 ? 'dusk' : h >= 6 && h < 23 ? 'night' : 'deep' : set.time;
 const img = new Image(), side = innerWidth / innerHeight < .9 ? '-tall' : '-wide';
 img.onload = () => {
@@ -71,10 +72,10 @@ document.addEventListener('fullscreenchange', () => { const on = !!document.full
 }
 {
 /* the mixer: every kind of sound of the town has its own loudness. The slider is squared, so an even step is an even step to the ear; a click on the name mutes it.
-   keep: where the choice is stored, {kind: [slider 0..150, off]}; tell(levels, kind) passes it on */
+   keep: where the choice is stored, {kind: [slider 0..150, off]}; tell(levels, kind) passes it on; start: the same for kinds that are not simply on at first */
 const KINDS = { steps: 'Footsteps', wind: 'Wind and snow', road: 'Cars', tram: 'Tram', train: 'Train', clock: 'Church clock', homes: 'Music at home', birds: 'Birds', bells: 'Shops and sleigh', fires: 'Street fires', work: 'Shovel, snowballs', place: 'Café, church…' };
-window.townMixer = (names, keep, tell) => {
-  const box = document.getElementById('kinds'), rows = {}, at = k => { const v = keep[k]; return Array.isArray(v) && v[0] >= 0 && v[0] <= 150 ? v : [100, 0]; };
+window.townMixer = (names, keep, tell, start = {}) => {
+  const box = document.getElementById('kinds'), rows = {}, at = k => { const v = keep[k]; return Array.isArray(v) && v[0] >= 0 && v[0] <= 150 ? v : start[k] ?? [100, 0]; };
   const levels = () => Object.fromEntries(Object.keys(rows).map(k => { const [v, off] = at(k); return [k, off ? 0 : (v / 100) ** 2]; }));
   const show = () => { for (const [k, { name, range }] of Object.entries(rows)) { const [v, off] = at(k); name.setAttribute('aria-pressed', !off); range.value = v; range.classList.toggle('off', !!off); } };
   const put = (k, v, off, done) => { keep[k] = [v, off ? 1 : 0]; show(); tell(levels(), done && !off && v ? k : null); };
@@ -88,7 +89,7 @@ window.townMixer = (names, keep, tell) => {
   }
   document.getElementById('hush').onclick = () => { for (const k in rows) keep[k] = [at(k)[0], 1]; show(); tell(levels()); };
   document.getElementById('even').onclick = () => { for (const k in rows) delete keep[k]; show(); tell(levels()); };
-  show(); return levels;
+  levels.show = show; show(); return levels;
 };
 }
 {
@@ -98,6 +99,7 @@ const whole = v => Math.min(180, Math.max(1, Math.round(+v) || 25));
 let t = { min: 25, end: 0, left: 0, done: false, tucked: false }, beat = 0, ctx = null, chime = null;
 try { const v = JSON.parse(localStorage.getItem(KEY)); if (v) t = { min: whole(v.min), end: +v.end || 0, left: +v.left || 0, done: !!v.done, tucked: !!v.tucked }; } catch { /* damaged or private mode: the usual 25 minutes */ }
 const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(t)); } catch { /* private mode */ } dispatchEvent(new Event('town-timer')); };
+window.joinTimer = ms => go(ms); // the same end as a friend's
 window.townTimer = () => left() && t.end ? left() : 0; // for net.js: friends see on the card how much is left
 const left = () => t.end ? Math.max(0, t.end - Date.now()) : t.left;
 /* two soft low strokes, like a singing bowl touched with felt: they swell instead of striking, so nobody jumps.
