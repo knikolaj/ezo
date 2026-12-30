@@ -5,7 +5,7 @@ const read = f => fs.readFileSync(new URL('../public/' + f, import.meta.url), 'u
 const HEAD = { tbilisi: {"head": "<title>Old Tbilisi with friends</title>\n<meta name=\"claude:search\" content=\"A living painting for a second screen or projector: snowy Old Tbilisi with carved balconies, brick bath domes, a hilltop fortress and a cable car. The picture slowly drifts from watercolour into swirling thick brushwork and back. Fifteen windows belong to friends and show who is working, having tea or away. Change the style, time of day, snow, and each name and status. Cozy ambience, lo-fi coworking.\">", "label": "Snowy Old Tbilisi: friends work behind the windows while a yellow minibus passes"} };
 const TBILISI = new Set(['bath', 'oven', 'choir1', 'choir2', 'feast', 'clink', 'pour', 'mraval', 'netavi', 'shen']), SHARED = new Set(['nave', 'cafe', 'fire', 'violin1', 'violin2', 'piano1', 'piano2', 'shovel', 'robin', 'winding']);
 const out = new URL('../dist/', import.meta.url); fs.mkdirSync(out, { recursive: true });
-for (const f of fs.readdirSync(new URL('../public/scenes/', import.meta.url)).filter(f => f.endsWith('.js'))) {
+for (const f of fs.readdirSync(new URL('../public/scenes/', import.meta.url)).filter(f => f.endsWith('.js') && f !== 'castle.js')) { // the castle is made of pictures: npm run site shows it
   const put = (s, a, b) => { if (!s.includes(a)) throw new Error('missing in town.html: ' + a); return s.replace(a, () => b); };
   let s = put(read('town.html'), '<link rel="stylesheet" href="/town.css">', `<style>\n${read('town.css')}</style>`);
   s = put(s, s.match(/<link rel="icon".*\n<link rel="apple-touch-icon".*\n/)[0], ''); // no server, no icon files

@@ -1,7 +1,7 @@
 // The demo page (scripts/site.js): the town without a server, with made-up friends.
 {
 window.BASE = ''; // recordings lie next to the page
-const TOWNS = [['alpine', 'Alpine town'], ['tbilisi', 'Old Tbilisi']], known = t => TOWNS.some(([v]) => v === t);
+const TOWNS = [['alpine', 'Alpine town'], ['tbilisi', 'Old Tbilisi'], ['castle', 'Winter castle']], known = t => TOWNS.some(([v]) => v === t);
 const el = (tag, props = {}, ...kids) => { const n = Object.assign(document.createElement(tag), props); n.append(...kids); return n; };
 let town = new URLSearchParams(location.search).get('town');
 if (!known(town)) try { town = localStorage.getItem('town-scene'); } catch { /* private mode */ }

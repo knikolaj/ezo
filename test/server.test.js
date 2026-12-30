@@ -49,6 +49,12 @@ test('an invite link has a preview with a picture, and a strange Host never gets
   const { s } = await get('/', { host: 'x"><script>' }); assert.ok(!s.includes('x">')); assert.match(s, /content="\/card\.jpg"/);
   const { r } = await get('/card.jpg', {}); assert.equal(r.headers['content-type'], 'image/jpeg'); assert.ok(+r.headers['content-length'] < 300000); // WhatsApp skips heavy pictures
 });
+test('a part of a long recording can be asked for, and pictures of a town stay in the browser', async t => {
+  const { base } = await up(t), u = base + '/radio/frost_waltz.mp3', whole = Buffer.from(await (await fetch(u)).arrayBuffer());
+  const r = await fetch(u, { headers: { range: 'bytes=100-199' } }); assert.equal(r.status, 206); assert.equal(r.headers.get('content-range'), `bytes 100-199/${whole.length}`); assert.deepEqual(Buffer.from(await r.arrayBuffer()), whole.subarray(100, 200));
+  const end = await fetch(u, { headers: { range: `bytes=${whole.length - 5}-` } }); assert.equal((await end.arrayBuffer()).byteLength, 5); assert.equal((await fetch(u, { headers: { range: `bytes=${whole.length}-` } })).status, 416);
+  const p = await fetch(base + '/scenes/castle/moon.webp?v=1'); assert.equal(p.headers.get('content-type'), 'image/webp'); assert.match(p.headers.get('cache-control'), /max-age=2592000/);
+});
 test('a window left for long is free again, and its owner gets one on return', async t => {
   const { base, post, dataFile } = await up(t, { graceMs: 20, keepMs: 200 }), { token } = await post('/api/rooms'), a = await post(`/api/t/${token}/join`, { name: 'Ann', seat: 2 }), b = await post(`/api/t/${token}/join`, { name: 'Bob', seat: 5 });
   const eb = await listen(base, token, b.cookie); let s = await eb.next(s => !by(s, 'Ann')); assert.equal(s.members.length, 1); assert.equal(by(s, 'Bob').seat, 5); // Bob is here and keeps his

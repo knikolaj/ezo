@@ -45,6 +45,7 @@
   <output id="left" role="timer"></output>
   <div><button id="hold"></button><button id="reset" class="icon" aria-label="Start over" title="Start over"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5v4.5h4.5M5.4 9.5A7.5 7.5 0 1 1 4.5 13"/></svg></button><button id="end" class="icon" aria-label="Close the timer" title="Close the timer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m7 7 10 10M17 7 7 17"/></svg></button></div>
 </section>
+<p id="now" role="status"></p>
 <nav id="bar" aria-label="Scene settings">
   <button id="mood" aria-expanded="false" aria-controls="moods">Atmosphere <svg viewBox="0 0 24 24" aria-hidden="true" class="up"><path d="m7 14 5-5 5 5"/></svg></button>
   <div id="moods" class="panel hold" hidden>
@@ -79,6 +80,8 @@
     <div id="kinds"></div>
     <div class="two"><button id="hush">All off</button><button id="even">As it was</button></div>
   </div>
+  <button id="radio" class="icon" aria-pressed="false" aria-label="Winter radio" title="Winter radio" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.7" cy="17.5" r="2.3"/><circle cx="16.7" cy="15.5" r="2.3"/></svg></button>
+  <a id="whose" class="icon" href="https://github.com/knikolaj/ezo/blob/main/public/radio/SOURCES.md" target="_blank" rel="noopener" aria-label="Whose music it is" title="Whose music it is" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/></svg></a>
   <button id="timer" class="icon" aria-expanded="false" aria-controls="timing" aria-label="Focus timer" title="Focus timer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.8M9.5 3h5"/></svg></button>
   <form id="timing" class="panel hold" hidden>
     <label for="minutes">Focus session, minutes</label>
