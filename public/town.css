@@ -96,8 +96,11 @@ body:has(#join:not([hidden])) #load{inset:6vh 0 auto}@media(max-aspect-ratio:1/1
 #timer.going{color:#ffc864}
 /* the demo page: the way to a town of one's own */
 #own{display:flex;align-items:center;min-height:44px;padding:0 14px;border-radius:10px;background:#ffc864;color:#29234f;font-weight:700;text-decoration:none;white-space:nowrap}#own:hover{background:#ffd88c}
-/* the radio of the castle: a small sign beside its button leads to the authors, the name of a piece is seen for some seconds */
-#bar a.icon:not([hidden]){display:flex;align-items:center;min-height:44px;margin-left:-8px;padding:0 8px;border-radius:11px;color:#b9aed0}#bar a.icon svg{width:18px;height:18px}#bar a.icon:hover{color:#fdf3e1;background:#3c3a70}
+/* the radio of the castle: a strip over its button while the mouse is there; the small sign leads to the authors. The name of a piece is seen for some seconds by itself, too */
+#player{display:flex;align-items:center;gap:2px;width:max-content;max-width:calc(100vw - 24px);padding:4px 6px 4px 16px;overflow:hidden}#player[hidden]{display:none}#piece{width:178px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#player input{flex:none;width:84px;min-height:44px;padding:0;margin:0 6px;accent-color:#ffc864;cursor:pointer}#player input.off{opacity:.35}#player svg path{stroke-width:1.8}#player .off{opacity:.35}
+#bar #player a.icon{display:flex;align-items:center;min-height:44px;padding:0 9px;border-radius:11px;color:#b9aed0}#player a.icon svg{width:18px;height:18px}#bar #player a.icon:hover{color:#fdf3e1;background:#3c3a70}
+body:has(#player:not([hidden])) #now{opacity:0;transition:none}@media(max-width:480px){#player{padding-left:10px}#piece{width:120px}#player input{width:64px}}
 #now{position:fixed;left:0;right:0;bottom:92px;margin:0 auto;width:max-content;max-width:calc(100vw - 64px);padding:8px 18px;border-radius:14px;background:rgba(24,24,58,.62);color:#f3eaf8;text-align:center;opacity:0;transition:opacity 1.6s;pointer-events:none}#now.on{opacity:1}@media(max-width:640px){#now{bottom:150px}}
 /* the friends' houses of the castle stand on the left: the form goes over the lake */
 @media(min-aspect-ratio:5/4){[data-town=castle] #join{left:auto;right:9vw;margin:0}}

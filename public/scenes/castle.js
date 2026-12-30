@@ -324,24 +324,27 @@ const RADIO=[{"file": "old_tower_inn", "title": "The Old Tower Inn", "by": "Rand
 {"file": "market_day", "title": "Market Day", "by": "RandomMind", "when": ["day"]},
 {"file": "tonttu", "title": "Tonttu", "by": "Elyvilon", "when": ["day"]}];
 /* ---------- winter radio ---------- */
-/* Quiet winter music behind the town (public/radio, SOURCES.md says whose it is; the small sign beside the radio button leads there). A piece is fetched only when its turn comes.
+/* Quiet winter music behind the town (public/radio, SOURCES.md says whose it is; the small sign in the strip of the radio leads there). A piece is fetched only when its turn comes.
    Every piece is heard once before any comes again; those that suit the hour come first, and two by one author do not follow each other. Between them some seconds belong to the town alone. While the carol singers sing, the music steps back */
-const RAD={on:false,vol:.6,left:[],last:null,now:null,a:null,g:null,wait:0,bad:0,duck:1};
+const RAD={on:false,vol:.6,left:[],past:[],ahead:[],last:null,now:null,a:null,g:null,wait:0,bad:0,duck:1};
 /* by the light: day and dusk belong to the village, night to the piano, the deep of the night to long slow sounds */
 const mood=()=>pal.star>1?'deep':pal.star>.4?'night':'day';
 function nextPiece(){if(!RAD.left.length)RAD.left=RADIO.slice();const m=mood(),fits=t=>(t.when.includes(m)?1:.08)*(t.by==RAD.last?.by?.02:1)*(t==RAD.last?0:1),sum=RAD.left.reduce((s,t)=>s+fits(t),0);let r=Math.random()*sum,t=RAD.left.find(t=>(r-=fits(t))<0)||RAD.left[0];RAD.left=RAD.left.filter(q=>q!=t);return t}
 /* it goes by the clock of the sound and not by the picture: in a hidden tab the picture stands still, and the music goes on */
-function playNext(){clearTimeout(RAD.wait);if(!RAD.on||!voice.on)return;const t=RAD.last=RAD.now=nextPiece(),a=RAD.a;a.src=`${BASE}radio/${t.file}.mp3`;a.play().then(()=>{RAD.bad=0;say(t)}).catch(e=>{if(e.name!='AbortError')silent()})}
+/* past: what was heard, for the way back; ahead: what we came back from */
+function playNext(t){clearTimeout(RAD.wait);if(!RAD.on||!voice.on)return;if(!t){if(RAD.last)RAD.past.push(RAD.last);t=RAD.ahead.pop()||nextPiece()}RAD.last=RAD.now=t;named();const a=RAD.a;a.src=`${BASE}radio/${t.file}.mp3`;a.play().then(()=>{RAD.bad=0;say(t)}).catch(e=>{if(e.name!='AbortError')silent()})}
 /* a piece that does not come is passed over; when nothing comes at all, it asks more and more seldom */
 function silent(){if(RAD.wait_)return;RAD.wait_=setTimeout(()=>{RAD.wait_=0;playNext()},Math.min(60,2**++RAD.bad)*1000)}
 const loud=(v,k=.6)=>RAD.g&&RAD.g.gain.setTargetAtTime(v,V.ctx.currentTime,k);
 const level=()=>RAD.vol**1.6*1.5*RAD.duck*(lvl.radio??1);
 /* called whenever the sound or the radio is switched */
-function tune(){const want=RAD.on&&voice.on&&lvl.radio>0;if(want&&!RAD.a){const a=RAD.a=new Audio();a.preload='auto';RAD.g=V.ctx.createGain();RAD.g.gain.value=0;V.ctx.createMediaElementSource(a).connect(RAD.g).connect(S0.master);a.onended=()=>{RAD.now=null;clearTimeout(RAD.wait);RAD.wait=setTimeout(playNext,ur(9,20)*1000)};a.onerror=()=>{if(a.src)silent()}}
+function tune(){const want=RAD.on&&voice.on&&lvl.radio>0;if(want&&!RAD.a){const a=RAD.a=new Audio();a.preload='auto';RAD.g=V.ctx.createGain();RAD.g.gain.value=0;V.ctx.createMediaElementSource(a).connect(RAD.g).connect(S0.master);a.onended=()=>{RAD.now=null;clearTimeout(RAD.wait);RAD.wait=setTimeout(playNext,ur(9,20)*1000);named()};a.onerror=()=>{if(a.src)silent()}}
  if(!RAD.a)return;clearTimeout(RAD.stop);clearTimeout(RAD.wait);if(want){loud(level());if(RAD.now&&RAD.a.currentTime>0&&!RAD.a.ended)RAD.a.play().then(()=>say(RAD.now)).catch(silent);else playNext()}else{loud(0,.25);clearTimeout(RAD.wait_);RAD.wait_=0;RAD.stop=setTimeout(()=>RAD.a.pause(),1200);say(null)}}
 /* a few times a second, from listen(): the singers come first */
 function yieldTo(){if(!RAD.on||!voice.on||!RAD.g)return;const d=SONG.on||SONG.st=='rest'?.10+.35*cl(rise):1;if(Math.abs(d-RAD.duck)>.02){RAD.duck=d;loud(level(),d<1?1.2:3)}}
 /* the name of the piece and its author, for some seconds */
+const named=()=>{const r=set.sound&&set.radio&&lvl.radio>0,t=RAD.now;$('piece').textContent=!r?'Winter radio':t?t.title:'A short pause…';$('piece').title=r&&t?t.title+' · '+t.by:''},
+/* back: from the beginning, and right after the beginning the piece before */backTo=()=>{const a=RAD.a;if(!a||!RAD.last)return;clearTimeout(RAD.wait);if(RAD.now&&a.currentTime>4||!RAD.now||!RAD.past.length){if(RAD.now){a.currentTime=0;return}return playNext(RAD.last)}RAD.ahead.push(RAD.last);playNext(RAD.past.pop())};
 const sayEl=document.getElementById('now');function say(t){clearTimeout(say.t);if(!t){sayEl.classList.remove('on');return}sayEl.textContent=t.title+' · '+t.by;sayEl.classList.add('on');say.t=setTimeout(()=>sayEl.classList.remove('on'),9000)}
 /* ---------- rare things, children with a sledge, and the lamplighter ---------- */
 /* The rule of rare things: never two at once, and a rest after each. Whoever has waited longest comes first. due: when it may come next, GAP: how long until it may come again, in seconds */
@@ -680,13 +683,19 @@ const showWho=()=>$('names').setAttribute('aria-pressed',set.names);showWho();$(
 const showP=()=>{$('pause').setAttribute('aria-pressed',paused);$('pause').ariaLabel=$('pause').title=paused?'Resume':'Pause'};showP();$('pause').onclick=()=>{paused=!paused;showP();sounding()};
 $('full').onclick=()=>{(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen())?.catch(()=>{})};
 /* sound: every visit starts silent, the volume, the mixer and the wish for the radio are remembered */
-if(!set.mix||typeof set.mix!='object')set.mix={};const levels=window.townMixer({road:null,tram:null,train:null,homes:null,place:null,clock:'Castle clock',birds:'Owl',bells:'Coaches',work:'Smithy',market:'Market',inn:'Tavern',choir:'Carol singers',creek:'Stream',pines:'Pines',radio:'Radio'},set.mix,l=>{lvl=l;S0?.mix(l);tickAt=0;tune();save()},{creek:[100,1],pines:[100,1]});lvl=levels();
+if(!set.mix||typeof set.mix!='object')set.mix={};const levels=window.townMixer({road:null,tram:null,train:null,homes:null,place:null,clock:'Castle clock',birds:'Owl',bells:'Coaches',work:'Smithy',market:'Market',inn:'Tavern',choir:'Carol singers',creek:'Stream',pines:'Pines',radio:'Radio'},set.mix,l=>{lvl=l;S0?.mix(l);tickAt=0;tune();save();strip()},{creek:[100,1],pines:[100,1]});lvl=levels();
 function sounding(k=.4){voice.on=set.sound&&!paused;if(voice.on)soundOn();S0?.volume(voice.on?set.vol:0,k);RAD.on=set.radio;tune();if(!set.sound&&S0)setTimeout(()=>{if(!set.sound)S0.ctx.suspend()},1300);
- $('sound').setAttribute('aria-pressed',set.sound);$('vol').hidden=$('mix').hidden=!set.sound;$('vol').value=Math.round(set.vol*100);const r=set.sound&&set.radio;$('radio').setAttribute('aria-pressed',r);$('whose').hidden=!r}
+ $('sound').setAttribute('aria-pressed',set.sound);$('vol').hidden=$('mix').hidden=!set.sound;$('vol').value=Math.round(set.vol*100);strip()}
+function strip(){const r=set.sound&&set.radio&&lvl.radio>0,[v,off]=set.mix.radio||[100,0];$('radio').setAttribute('aria-pressed',r);for(const k of['back','skip','rvol'])$(k).hidden=!r;$('rvol').value=v;$('rvol').classList.toggle('off',!!off);named()}
 const sound=v=>{set.sound=v;sounding()},louder=d=>{set.vol=cl(Math.round((set.vol+d)*20)/20);if(d>0)set.sound=true;sounding(.15);save()};
 set.sound=false;$('sound').hidden=$('radio').hidden=false;sounding();$('sound').onclick=()=>sound(!set.sound);$('vol').oninput=e=>{set.vol=e.target.value/100;S0?.volume(voice.on?set.vol:0,.15);save()};$('vol').addEventListener('change',()=>$('vol').blur());
 /* whoever asks for the radio wants to hear it: the sound goes on with it */
-$('radio').onclick=()=>{set.radio=!(set.sound&&set.radio);if(set.radio){set.sound=true;if(!lvl.radio){set.mix.radio=[100,0];levels.show();lvl=levels()}}sounding();save()};
+$('radio').onclick=()=>{set.radio=!(set.sound&&set.radio&&lvl.radio>0);if(set.radio){set.sound=true;if(!lvl.radio){set.mix.radio=[100,0];levels.show();lvl=levels()}}sounding();save()};
+/* the strip of the radio: it comes when the mouse is over the button, stays while it is over the strip, and goes a moment after. A finger opens it with a tap on the button and closes it anywhere else */
+{const p=$('player'),b=$('radio');let t,kept=0;/* kept: when the radio goes on, the slider of the town appears in the bar and pushes the button away from under the mouse */const show=()=>{clearTimeout(t);if($('bar').querySelector('[aria-expanded=true]'))return;p.hidden=false;const B=$('bar').getBoundingClientRect(),x=b.offsetLeft+b.offsetWidth/2-p.offsetWidth/2;p.style.left=Math.max(12-B.left,Math.min(x,innerWidth-12-B.left-p.offsetWidth))+'px'},hide=(ms=350)=>{clearTimeout(t);t=setTimeout(()=>{kept=0;p.hidden=true},ms&&Math.max(ms,kept-performance.now()))};
+ for(const n of[b,p]){n.addEventListener('pointerenter',e=>{if(e.pointerType!='touch'){if(n==p)kept=0;show()}});n.addEventListener('pointerleave',e=>{if(e.pointerType!='touch'&&!e.buttons)hide()});n.addEventListener('focusin',()=>{if(n.matches(':focus-visible')||n==p)show()});n.addEventListener('focusout',()=>{if(!p.matches(':hover')&&!b.matches(':hover'))hide()})}
+ b.addEventListener('click',()=>{kept=performance.now()+5000;show();if(!b.matches(':hover')||!matchMedia('(hover:hover)').matches)hide()});p.addEventListener('pointerdown',()=>clearTimeout(t));addEventListener('pointerdown',e=>{if(!p.contains(e.target)&&!b.contains(e.target))hide(0)});addEventListener('pointerup',()=>{if(!p.hidden&&!p.matches(':hover')&&!b.matches(':hover')&&matchMedia('(hover:hover)').matches)hide()});
+ $('back').onclick=backTo;$('skip').onclick=()=>{RAD.wait_&&clearTimeout(RAD.wait_);RAD.wait_=0;playNext()};$('rvol').oninput=e=>levels.set('radio',+e.target.value);$('rvol').onchange=()=>$('rvol').blur()}
 addEventListener('keydown',e=>{wake();if(e.key=='Escape')pop.hidden=true;if(!window.freeKeys?.(e)&&/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)||e.ctrlKey||e.metaKey||e.altKey)return;
  if(e.code=='KeyM')sound(!set.sound);else if(e.key=='+'||e.key=='=')louder(.05);else if(e.key=='-')louder(-.05);else if(e.code=='KeyC')camera1(cam.u>.5?'low':'high');else if(/^Arrow/.test(e.key)){e.preventDefault();cam.held.add(e.key)}});
 if(ONLINE)window.ROOM.scene={seats:F.length,looks:LOOKS.length,where,

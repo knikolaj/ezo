@@ -32,7 +32,7 @@ In Old Tbilisi, click the sulphur baths behind the square, the wine cellar (Geor
 
 All these places are real recordings in the public domain, listed in [SOURCES.md](../public/sounds/SOURCES.md); the street is synthesised in the browser. **Sounds** under **Atmosphere** switches the same places. The sound goes on when the tab is in the background: the town lives on, only nobody draws it.
 
-The winter castle has a radio of its own: the note button in the bar plays an hour of quiet winter music, chosen by the hour of the town, with a pause after each piece; when the carol singers sing, it steps back. The small sign beside it leads to the authors. The stream and the pines are off until you turn them on in the mixer.
+The winter castle has a radio of its own: the note button in the bar plays an hour of quiet winter music, chosen by the hour of the town, with a pause after each piece; when the carol singers sing, it steps back. Point at the note for a strip with the name of the piece, the way back and on, the volume (the same as **Radio** in the mixer) and a small sign that leads to the authors. The stream and the pines are off until you turn them on in the mixer.
 
 ## How it works for friends
 

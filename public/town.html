@@ -81,7 +81,13 @@
     <div class="two"><button id="hush">All off</button><button id="even">As it was</button></div>
   </div>
   <button id="radio" class="icon" aria-pressed="false" aria-label="Winter radio" title="Winter radio" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 17.5V6l10-2v11.5"/><circle cx="6.7" cy="17.5" r="2.3"/><circle cx="16.7" cy="15.5" r="2.3"/></svg></button>
-  <a id="whose" class="icon" href="https://github.com/knikolaj/ezo/blob/main/public/radio/SOURCES.md" target="_blank" rel="noopener" aria-label="Whose music it is" title="Whose music it is" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/></svg></a>
+  <div id="player" class="panel" role="group" aria-label="Winter radio" hidden>
+    <span id="piece"></span>
+    <button id="back" class="icon" aria-label="Previous piece" title="From the beginning, or the piece before"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6.5v11L9 12zM6 6.5v11"/></svg></button>
+    <button id="skip" class="icon" aria-label="Next piece" title="Next piece"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6.5v11l9-5.5zM18 6.5v11"/></svg></button>
+    <input id="rvol" type="range" min="0" max="150" step="5" aria-label="Radio volume" title="Radio volume">
+    <a id="whose" class="icon" href="https://github.com/knikolaj/ezo/blob/main/public/radio/SOURCES.md" target="_blank" rel="noopener" aria-label="Whose music it is" title="Whose music it is"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5.5M12 7.6v.1"/></svg></a>
+  </div>
   <button id="timer" class="icon" aria-expanded="false" aria-controls="timing" aria-label="Focus timer" title="Focus timer"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="13.5" r="7.5"/><path d="M12 9.5v4l2.5 1.8M9.5 3h5"/></svg></button>
   <form id="timing" class="panel hold" hidden>
     <label for="minutes">Focus session, minutes</label>
