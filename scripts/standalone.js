@@ -8,6 +8,7 @@ const out = new URL('../dist/', import.meta.url); fs.mkdirSync(out, { recursive:
 for (const f of fs.readdirSync(new URL('../public/scenes/', import.meta.url)).filter(f => f.endsWith('.js') && f !== 'castle.js')) { // the castle is made of pictures: npm run site shows it
   const put = (s, a, b) => { if (!s.includes(a)) throw new Error('missing in town.html: ' + a); return s.replace(a, () => b); };
   let s = put(read('town.html'), '<link rel="stylesheet" href="/town.css">', `<style>\n${read('town.css')}</style>`);
+  s = put(s, '<link rel="stylesheet" href="/fonts/fonts.css">', `<style>\n${read('fonts/fonts.css').replace(/url\((.*?)\)/g, (_, n) => `url(data:font/woff2;base64,${fs.readFileSync(new URL('../public/fonts/' + n, import.meta.url)).toString('base64')})`)}</style>`);
   s = put(s, s.match(/<link rel="icon".*\n<link rel="apple-touch-icon".*\n/)[0], ''); // no server, no icon files
   s = put(s, s.match(/<meta name="description"[\s\S]*?<meta name="twitter:card".*\n/)[0], ''); // no address, no link preview
   s = put(s, '<script src="/looks.js"></script>', `<script>\n${read('looks.js')}</script>`);

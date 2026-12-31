@@ -77,7 +77,7 @@ There are no libraries. In the Alpine town and Old Tbilisi every house, person a
 
 **Light on your machine**
 
-- The first visit loads about 160 KB plus two fonts (the castle: about 10 MB of pictures, kept by the browser); recordings are fetched only when you listen.
+- The first visit loads about 160 KB plus two fonts (the castle: about 10 MB of pictures, kept by the browser); recordings are fetched only when you listen. Everything comes from your own server: no Google Fonts, no trackers.
 - Still things are painted once and only moving ones are drawn again. A hidden tab is not drawn at all.
 - A slow computer gets a softer picture instead of a slow one, and **Smoothness** can be set to 30 fps to save power.
 - The server sends something only when somebody's state changes, apart from a tiny ping every 25 seconds.
@@ -98,4 +98,4 @@ Found a bug or miss something in the town? [Open an issue](https://github.com/kn
 
 ## Credits
 
-The recordings of the towns are in the public domain, listed with their authors: [towns](public/sounds/SOURCES.md), [castle](public/sounds/castle/SOURCES.md). The street itself is synthesised in the browser. The music of the winter radio is by Kevin MacLeod, Scott Buckley, Elyvilon, Matthew C. Wright, Rest You Sleeping Giant and RandomMind, under CC BY 4.0 and CC0: [every piece and its licence](public/radio/SOURCES.md). The castle's surfaces and skies: [pictures](public/scenes/castle/SOURCES.md). The code is under the [MIT licence](LICENSE); the music keeps its own.
+The recordings of the towns are in the public domain, listed with their authors: [towns](public/sounds/SOURCES.md), [castle](public/sounds/castle/SOURCES.md). The street itself is synthesised in the browser. The music of the winter radio is by Kevin MacLeod, Scott Buckley, Elyvilon, Matthew C. Wright, Rest You Sleeping Giant and RandomMind, under CC BY 4.0 and CC0: [every piece and its licence](public/radio/SOURCES.md). The castle's surfaces and skies: [pictures](public/scenes/castle/SOURCES.md). The letters are Caveat and Nunito, under the [Open Font License](public/fonts/). The code is under the [MIT licence](LICENSE); the music keeps its own.

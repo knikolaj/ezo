@@ -11,7 +11,7 @@ const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
 export const SEATS = 15;
 const STATUSES = ['work', 'tea', 'away'];
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.mp3': 'audio/mpeg', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const secret = () => randomBytes(18).toString('base64url');
 const sha = s => createHash('sha256').update(s).digest('hex');
 const same = (a, b) => { const x = Buffer.from(sha(a)), y = Buffer.from(sha(b)); return timingSafeEqual(x, y); };
@@ -215,9 +215,9 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
     const f = path.join(PUBLIC, name), type = TYPES[path.extname(f)];
     if (!f.startsWith(PUBLIC + path.sep) || !type || !fs.existsSync(f)) throw new Fail(404, 'Not found.');
     const audio = type === TYPES['.mp3'], head = { 'Content-Type': type, 'Cache-Control': audio ? 'public, max-age=604800' : 'no-cache' };
-    if (audio || type === TYPES['.jpg'] || type === TYPES['.webp']) {
+    if (audio || type === TYPES['.jpg'] || type === TYPES['.webp'] || type === TYPES['.woff2']) {
       const size = fs.statSync(f).size; let part = null;
-      if (type === TYPES['.webp']) head['Cache-Control'] = 'public, max-age=2592000'; // a scene asks for its pictures with a version: castle.js
+      if (type === TYPES['.webp'] || type === TYPES['.woff2']) head['Cache-Control'] = 'public, max-age=2592000'; // a scene asks for its pictures with a version (castle.js), a font has it in the name
       if (type === TYPES['.jpg']) head['Cache-Control'] = 'public, max-age=86400';
       // Safari plays a long recording only from a server that can send a part of it
       if (audio) { head['Accept-Ranges'] = 'bytes'; const m = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range ?? ''); if (m) { const start = +m[1], end = Math.min(m[2] ? +m[2] : size - 1, size - 1); if (start > end) { res.writeHead(416, { 'Content-Range': `bytes */${size}` }); return void res.end(); } part = { start, end }; head['Content-Range'] = `bytes ${start}-${end}/${size}`; code = 206; } }
@@ -297,7 +297,7 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
 
   const server = http.createServer({ connectionsCheckingInterval: 5000 }, (req, res) => {
     res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('Referrer-Policy', 'no-referrer'); res.setHeader('X-Robots-Tag', 'noindex'); res.setHeader('X-Frame-Options', 'DENY');
-    res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
+    res.setHeader('Content-Security-Policy', "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'");
     handle(req, res).catch(e => {
       if (!(e instanceof Fail)) console.error(e);
       if (res.headersSent) return res.destroy();

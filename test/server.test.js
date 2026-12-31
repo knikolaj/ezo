@@ -185,3 +185,9 @@ test('one address cannot take the whole open town, and without DEMO there is non
   const { post } = await up(t, { demo: true }), got = []; for (let i = 0; i < 8; i++) got.push((await post('/api/t/open-house/join')).http); assert.deepEqual(got, [200, 200, 200, 200, 200, 200, 429, 429]);
   const plain = await up(t); assert.equal((await fetch(plain.base + '/demo')).status, 404); assert.equal((await fetch(plain.base + '/t/open-house')).status, 404);
 });
+test('no page asks another host for anything, letters come from here', async t => {
+  const { base, post } = await up(t), { token } = await post('/api/rooms');
+  for (const p of ['/', '/t/' + token, '/t/aaaaaaaaaaaa']) { const r = await fetch(base + p), s = await r.text(); assert.ok(!/<(?:link|script|img|iframe)[^>]*(?:src|href)="(?:https?:)?\/\//.test(s), p); assert.ok(!/https?:/.test(r.headers.get('content-security-policy'))); }
+  const css = await (await fetch(base + '/fonts/fonts.css')).text(), files = [...css.matchAll(/url\((.*?)\)/g)].map(m => m[1]); assert.ok(files.length > 5);
+  for (const f of files) { const r = await fetch(base + '/fonts/' + f); assert.equal(r.headers.get('content-type'), 'font/woff2'); assert.match(r.headers.get('cache-control'), /2592000/); assert.equal(Buffer.from(await r.arrayBuffer()).subarray(0, 4).toString(), 'wOF2'); }
+});

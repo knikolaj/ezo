@@ -4,6 +4,7 @@ Read README.md first.
 
 - Public repository (decided 2026-12-27): README, commits, issues and comments in English. Never commit data, keys, invite links or friends' names.
 - The project is called Ezo. `localStorage` keys (`cozy-town`, `cozy-tbilisi`, `town-scene`) and `town_*` cookies keep their old names, so saved settings survive.
+- Nothing on a page may come from another host (fonts, scripts, pictures): the visitor's address would go there without consent (GDPR), and the CSP forbids it. Fonts are in `public/fonts/`, with the version in the name.
 - User-facing text is English only; no lettering on shop signs in the scenes.
 - No dependencies on purpose, both server and client. State is pushed over Server-Sent Events; one replica only (presence lives in memory).
 - `public/scenes/*.js` are self-contained canvas scenes that share the markup of `public/town.html`. Each has exactly fifteen friend windows (`seats`); the server's `SEATS` must match.

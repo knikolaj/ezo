@@ -4,7 +4,7 @@ import fs from 'node:fs';
 const from = new URL('../public/', import.meta.url), out = new URL('../dist/site/', import.meta.url);
 const SITE = (process.env.SITE_URL || 'https://knikolaj.github.io/ezo').replace(/\/$/, '');
 fs.rmSync(out, { recursive: true, force: true }); fs.mkdirSync(out, { recursive: true });
-for (const f of ['town.css', 'looks.js', 'bar.js', 'sound.js', 'icon.svg', 'icon.png', 'card.jpg', 'scenes', 'sounds', 'radio']) fs.cpSync(new URL(f, from), new URL(f, out), { recursive: true });
+for (const f of ['town.css', 'looks.js', 'bar.js', 'sound.js', 'icon.svg', 'icon.png', 'card.jpg', 'scenes', 'sounds', 'radio', 'fonts']) fs.cpSync(new URL(f, from), new URL(f, out), { recursive: true });
 fs.copyFileSync(new URL('demo.js', import.meta.url), new URL('demo.js', out));
 const put = (s, a, b) => { if (!s.includes(a)) throw new Error('missing in town.html: ' + a); return s.replaceAll(a, () => b); };
 let s = fs.readFileSync(new URL('town.html', from), 'utf8');
