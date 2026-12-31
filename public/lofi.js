@@ -59,6 +59,17 @@ const room = (c, w, h, t, o) => {
   /* the cat on the sill, nearer to us than the desk: it breathes, and now and then the tip of the tail moves */
   at(o.cat, h, o.ck || o.k, () => { const [f, d] = o.fur, b = Math.sin(t * 1.1) * .5, tail = Math.max(0, Math.sin(t * .9)) * Math.max(0, Math.sin(t * .23)) * 4; path(`M-12 0Q-13 ${-9 - b} -2 ${-9.5 - b}Q9 ${-9 - b} 10 0Z`, f); oval(9, -5.2, 4.8, 4.2, f); path('M5.5 -7.5 6 -12 9 -9ZM9.5 -9 12.5 -11.5 13 -6.5Z', f); for (const x of [-6, -2, 2]) path(`M${x} ${-9 - b}q1.2 2 .5 4`, null, d, 1.1); path(`M-11 -1.2Q-3 0 1 -1.2T5 ${-2.2 - tail}`, null, d, 2.2); path('M6.5 -4.6q1 .8 2 0M10 -4.6q1 .8 2 0', null, INK, .6); });
 };
+/* The pane is painted on a small canvas of its own, some twelve times a second, and stamped: gradients and clips drawn straight on the big canvas in every frame make Firefox give up the graphics card for the whole scene.
+   k: canvas points in a unit of the page, key: whatever else changes the picture, fn(c) paints in the page's units */
+let own = null, seen = 0, was = '';
+const pane = (g, x, y, w, h, k, t, key, fn) => {
+  const cw = Math.max(1, Math.ceil(w * k)), ch = Math.max(1, Math.ceil(h * k)), now = [cw, ch, key].join();
+  if (now !== was || Math.abs(t - seen) > .08) {
+    own ||= document.createElement('canvas'); if (own.width !== cw || own.height !== ch) { own.width = cw; own.height = ch; }
+    was = now; seen = t; const c = own.getContext('2d', { willReadFrequently: true }); c.setTransform(cw / w, 0, 0, ch / h, -x * cw / w, -y * ch / h); c.globalAlpha = 1; c.globalCompositeOperation = 'source-over'; c.save(); fn(c); c.restore();
+  }
+  g.drawImage(own, x, y, w, h);
+};
 /* place({ at, covered, unit, leave }): called once by the scene; leave: what it does when somebody goes to the music */
-window.LOFI = { room, over: e => !!over(e), at: () => spot?.at(), place: o => { spot = o; } };
+window.LOFI = { room, pane, over: e => !!over(e), at: () => spot?.at(), place: o => { spot = o; } };
 }
