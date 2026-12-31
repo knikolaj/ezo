@@ -3,7 +3,11 @@
    It is here before the scene has even arrived. off(): the town is ready, let the veil melt away */
 {
 const veil = document.getElementById('veil'), soft = document.getElementById('soft'), page = document.body, read = k => { try { return localStorage.getItem(k); } catch { return null; } };
+// ?town=castle in a link chooses the town once; after that the choice in the menu counts
+{ const u = new URL(location), t = u.searchParams.get('town'); if (!page.dataset.town && t && Object.hasOwn(window.LOOKS, t)) try { localStorage.setItem('town-scene', t); u.searchParams.delete('town'); history.replaceState(null, '', u); } catch { /* private mode */ } }
 page.dataset.town ||= read('town-scene') || 'alpine';
+// the open town for passers-by goes without the castle: its pictures and radio weigh too much for a short visit
+window.OPEN = /\/open-house$/.test(location.pathname); if (window.OPEN && page.dataset.town === 'castle') page.dataset.town = 'alpine';
 const looks = window.LOOKS[page.dataset.town] || window.LOOKS.alpine;
 let set = {}; try { set = JSON.parse(read({ tbilisi: 'cozy-tbilisi', castle: 'cozy-castle' }[page.dataset.town] || 'cozy-town'))?.set || {}; } catch { /* damaged settings: the scene starts afresh too */ }
 set.time ||= page.dataset.town === 'castle' ? 'night' : 'dusk';

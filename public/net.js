@@ -17,7 +17,7 @@ const quiet = p => p.catch(() => {});
 
 /* ---------- small message line ---------- */
 const note = el('p', { id: 'note', hidden: true, role: 'status' }); let noteT;
-const say = (s, stay) => { note.textContent = s; note.hidden = false; clearTimeout(noteT); if (!stay) noteT = setTimeout(() => { note.hidden = true; }, 4000); };
+const say = (s, stay) => { note.textContent = s; note.hidden = false; clearTimeout(noteT); if (stay !== true) noteT = setTimeout(() => { note.hidden = true; }, stay || 4000); };
 async function copy(link, done) {
   try { await navigator.clipboard.writeText(link); say(done); }
   catch { linkBox.value = link; linkCard.hidden = false; linkBox.select(); }
@@ -28,12 +28,23 @@ const linkCard = el('section', { className: 'card hold', hidden: true }, el('lab
 /* ---------- joining: the free windows glow in the town, a click on one chooses it ---------- */
 const jName = el('input', { id: 'jname', maxLength: 14, autocomplete: 'nickname', required: true, oninput: () => show() }), jTask = el('input', { id: 'jtask', maxLength: 30, autocomplete: 'off', oninput: () => show() });
 const jPick = el('p', { id: 'jpick', role: 'status' }), jGo = el('button', { className: 'main' });
-const jForm = el('div', { className: 'fields' }, el('label', {}, 'Your name', jName), el('label', {}, 'Working on (optional)', jTask), jGo);
+const jNamed = el('label', {}, 'Your name', jName), jDoing = el('label', {}, 'Working on (optional)', jTask), jForm = el('div', { className: 'fields' }, jNamed, jDoing, jGo);
+/* the open town (/demo): nobody writes anything there, the name is lent and the task is chosen from the list of the server */
+const tasks = (value, onchange) => { const s = el('select', { onchange }, el('option', { value: '', textContent: '…' }), ...state.demo.tasks.map(t => el('option', { value: t, textContent: t }))); s.value = value; return s; };
+let jList = null, over = 0;
+function openTown() {
+  if (!jList) {
+    jList = tasks('', () => show()); jTask.replaceWith(jList); jNamed.hidden = true; jName.required = false;
+    $('jhint').textContent = `Everyone is welcome here. Take a window for ${state.demo.minutes} minutes; the town lends you a name. Some of the neighbours are made up.`;
+    $('bar').prepend(el('a', { id: 'own', href: 'https://github.com/knikolaj/ezo#run-ezo', textContent: 'Make your own town', title: 'Run Ezo yourself and invite your friends' }));
+  }
+  if (mineNow()) over = Date.now() + state.demo.left; else if (over) { if (Date.now() > over - 6000) say('Your time at this window is over. Take another one, or make a town of your own.', 15000); over = 0; }
+}
 const join = el('form', { id: 'join', className: 'card hold', hidden: true },
   el('h1', { id: 'jtitle' }), el('p', { id: 'jhint', textContent: 'Your light goes on for everyone here while this page is open.' }), jPick, jForm,
   el('button', { type: 'button', textContent: 'Just look', onclick: () => { wantSeat = null; ask(false); } }));
 let joining = false;
-join.onsubmit = async e => { e.preventDefault(); if (joining) return; joining = true; try { await act('join', { name: jName.value, task: jTask.value, look, seat: wantSeat }); wantSeat = null; ask(false); connect(); } catch { /* shown in the message line */ } finally { joining = false; } };
+join.onsubmit = async e => { e.preventDefault(); if (joining) return; joining = true; try { await act('join', { name: jName.value, task: (jList ?? jTask).value, look, seat: wantSeat }); wantSeat = null; ask(false); connect(); } catch { /* shown in the message line */ } finally { joining = false; } };
 const joinBtn = el('button', { type: 'button', textContent: 'Take a window', hidden: true, onclick: () => ask(true) });
 // on a touch screen the keyboard would cover the windows, so there it waits for a tap
 function ask(on) { join.hidden = !on; joinBtn.hidden = on || !!mineNow(); if (on && matchMedia('(any-pointer: fine)').matches) jName.focus(); show(); }
@@ -45,7 +56,7 @@ function show() {
   jForm.hidden = full;
   jPick.textContent = full ? 'All the windows are taken for now, but you are welcome to look around.' : wantSeat === null ? 'Click a glowing window to choose it, or we will find one for you.' : 'This window will be yours. Click another one to change.';
   jGo.textContent = wantSeat === null ? 'Take any window' : 'Take this window';
-  if (picking && wantSeat !== null) list.push({ seat: wantSeat, name: jName.value.trim() || 'You', task: jTask.value.trim(), status: 'work', look });
+  if (picking && wantSeat !== null) list.push({ seat: wantSeat, name: jName.value.trim() || 'You', task: (jList ?? jTask).value.trim(), status: 'work', look });
   const scene = window.ROOM.scene; scene?.set(list); scene?.choose(picking, wantSeat);
 }
 
@@ -58,7 +69,7 @@ mine.setAttribute('aria-controls', 'states'); states.dataset.pick = '';
 for (const s of ['work', 'tea', 'away']) states.append(el('button', { type: 'button', id: 'my-' + s, onclick: () => quiet(act('me', { status: s })) }, dot(s), STATUS[s]));
 const invite = el('button', { type: 'button', id: 'invite', className: 'icon', ariaLabel: 'Copy invite link', title: 'Copy invite link', hidden: true, onclick: () => copy(`${location.origin}/t/${token}`, 'Invite link copied.') }, icon(['M20.5 5.5a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 0 1 5.6 0', 'M9 12a2.8 2.8 0 1 1-5.6 0A2.8 2.8 0 0 1 9 12', 'M20.5 18.5a2.8 2.8 0 1 1-5.6 0 2.8 2.8 0 0 1 5.6 0', 'm8.7 10.7 6.5-3.8', 'm8.7 13.3 6.5 3.8']));
 const place = el('select', { id: 'scene' }, ...SCENES().map(([v, t]) => el('option', { value: v, textContent: t })));
-function SCENES() { return [['alpine', 'Alpine town'], ['tbilisi', 'Old Tbilisi'], ['castle', 'Winter castle']]; }
+function SCENES() { return [['alpine', 'Alpine town'], ['tbilisi', 'Old Tbilisi'], ...(window.OPEN ? [] : [['castle', 'Winter castle']])]; }
 
 /* ---------- a click on a window ---------- */
 const card = el('section', { id: 'who', className: 'card hold', hidden: true });
@@ -89,11 +100,11 @@ function click(i, x, y) {
     const n = el('input', { id: 'mname', maxLength: 14, value: m.name }), t = el('input', { id: 'mtask', maxLength: 30, value: m.task });
     n.onchange = () => quiet(act('me', { name: n.value })); t.onchange = () => quiet(act('me', { task: t.value }));
     for (const f of [n, t]) f.onkeydown = e => { if (e.key === 'Enter') { f.blur(); close(); } };
-    card.append(el('label', {}, 'Name', n), el('label', {}, 'Working on', t),
+    card.append(...(state.demo ? [el('h2', { textContent: m.name }), el('label', {}, 'Working on', tasks(m.task, e => quiet(act('me', { task: e.target.value }))))] : [el('label', {}, 'Name', n), el('label', {}, 'Working on', t)]),
       btn('Change look', () => { const cur = state.members.find(q => q.id === state.me); quiet(act('me', { look: (cur.look + 1) % window.ROOM.scene.looks })); }),
-      btn('Use on another device', async () => { try { const { device } = await act('device'); copy(`${location.origin}/t/${token}?device=${device}`, 'Personal link copied. It works once, for 10 minutes.'); } catch { /* shown */ } }),
+      ...(state.demo ? [] : [btn('Use on another device', async () => { try { const { device } = await act('device'); copy(`${location.origin}/t/${token}?device=${device}`, 'Personal link copied. It works once, for 10 minutes.'); } catch { /* shown */ } })]),
       ...(state.host ? [sure('Replace invite link', 'Old link stops working. Replace?', async () => { moved(await act('renew')); say('New invite link is ready.'); close(); })] : []),
-      sure('Give up my window', 'Really leave?', async () => { await act('leave'); close(); connect(); }));
+      sure('Give up my window', 'Really leave?', async () => { await act('leave'); over = 0; close(); connect(); }));
   } else if (m) {
     card.append(el('h2', { textContent: m.name }), el('p', { textContent: STATUS[m.status] + (m.task && m.status !== 'off' ? ': ' + m.task : '') }), ...(me ? [together] : []));
     if (state.host) card.append(sure('Remove from town', `Remove ${m.name} and replace the link?`, async () => { moved(await act('remove', { id: m.id })); say('Removed. The old invite link no longer works.'); close(); }));
@@ -119,6 +130,7 @@ function apply() {
   mine.hidden = invite.hidden = !me; if (me) { joinBtn.hidden = join.hidden = true; for (const s of ['work', 'tea', 'away']) $('my-' + s).setAttribute('aria-pressed', me.status === s); mine.replaceChildren(dot(me.status), STATUS[me.status], up); mine.ariaLabel = 'My status: ' + STATUS[me.status]; }
   if (shown && !state.members.some(m => m.id === shown)) { close(); shown = null; }
   if (state.token) moved(state);
+  if (state.demo) openTown();
   tick(); if (greet && me) { greet = false; tell(true); }
   if (first) { first = false; if (!me) ask(true); }
   else if (!me && join.hidden) joinBtn.hidden = false;
@@ -140,7 +152,7 @@ function connect() {
 }
 
 window.ROOM = { click, scene: null };
-let scene = 'alpine'; try { scene = localStorage.getItem('town-scene') || scene; } catch { /* private mode */ }
+let scene = document.body.dataset.town; // chosen in bar.js
 if (!SCENES().some(s => s[0] === scene)) scene = 'alpine';
 document.body.dataset.town = place.value = scene; place.onchange = () => { window.leaveTown(); try { localStorage.setItem('town-scene', place.value); } catch { /* private mode */ } location.reload(); };
 $('bar').prepend(mine, states, joinBtn); $('full').before(invite); $('moods').prepend(el('label', { className: 'row' }, el('span', { textContent: 'Town' }), place)); document.body.append(join, card, linkCard, note);

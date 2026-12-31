@@ -171,3 +171,17 @@ test('friends see how much is left of a focus timer', async t => {
   await post(`/api/t/${token}/me`, { focus: 0 }, a.cookie); await eb.next(s => !by(s, 'Ann').focus);
   await post(`/api/t/${token}/me`, { focus: 60000 }, a.cookie); await eb.next(s => by(s, 'Ann').focus); ea.close(); s = await eb.next(s => by(s, 'Ann').status === 'off'); assert.equal(by(s, 'Ann').focus, 0); eb.close();
 });
+test('the open town lends windows for a while and lets nobody write', async t => {
+  const { base, post, dataFile } = await up(t, { demo: true, demoMs: 1200 }), T = '/api/t/open-house', r = await fetch(base + '/demo?town=castle', { redirect: 'manual' });
+  assert.equal(r.status, 302); assert.equal(r.headers.get('location'), '/t/open-house?town=castle'); assert.equal((await fetch(base + '/t/open-house')).status, 200);
+  const v = await listen(base, 'open-house'); let s = await v.next(); assert.equal(s.members.length, 5); assert.ok(s.demo.tasks.length); const made = s.members[0].seat;
+  const a = await post(T + '/join', { name: 'Rude', task: 'rude words', seat: made }), ea = await listen(base, 'open-house', a.cookie); s = await ea.next(s => s.me);
+  const me = () => s.members.find(m => m.id === s.me); assert.notEqual(me().name, 'Rude'); assert.ok(me().name); assert.equal(me().task, ''); assert.notEqual(me().seat, made); assert.equal(s.host, false); assert.ok(s.demo.left > 0 && s.demo.left <= 1200);
+  await post(T + '/me', { name: 'Rude', task: s.demo.tasks[1], status: 'tea' }, a.cookie); s = await ea.next(s => s.members.find(m => m.id === s.me)?.status === 'tea'); assert.notEqual(me().name, 'Rude'); assert.equal(me().task, s.demo.tasks[1]);
+  await post(T + '/me', { task: 'rude words' }, a.cookie); assert.equal((await post(T + '/renew', {}, a.cookie)).http, 403); assert.equal((await post(T + '/remove', { id: 'n0' }, a.cookie)).http, 403);
+  await ea.ended(); s = await v.next(s => s.members.length === 5); assert.equal((await post(T + '/me', { status: 'work' }, a.cookie)).http, 401); assert.ok(!fs.existsSync(dataFile)); v.close();
+});
+test('one address cannot take the whole open town, and without DEMO there is none', async t => {
+  const { post } = await up(t, { demo: true }), got = []; for (let i = 0; i < 8; i++) got.push((await post('/api/t/open-house/join')).http); assert.deepEqual(got, [200, 200, 200, 200, 200, 200, 429, 429]);
+  const plain = await up(t); assert.equal((await fetch(plain.base + '/demo')).status, 404); assert.equal((await fetch(plain.base + '/t/open-house')).status, 404);
+});

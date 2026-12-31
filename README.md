@@ -2,9 +2,11 @@
 
 **Your friends' windows light up while they work.** A painted town for your second screen or projector: no calls, no avatars to steer.
 
-### [Open the live demo →](https://knikolaj.github.io/ezo/)
+### [Try the live town →](https://ezo-production-1ae5c9f0.up.railway.app/demo)
 
-[![Friends come one by one and their windows light up, a train crosses the viaduct, a tram leaves its stop](docs/town.webp)](https://knikolaj.github.io/ezo/)
+It is open to everyone: take a window for ten minutes, no sign-up.
+
+[![Friends come one by one and their windows light up, a train crosses the viaduct, a tram leaves its stop](docs/town.webp)](https://ezo-production-1ae5c9f0.up.railway.app/demo)
 
 *Ezo* (ეზო) is Georgian for a shared courtyard, where neighbours see each other's windows. Send friends a link, each takes a window, and the town shows who is working, on a tea break or away. You feel the company without having to talk.
 
@@ -22,24 +24,41 @@
 | | |
 |---|---|
 | ![The invite page over the town](docs/join.jpg)<br>The free windows glow: click one, and it is yours | ![A friend's card with the time left](docs/friend.jpg)<br>Sonya is sketching, with 18 minutes to go |
-| ![The Alpine town from the rooftops](docs/alpine.jpg)<br>The camera slowly rises to the rooftops and back | ![Old Tbilisi in thick swirling brushwork](docs/tbilisi.jpg)<br>[Old Tbilisi](https://knikolaj.github.io/ezo/?town=tbilisi) drifts from watercolour to late Van Gogh |
-| ![The winter castle and its village](docs/castle.jpg)<br>[The winter castle](https://knikolaj.github.io/ezo/?town=castle): friends live round the market place | ![The castle above the lake](docs/lake.jpg)<br>Now and then the camera wanders over the roofs to the lake |
+| ![The Alpine town from the rooftops](docs/alpine.jpg)<br>The camera slowly rises to the rooftops and back | ![Old Tbilisi in thick swirling brushwork](docs/tbilisi.jpg)<br>[Old Tbilisi](https://ezo-production-1ae5c9f0.up.railway.app/demo?town=tbilisi) drifts from watercolour to late Van Gogh |
+| ![The winter castle and its village](docs/castle.jpg)<br>The winter castle, in an Ezo of your own: friends live round the market place | ![The castle above the lake](docs/lake.jpg)<br>Now and then the camera wanders over the roofs to the lake |
 | ![Northern lights over the sleeping town](docs/aurora.jpg)<br>Northern lights, late at night and only if you are lucky | ![The Alpine town by day](docs/day.jpg)<br>By day the light is soft and the hills are clear |
+
+![The three towns on phones](docs/phone.jpg)
+
+The same towns on a phone, or on a monitor turned upright.
 
 Keys, sounds, cameras, phones and projectors: see the [guide](docs/guide.md).
 
-## Your own town
+## Run Ezo
 
-You need Node.js 22 or newer. There are no packages to install.
+| You want to | What it takes |
+|---|---|
+| **Look around** | Open the [live town](https://ezo-production-1ae5c9f0.up.railway.app/demo) and take a window. Every window is free again after ten minutes |
+| **Have it on your own screen** | [Run it on your computer](#on-your-computer): two minutes, nobody else sees it |
+| **Work next to friends** | [Put it in the cloud](docs/hosting.md) and send them the link. If a friend already has an Ezo, their link and a browser are all you need |
 
-```sh
-git clone https://github.com/knikolaj/ezo.git && cd ezo
-npm start          # http://127.0.0.1:4180
-```
+### On your computer
 
-Open the page, create a town, then send friends the link copied by the share icon in the bar. On this address only your own computer can reach it; friends need a public server.
+1. Install [Node.js](https://nodejs.org) 22 or newer.
+2. Get Ezo (about 180 MB with all the music) and start it. There are no packages to install.
 
-**Public server.** The `Dockerfile` runs it as it is. It needs `HOST_KEY` (the password for creating towns), a persistent volume at `/data`, one replica, and `HOST=0.0.0.0` (automatic on Railway). Health check: `/healthz`. All settings are environment variables, listed in `.env.example`; to load them from a file: `node --env-file=.env server.js`. The data is one file, `data/town.json`.
+   ```sh
+   git clone https://github.com/knikolaj/ezo.git
+   cd ezo
+   npm start
+   ```
+
+   No git? Choose **Code → Download ZIP** at the top of this page, unpack it and run `npm start` in that folder.
+3. Open http://127.0.0.1:4180, give your town a name and take a window. Ctrl+C in the terminal stops it; your town is kept in `data/town.json`.
+
+### In the cloud, with friends
+
+Ezo is one small Node.js process that needs a disk for one file. [Hosting](docs/hosting.md) goes through it step by step on Railway, and says what any other server needs.
 
 Anyone with the invite link can see names, tasks and statuses. The host, who is the first person to join, can remove people and replace the link.
 
@@ -70,6 +89,10 @@ npm test             # server tests
 npm run standalone   # one-file demo pages without a server, in dist/
 npm run site         # the demo site, in dist/site/
 ```
+
+`npm run site` is what [GitHub Pages](https://knikolaj.github.io/ezo/) shows: the towns with made-up friends only.
+
+What may come next: a candle in a friend's window that burns down with the focus timer, an album of the rare things you have seen, and a Telegram chat beside the town.
 
 Found a bug or miss something in the town? [Open an issue](https://github.com/knikolaj/ezo/issues).
 

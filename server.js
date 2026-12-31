@@ -21,10 +21,20 @@ class Fail extends Error { constructor(code, message) { super(message); this.cod
 /* open pages per town: visitors have their own share, so they can never keep members out */
 const VISITORS = 30, PAGES = 8, ROOMS = 100;
 
-export function createTown({ dataFile, hostKey = '', closed = false, trustProxy = false, graceMs = 20000, keepMs = 2 * 3600000, pingMs = 25000 }) {
+/* the open town (DEMO=1): anybody may try a window for some minutes. Strangers see each other here, so nobody writes anything: the town lends a name, and the task comes from a list.
+   Some neighbours are made up, so that it is never empty */
+const HOUSE = 'open-house', CROWD = 200;
+const LENT = ['Nino', 'Otto', 'Mira', 'Leo', 'Ida', 'Luka', 'Vera', 'Jonas', 'Elene', 'Hugo', 'Salome', 'Emil', 'Tekla', 'Oscar', 'Greta', 'Sandro', 'Alma', 'Theo', 'Keti', 'Milo'];
+const TASKS = ['an essay', 'a thesis chapter', 'sketches', 'code', 'emails', 'a translation', 'a good book', 'taxes'];
+const NEIGHBOURS = [['Anna', 'an essay', 0, 0], ['Sonya', 'sketches', 2, 2], ['Tim', 'code', 5, 4], ['Mike', 'a translation', 9, 1], ['Emma', 'a good book', 12, 6]].map(([name, task, seat, look], i) => ({ id: 'n' + i, name, task, seat, look }));
+// each works for 25 minutes and has tea for five, in turn
+const neighbours = now => NEIGHBOURS.map((n, i) => { const at = (now / 60000 + i * 7) % 30; return { ...n, status: at < 25 ? 'work' : 'tea', focus: at < 25 ? Math.round((25 - at) * 60000) : 0 }; });
+
+export function createTown({ dataFile, hostKey = '', closed = false, trustProxy = false, demo = false, demoMs = 600000, graceMs = 20000, keepMs = 2 * 3600000, pingMs = 25000 }) {
   /* ---------- storage: one small JSON file, replaced atomically ---------- */
   let rooms = fs.existsSync(dataFile) ? JSON.parse(fs.readFileSync(dataFile, 'utf8')).rooms : [];
   let saved = JSON.stringify(rooms); // what the file holds
+  const house = demo ? { id: 'house', token: HOUSE, old: [], name: 'The open town', host: null, members: [] } : null; // not one of the rooms: it never gets into the file
   const flush = () => {
     const dir = path.dirname(dataFile), tmp = dataFile + '.tmp'; fs.mkdirSync(dir, { recursive: true });
     const fd = fs.openSync(tmp, 'w', 0o600);
@@ -35,7 +45,7 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
   // a change is on disk before anybody hears that it worked; if it cannot be written, it is undone.
   // so: change rooms, save(), and only then touch streams, codes and cookies
   const save = () => {
-    const now = JSON.stringify(rooms);
+    const now = JSON.stringify(rooms); if (now === saved) return;
     try { flush(); saved = now; } catch (e) {
       console.error(e); const old = JSON.parse(saved);
       rooms = rooms.filter(r => old.some(o => o.id === r.id)); for (const r of rooms) Object.assign(r, old.find(o => o.id === r.id));
@@ -53,8 +63,9 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
   const isOn = m => online.get(m.id) > 0 || grace.has(m.id);
   const focusLeft = m => isOn(m) ? Math.max(0, (focus.get(m.id) ?? 0) - Date.now()) : 0; // what is left, not when: clocks of friends differ
   const view = (room, meId) => ({
+    ...room === house && { demo: { minutes: Math.round(demoMs / 60000), tasks: TASKS, left: Math.max(0, (room.members.find(m => m.id === meId)?.at ?? 0) + demoMs - Date.now()) } },
     name: room.name, token: room.token, me: meId ?? null, host: !!meId && room.host === meId, seats: SEATS,
-    members: room.members.filter(seated).map(m => ({ id: m.id, name: m.name, task: m.task, seat: m.seat, look: m.look, status: isOn(m) ? m.status : 'off', focus: focusLeft(m) })),
+    members: room.members.filter(seated).map(m => ({ id: m.id, name: m.name, task: m.task, seat: m.seat, look: m.look, status: isOn(m) ? m.status : 'off', focus: focusLeft(m) })).concat(room === house ? neighbours(Date.now()) : []),
   });
   // a page that stopped reading must not pile up states in memory; if it is alive, it connects again
   const write = (s, d) => { if (s.res.writableEnded) return; if (s.res.writableLength > 200000) s.res.destroy(); else s.res.write(d); };
@@ -78,7 +89,7 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
   const limit = (req, what, max, ms) => {
     const k = what + addr(req), now = Date.now(); let h = hits.get(k);
     if (!h || h.until < now) hits.set(k, h = { n: 0, until: now + ms });
-    if (++h.n > max) throw new Fail(429, 'Too many tries. Wait a minute.');
+    if (++h.n > max) throw new Fail(429, 'Too many tries. Wait a little.');
   };
 
   /* ---------- lookups ---------- */
@@ -87,7 +98,7 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
   const memberOf = (req, room) => { const h = keyOf(req, room); return h ? room.members.find(m => m.keys.includes(h)) : undefined; };
   // a retired link still works for people who already have a window
   const findRoom = (req, token) => {
-    const room = rooms.find(r => r.token === token);
+    const room = house && token === HOUSE ? house : rooms.find(r => r.token === token);
     if (room) return room;
     const old = rooms.find(r => r.old.includes(token));
     if (old && memberOf(req, old)) return old;
@@ -101,7 +112,7 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
     res.setHeader('Set-Cookie', `town_${room.id}=${key}; Path=/; Max-Age=31536000; HttpOnly; SameSite=Lax${secure(req) ? '; Secure' : ''}`);
   };
   const freeSeat = (room, want) => {
-    const taken = new Set(room.members.map(m => m.seat));
+    const taken = new Set([...room.members, ...room === house ? NEIGHBOURS : []].map(m => m.seat));
     if (Number.isInteger(want) && want >= 0 && want < SEATS && !taken.has(want)) return want;
     const free = [...Array(SEATS).keys()].filter(i => !taken.has(i));
     return free.length ? free[Math.floor(Math.random() * free.length)] : -1;
@@ -126,6 +137,14 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
   const tidy = setInterval(release, Math.min(60000, keepMs / 2)); tidy.unref();
   const comeBack = (room, m) => { const seat = freeSeat(room, m.was); if (seat < 0) return; m.seat = seat; delete m.was; delete m.since; try { save(); } catch { /* undone: a visitor for now */ } };
 
+  // the open town: a window is lent for demoMs, and is free at once when its page is closed
+  let mood = '';
+  const round = () => {
+    const now = Date.now(), over = house.members.filter(m => now - m.at >= demoMs || !isOn(m) && now - m.at > Math.min(30000, demoMs / 4)), is = neighbours(now).map(n => n.status).join();
+    for (const m of over) drop(house, m.id); if (over.length || is !== mood) broadcast(house); mood = is;
+  };
+  const rounds = house && setInterval(round, Math.min(5000, demoMs / 4)); rounds?.unref();
+
   const newLink = room => { room.old = [room.token, ...room.old].slice(0, 20); room.token = secret(); };
   const drop = (room, id) => {
     room.members = room.members.filter(m => m.id !== id);
@@ -141,16 +160,19 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
     join(req, res, room, b) {
       const known = memberOf(req, room); if (known && seated(known)) throw new Fail(409, 'You already have a window here.');
       limit(req, 'join' + room.id, 40, 60000); // a whole party may sit behind one address
+      if (room === house) { limit(req, 'house', 6, demoMs); const used = new Set(room.members.map(m => m.name)), free = LENT.filter(n => !used.has(n)); b = { ...b, name: free[Math.floor(Math.random() * free.length)], task: TASKS.includes(b.task) ? b.task : '' }; }
       const name = text(b.name, 14); if (!name) throw new Fail(400, 'Please enter a name.');
       const seat = freeSeat(room, b.seat); if (seat < 0) throw new Fail(409, 'All the windows are taken.');
       // somebody whose window was given away, and the town was full when they came back
       if (known) { Object.assign(known, { name, task: text(b.task, 30), status: 'work', seat, look: lookOf(b.look, known.look) }); delete known.was; delete known.since; save(); broadcast(room); return; }
       const key = secret(), m = { id: randomBytes(6).toString('hex'), keys: [sha(key)], name, task: text(b.task, 30), status: 'work', seat, look: lookOf(b.look, seat) };
-      room.members.push(m); room.host ??= m.id;
+      if (room === house) m.at = Date.now(); else room.host ??= m.id;
+      room.members.push(m);
       save(); setKey(req, res, room, key); broadcast(room);
     },
     me(req, res, room, b, m) {
       const to = {}; // all of it or nothing
+      if (room === house) { b = { ...b }; delete b.name; if (b.task !== '' && !TASKS.includes(b.task)) delete b.task; }
       if ('name' in b) { to.name = text(b.name, 14); if (!to.name) throw new Fail(400, 'Please enter a name.'); }
       if ('task' in b) to.task = text(b.task, 30);
       if ('status' in b) { if (!STATUSES.includes(b.status)) throw new Fail(400, 'Unknown status.'); to.status = b.status; }
@@ -217,6 +239,7 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
     if (req.method === 'GET') {
       if (p === '/healthz') return json(res, { ok: true });
       if (p === '/') return file(req, res, 'index.html');
+      if (p === '/demo' && house) { res.writeHead(302, { Location: '/t/' + HOUSE + url.search }); return void res.end(); }
       if (p === '/api/config') return json(res, { hostKey: !!hostKey });
       let m = p.match(/^\/t\/([\w-]{10,64})$/);
       if (m) { try { findRoom(req, m[1]); } catch (e) { if (e.code === 404) return file(req, res, 'gone.html', 404); throw e; } return file(req, res, 'town.html'); }
@@ -226,7 +249,7 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
         if (back?.left) { delete back.left; try { save(); } catch { /* the next round clears it */ } }
         const s = { res, member: memberOf(req, room)?.id ?? null, key: keyOf(req, room) }, id = s.member;
         const set = streams.get(room.id) ?? new Set();
-        if ([...set].filter(x => x.member === id).length >= (id ? PAGES : VISITORS)) throw new Fail(429, 'Too many open pages.');
+        if ([...set].filter(x => x.member === id).length >= (id ? PAGES : room === house ? CROWD : VISITORS)) throw new Fail(429, 'Too many open pages.');
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
         res.write('retry: 3000\n\n'); set.add(s); streams.set(room.id, set);
         const was = id && isOn({ id });
@@ -283,7 +306,7 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
     });
   });
   server.headersTimeout = 10000; server.requestTimeout = 15000; // half-sent requests do not hold a connection
-  const stop = () => new Promise(done => { clearInterval(ping); clearInterval(sweep); clearInterval(tidy); for (const t of grace.values()) clearTimeout(t); server.close(done); server.closeAllConnections(); });
+  const stop = () => new Promise(done => { clearInterval(ping); clearInterval(sweep); clearInterval(tidy); clearInterval(rounds); for (const t of grace.values()) clearTimeout(t); server.close(done); server.closeAllConnections(); });
   return { server, stop };
 }
 
@@ -291,7 +314,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const env = process.env, port = +(env.PORT || 4180), onRailway = !!env.RAILWAY_ENVIRONMENT, host = env.HOST || (onRailway ? '0.0.0.0' : '127.0.0.1');
   const closed = !env.HOST_KEY && !['127.0.0.1', 'localhost', '::1'].includes(host);
   if (closed) console.warn('HOST_KEY is not set: new towns cannot be created.');
-  const town = createTown({ dataFile: path.join(env.DATA_DIR || path.join(ROOT, 'data'), 'town.json'), hostKey: env.HOST_KEY || '', closed, trustProxy: onRailway || env.TRUST_PROXY === '1' });
+  const town = createTown({ dataFile: path.join(env.DATA_DIR || path.join(ROOT, 'data'), 'town.json'), hostKey: env.HOST_KEY || '', closed, trustProxy: onRailway || env.TRUST_PROXY === '1', demo: env.DEMO === '1' });
   town.server.listen(port, host, () => console.log(`Ezo: http://127.0.0.1:${port}`));
   for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => town.stop().then(() => process.exit(0)));
 }
