@@ -1436,7 +1436,7 @@ const spot=(e,par=1)=>{const t=tf(par);return[((e.clientX*view.d-view.ox)/view.k
 /* is this point of the screen behind the houses or the tree? */
 const behindTown=e=>[viad,back,mid,front,tree].some(l=>{const[x,y]=spot(e,l.par),a=Math.floor((x+M)/4),b=Math.floor(y/4);return a>=0&&a<l.n&&b>=0&&b<270&&l.al[b*l.n+a]>90});
 const spotAt=e=>Object.keys(SPOTS).find(k=>{const s=SPOTS[k],[x,y]=spot(e,s.par),on=(X,Y,w,h)=>x>X&&x<X+w&&y>Y&&y<Y+h;return(on(s.x,s.y,s.w,s.h)||s.more&&on(...s.more))&&!(s.par&&behindTown(e))});
-LOFI.place({at:()=>{const w=lofiPane();if(!w)return;const t=tf(mid.par),X=x=>((x*t.a+t.x)*view.k+view.ox)/view.d,Y=y=>((y*t.a+t.y)*view.k+view.oy)/view.d;return[X(w.x),Y(w.y),X(w.x+w.w),Y(w.y+w.h)]},covered:e=>[front,tree].some(l=>{const[x,y]=spot(e,l.par),a=Math.floor((x+M)/4),b=Math.floor(y/4);return a>=0&&a<l.n&&b>=0&&b<270&&l.al[b*l.n+a]>90})});
+LOFI.place({unit:()=>view.k/view.d,at:()=>{const w=lofiPane();if(!w)return;const t=tf(mid.par),X=x=>((x*t.a+t.x)*view.k+view.ox)/view.d,Y=y=>((y*t.a+t.y)*view.k+view.oy)/view.d;return[X(w.x),Y(w.y),X(w.x+w.w),Y(w.y+w.h)]},covered:e=>[front,tree].some(l=>{const[x,y]=spot(e,l.par),a=Math.floor((x+M)/4),b=Math.floor(y/4);return a>=0&&a<l.n&&b>=0&&b<270&&l.al[b*l.n+a]>90})});
 const hit=e=>{const[x,y]=spot(e);return seats.findIndex(s=>x>s.x-8&&x<s.x+s.w+8&&y>s.y-8&&y<s.y+s.h+24)};
 const showSt=()=>{$('fst').innerHTML=Object.entries(ST).map(([k,v])=>`<button id="st-${k}" data-s="${k}" aria-pressed="${F[sel].st==k}">${v}</button>`).join('')};
 const touch=()=>{F[sel].mine=1;save();if(paused&&!busy)frame(0)};

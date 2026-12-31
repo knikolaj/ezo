@@ -2,7 +2,7 @@
 // A click opens the live radio of Lofi Girl on YouTube in a new tab. The page only holds the link and loads nothing from there.
 {
 const cv = document.getElementById('cv'), tag = document.createElement('a'); let spot = null, away = 0, down = null;
-Object.assign(tag, { id: 'lofi', href: 'https://www.youtube.com/@LofiGirl/live', target: '_blank', rel: 'noopener noreferrer', hidden: true, textContent: 'Lofi spot ↗', title: 'Lofi Girl on YouTube' }); document.body.append(tag);
+Object.assign(tag, { id: 'lofi', href: 'https://www.youtube.com/@LofiGirl/live', target: '_blank', rel: 'noopener noreferrer', hidden: true, textContent: 'Lofi spot', title: 'Lofi Girl on YouTube' }); document.body.append(tag);
 /* at(): where the pane is now, [left, top, right, bottom] in the page's pixels; covered(e): a nearer house stands before it. A small pane gets a margin, a larger one for fingers */
 const over = e => {
   const r = e.target === cv && !document.querySelector('#join:not([hidden])') && spot?.at(); if (!r) return null;
@@ -10,11 +10,16 @@ const over = e => {
   return e.clientX > r[0] - m && e.clientX < r[2] + m && e.clientY > r[1] - m && e.clientY < r[3] + m && (!tag.hidden || !spot.covered(e)) ? r : null; // while the tag is shown, the edge of a chimney does not take the click away
 };
 const stay = () => { clearTimeout(away); away = 0; }, hide = () => { stay(); tag.hidden = true; };
-const show = r => { stay(); if (!tag.hidden) return; tag.hidden = false; const w = tag.offsetWidth, h = tag.offsetHeight; tag.style.left = Math.max(12, Math.min(innerWidth - w - 12, (r[0] + r[2] - w) / 2)) + 'px'; tag.style.top = (r[1] - h - 8 > 8 ? r[1] - h - 8 : r[3] + 8) + 'px'; };
-addEventListener('pointermove', e => { if (e.pointerType === 'touch' || e.buttons) return; if (e.target === tag) return stay(); const r = over(e); if (r) show(r); else if (!tag.hidden && !away) away = setTimeout(hide, 450); });
+/* the same paper tag as under the friends' windows (label() in the scenes), and it follows its window; unit(): the page's pixels in one unit of the town */
+const put = () => {
+  if (tag.hidden) return; const r = spot.at(); if (!r) return hide(); const u = spot.unit(); tag.style.setProperty('--u', u + 'px');
+  tag.style.left = Math.max(6, Math.min(innerWidth - tag.offsetWidth - 6, (r[0] + r[2] - tag.offsetWidth) / 2)) + 'px'; tag.style.top = r[3] + 8 * u + 'px'; requestAnimationFrame(put);
+};
+const show = () => { stay(); if (tag.hidden) { tag.hidden = false; put(); } };
+addEventListener('pointermove', e => { if (e.pointerType === 'touch' || e.buttons) return; if (e.target === tag) return stay(); const r = over(e); if (r) show(); else if (!tag.hidden && !away) away = setTimeout(hide, 450); });
 addEventListener('pointerdown', e => { down = over(e) ? [e.clientX, e.clientY] : null; if (!down && e.target !== tag) hide(); });
 // a mouse goes straight to the music; a finger cannot hover, so it sees the tag first
-addEventListener('pointerup', e => { const r = down && over(e), still = r && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6; down = null; if (!still) return; if (e.pointerType === 'touch' && tag.hidden) show(r); else if (e.button === 0) tag.click(); });
+addEventListener('pointerup', e => { const r = down && over(e), still = r && Math.hypot(e.clientX - down[0], e.clientY - down[1]) < 6; down = null; if (!still) return; if (e.pointerType === 'touch' && tag.hidden) show(); else if (e.button === 0) tag.click(); });
 tag.addEventListener('click', () => { spot?.leave?.(); setTimeout(hide, 300); });
 addEventListener('keydown', e => { if (e.key === 'Escape') hide(); }); addEventListener('resize', hide);
 
@@ -54,6 +59,6 @@ const room = (c, w, h, t, o) => {
   /* the cat on the sill, nearer to us than the desk: it breathes, and now and then the tip of the tail moves */
   at(o.cat, h, o.ck || o.k, () => { const [f, d] = o.fur, b = Math.sin(t * 1.1) * .5, tail = Math.max(0, Math.sin(t * .9)) * Math.max(0, Math.sin(t * .23)) * 4; path(`M-12 0Q-13 ${-9 - b} -2 ${-9.5 - b}Q9 ${-9 - b} 10 0Z`, f); oval(9, -5.2, 4.8, 4.2, f); path('M5.5 -7.5 6 -12 9 -9ZM9.5 -9 12.5 -11.5 13 -6.5Z', f); for (const x of [-6, -2, 2]) path(`M${x} ${-9 - b}q1.2 2 .5 4`, null, d, 1.1); path(`M-11 -1.2Q-3 0 1 -1.2T5 ${-2.2 - tail}`, null, d, 2.2); path('M6.5 -4.6q1 .8 2 0M10 -4.6q1 .8 2 0', null, INK, .6); });
 };
-/* place({ at, covered, leave }): called once by the scene; leave: what it does when somebody goes to the music */
+/* place({ at, covered, unit, leave }): called once by the scene; leave: what it does when somebody goes to the music */
 window.LOFI = { room, over: e => !!over(e), at: () => spot?.at(), place: o => { spot = o; } };
 }
