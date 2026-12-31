@@ -34,6 +34,8 @@ All these places are real recordings in the public domain, listed in [SOURCES.md
 
 In the winter castle, click the café with the red door, the attic window with a fire beside the arch, the inn by the road to the castle, or the pines on the way to the lake.
 
+Every town also hides a lofi spot: in one far window a girl in headphones sits over her papers. Click her window, and the live radio of [Lofi Girl](https://www.youtube.com/@LofiGirl) opens on YouTube in a new tab. In the castle its own radio stops then.
+
 The winter castle has a radio of its own: the note button in the bar plays an hour of quiet winter music, chosen by the hour of the town, with a pause after each piece; when the carol singers sing, it steps back. Point at the note for a strip with the name of the piece, the way back and on, its own volume and a small sign that leads to the authors. The radio is not a part of the mixer: turn everything off there and only the music stays. The stream and the pines are off until you turn them on in the mixer.
 
 ## How it works for friends

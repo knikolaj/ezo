@@ -1333,6 +1333,10 @@ function vanes(dt){const w=wind+.5*Math.sin(T*.043+1),to=Math.PI*ss(-.45,.85,w)+
 function live(dt){T+=dt;sweeper(dt);life(dt);selling(dt);music(dt);wind=.75+Math.sin(T*.11)*.7+Math.sin(T*.37)*.35+squall*.9+gale*2.3;
  if(sleigh){sleigh.x+=dt*44;if(sleigh.x>W+240)sleigh=null}else if((sleighAt-=dt)<0){sleigh={x:-40};sleighAt=ur(150,320)}
  if(train){train.x+=dt*train.v*train.d;if(train.d>0?train.x>Math.max(1180,TUN.x+30+train.len):train.x<-120-train.len)train=null}else if((trainAt-=dt)<0){train=mkTrain(Math.random()<.5?1:-1);trainAt=ur(22,50)}}
+/* the lofi spot (lofi.js): an ordinary far window, and behind it a girl in headphones, always at home. It is painted over the lit picture of its layer, so the window keeps its frame and its place */
+let lofiW;const lofiPane=()=>lofiW??=mid.wins.find(w=>Math.abs(w.x-1018.7)<3&&Math.abs(w.y-564.3)<3)||null;
+function lofi(){const w=lofiPane();if(!w)return;Object.assign(w,{on:false,ev:null,next:1e9});const t=tf(mid.par),k=w.s*.9;g.save();g.translate(t.x,t.y);g.scale(t.a,t.a);g.save();g.beginPath();g.rect(w.x,w.y,w.w,w.h);g.clip();g.translate(w.x,w.y);g.scale(k,k);
+ LOFI.room(g,w.w/k,w.h/k,T,{k:.95,gk:.76,ck:.7,girl:25,cat:10,lamp:11,lampY:7,wall:'#6d4740',hair:'#4a2f2a',shade:'#b5573c',fur:['#453b47','#2b242f'],back:(box,path)=>{for(let y=6;y<60;y+=8)box(0,y,60,.8,'#59383a')}});g.restore();bars(g,w.x,w.y,w.w,w.h,w.s,w.p,A(w.fr));if(pal.lamp<.9){g.globalAlpha=.3*(1-pal.lamp);rect(g,w.x,w.y,w.w,w.h,'#b9c6da');g.globalAlpha=1}glow(w.x+w.w*.4,w.y+w.h*.5,26,.16);g.restore()}
 function frame(dt){fr++;live(dt);indoor(dt);flap+=dt*(3+squall*4+gale*7);drift=Math.sin(T*.045)*9;gliding=camStep(dt)&&!moving;
  g.setTransform(view.k,0,0,view.k,view.ox,view.oy);
  const FULL=H+TOP+BOT,high=y=>y*(1+TOP/300)-TOP;g.save();g.translate(CX-W/2,0);g.drawImage(skyI,0,-TOP,W,W*560/1020+TOP*1.1);
@@ -1343,7 +1347,7 @@ function frame(dt){fr++;live(dt);indoor(dt);flap+=dt*(3+squall*4+gale*7);drift=M
  for(const c of clouds){c.x+=dt*c.v*(.7+wind*.35+squall*.7);if(c.x>W+450){c.x=-450;c.y=ur(50,255)}g.globalAlpha=.8;const q=cloudI[c.i],w=420*c.s*1.3*(1+Math.sin(T*.05+c.p)*.07),h=w*.36*(1+Math.sin(T*.037+c.p*2)*.12);g.drawImage(q,c.x-w/2,high(c.y)-h/2,w,h)}g.globalAlpha=1;g.restore();
  for(const l of[mount,hill])put(l,l.img);wins(hill,dt);put(hill,hill.lit);putOwn(hill);shine(hill);smoke(hill,dt);roofPowder(hill);g.save();cam(hill.par);clockHands();churchgoers(dt);skiing(dt);if(inside()=='church')glow(CH.x+20,CH.y-42,95,.5+.06*Math.sin(T*.9));g.restore();
  put(viad,viad.img);g.save();cam(viad.par);drawTrain();g.restore();
- for(const l of[back,mid]){smoke(l,dt);put(l,l.img);wins(l,dt);put(l,l.lit);putOwn(l);shine(l);strings(l);roofPowder(l);if(l==back){haze(.26);snowfall(0,dt)}}haze(.1);
+ for(const l of[back,mid]){smoke(l,dt);put(l,l.img);wins(l,dt);put(l,l.lit);putOwn(l);shine(l);if(l==mid)lofi();strings(l);roofPowder(l);if(l==back){haze(.26);snowfall(0,dt)}}haze(.1);
  smoke(front,dt);put(front,front.img);wins(front,dt);put(front,front.lit);putOwn(front);g.save();cam(1);corners();for(const k in VENUES)guests(VENUES[k],dt);shelves();g.restore();shine(front);roofPowder(front);
  g.save();cam(1);vanes(dt);
  /* cat strolls along the ridge above the toy shop */
@@ -1432,6 +1436,7 @@ const spot=(e,par=1)=>{const t=tf(par);return[((e.clientX*view.d-view.ox)/view.k
 /* is this point of the screen behind the houses or the tree? */
 const behindTown=e=>[viad,back,mid,front,tree].some(l=>{const[x,y]=spot(e,l.par),a=Math.floor((x+M)/4),b=Math.floor(y/4);return a>=0&&a<l.n&&b>=0&&b<270&&l.al[b*l.n+a]>90});
 const spotAt=e=>Object.keys(SPOTS).find(k=>{const s=SPOTS[k],[x,y]=spot(e,s.par),on=(X,Y,w,h)=>x>X&&x<X+w&&y>Y&&y<Y+h;return(on(s.x,s.y,s.w,s.h)||s.more&&on(...s.more))&&!(s.par&&behindTown(e))});
+LOFI.place({at:()=>{const w=lofiPane();if(!w)return;const t=tf(mid.par),X=x=>((x*t.a+t.x)*view.k+view.ox)/view.d,Y=y=>((y*t.a+t.y)*view.k+view.oy)/view.d;return[X(w.x),Y(w.y),X(w.x+w.w),Y(w.y+w.h)]},covered:e=>[front,tree].some(l=>{const[x,y]=spot(e,l.par),a=Math.floor((x+M)/4),b=Math.floor(y/4);return a>=0&&a<l.n&&b>=0&&b<270&&l.al[b*l.n+a]>90})});
 const hit=e=>{const[x,y]=spot(e);return seats.findIndex(s=>x>s.x-8&&x<s.x+s.w+8&&y>s.y-8&&y<s.y+s.h+24)};
 const showSt=()=>{$('fst').innerHTML=Object.entries(ST).map(([k,v])=>`<button id="st-${k}" data-s="${k}" aria-pressed="${F[sel].st==k}">${v}</button>`).join('')};
 const touch=()=>{F[sel].mine=1;save();if(paused&&!busy)frame(0)};
@@ -1439,7 +1444,7 @@ function open(i,e){sel=i;$('fname').value=F[i].name;$('ftask').value=F[i].task;s
 let drag=null;
 let spotWas=false,spotNow=null;addEventListener('pointerdown',e=>{spotWas=!$('spot').hidden;if(!$('spot').contains(e.target))$('spot').hidden=true},true);
 cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,p:view.pan,m:0};wake()});
-addEventListener('pointermove',e=>{wake();if(drag&&view.max>2){const d=e.clientX-drag.x;if(Math.abs(d)>5)drag.m=1;view.pan=cl(drag.p+d,view.lo,view.max);pan()}if(e.target==cv){hov=hit(e);cv.style.cursor=hov<0&&!spotAt(e)?'':'pointer'}});
+addEventListener('pointermove',e=>{wake();if(drag&&view.max>2){const d=e.clientX-drag.x;if(Math.abs(d)>5)drag.m=1;view.pan=cl(drag.p+d,view.lo,view.max);pan()}if(e.target==cv){hov=hit(e);cv.style.cursor=hov<0&&!spotAt(e)&&!LOFI.over(e)?'':'pointer'}});
 addEventListener('pointerup',e=>{if(drag&&!drag.m&&e.target==cv){const i=hit(e);if(i<0&&spotAt(e)&&!spotWas){pop.hidden=true;spotCard(e,spotAt(e))}else if(i<0){pop.hidden=true;wake()}else if(ONLINE)window.ROOM.click(i,e.clientX,e.clientY);else open(i,e)}if(drag?.m)keepView();drag=null});
 const camera=v=>{set.cam=v;$('camera').value=v;camT=rest=0;delete set.at;save()};
 /* arrow keys steer while held: sideways along the street, up to the roofs and down; the camera then stays where it was left */

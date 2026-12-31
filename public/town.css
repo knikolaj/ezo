@@ -104,3 +104,6 @@ body:has(#player:not([hidden])) #now{opacity:0;transition:none}@media(max-width:
 #now{position:fixed;left:0;right:0;bottom:92px;margin:0 auto;width:max-content;max-width:calc(100vw - 64px);padding:8px 18px;border-radius:14px;background:rgba(24,24,58,.62);color:#f3eaf8;text-align:center;opacity:0;transition:opacity 1.6s;pointer-events:none}#now.on{opacity:1}@media(max-width:640px){#now{bottom:150px}}
 /* the friends' houses of the castle stand on the left: the form goes over the lake */
 @media(min-aspect-ratio:5/4){[data-town=castle] #join{left:auto;right:9vw;margin:0}}
+/* the lofi spot: a paper tag over the window of the girl in headphones; the tag is the link */
+#lofi{position:fixed;padding:3px 12px 5px;border-radius:9px;background:#fdf3e1;color:#29234f;font:700 21px/1.2 Caveat,cursive;text-decoration:none;white-space:nowrap;box-shadow:0 4px 14px rgba(5,6,26,.4)}#lofi[hidden]{display:none}#lofi:hover{background:#ffe2a8}
+.idle #lofi{opacity:0;pointer-events:none}

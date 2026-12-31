@@ -14,6 +14,7 @@ for (const f of fs.readdirSync(new URL('../public/scenes/', import.meta.url)).fi
   s = put(s, '<script src="/looks.js"></script>', `<script>\n${read('looks.js')}</script>`);
   s = put(s, '<script src="/bar.js"></script>', `<script>\n${read('bar.js')}</script>`);
   s = put(s, '<script src="/sound.js"></script>', `<script>\n${read('sound.js')}</script>`);
+  s = put(s, '<script src="/lofi.js"></script>', `<script>\n${read('lofi.js')}</script>`);
   // recordings travel inside the page, only those this town plays
   s = put(s, '<script>\n// Town sounds.', `<script>window.TAPES=${JSON.stringify(Object.fromEntries(fs.readdirSync(new URL('../public/sounds/', import.meta.url)).filter(n => n.endsWith('.mp3') && (SHARED.has(n.slice(0, -4)) || TBILISI.has(n.slice(0, -4)) === (f === 'tbilisi.js'))).map(n => [n.slice(0, -4), fs.readFileSync(new URL('../public/sounds/' + n, import.meta.url)).toString('base64')])))}</script>\n<script>\n// Town sounds.`);
   s = put(s, '<script src="/net.js"></script>', `<script>\n${read('scenes/' + f)}</script>`);

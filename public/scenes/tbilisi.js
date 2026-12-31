@@ -1210,6 +1210,11 @@ const mirror=()=>{const t=tf(1);GP.mirror(front,-M+t.x+Math.sin(T*.7)*1.2,.06*pa
 let flap=0;/* scarves: the phase is summed up, so a change of wind cannot make it jump */
 /* everything that moves by itself and can be heard; a hidden tab runs this without drawing */
 function live(dt){T+=dt;sweeper(dt);life(dt);selling(dt);music(dt);wind=.75+Math.sin(T*.11)*.7+Math.sin(T*.37)*.35+squall*.9+gale*2.3}
+/* the lofi spot (lofi.js): an ordinary far window, and behind it a girl in headphones, always at home. It is painted over the lit picture of its layer, so the window keeps its frame and its place */
+let lofiW;const lofiPane=()=>lofiW??=back.wins.find(w=>Math.abs(w.x-883.4)<3&&Math.abs(w.y-592.7)<3)||null;
+function lofi(){const w=lofiPane();if(!w)return;Object.assign(w,{on:false,ev:null,next:1e9});const p=back.par,k=w.s;pen('lofi',w.x-3,w.y-3,w.x+w.w+3,w.y+w.h+3,p,2);g.save();slide(p);g.save();g.beginPath();g.rect(w.x,w.y,w.w,w.h);g.clip();g.translate(w.x,w.y);g.scale(k,k);
+ LOFI.room(g,w.w/k,w.h/k,T,{k:.95,gk:.76,ck:.8,girl:50,cat:14,lamp:25,lampY:4,wall:'#5f3a44',hair:'#2b2228',shade:'#3f7f86',fur:['#c27a3e','#8f5029'],back:(box,path)=>{/* a carpet on the wall, as at home */box(36,3,34,26,'#7c2f35');for(const[x,y,a,b]of[[37.500,4.500,31,.9],[37.500,26.600,31,.9],[37.500,4.500,.9,23],[67.600,4.500,.9,23]])box(x,y,a,b,'#d9a95c');for(const x of[45,53,61])path(`M${x} 9 ${x+3.500} 15.500 ${x} 22 ${x-3.500} 15.500Z`,'#2f5f6d','#e2c08a',.7)}});
+ if(mood>.2){g.globalCompositeOperation='multiply';g.globalAlpha=(mood-.2)*.52;rect(g,0,0,w.w/k,w.h/k,'#ffd05a');g.globalAlpha=1;g.globalCompositeOperation='source-over'}g.restore();bars(g,w.x,w.y,w.w,w.h,w.s,w.p,A(w.fr));if(pal.lamp<.9){g.globalAlpha=.3*(1-pal.lamp);rect(g,w.x,w.y,w.w,w.h,'#b9c6da');g.globalAlpha=1}g.restore();pen();g.save();slide(p);glow(w.x+w.w*.4,w.y+w.h*.5,34,.14);g.restore()}
 function frame(dt){flap+=dt*(3+squall*4+gale*7);fr++;styleStep(dt);live(dt);indoor(dt);drift=Math.sin(T*.045)*17;camStep(dt);
  if(GP)pen();else g.setTransform(view.k,0,0,view.k,view.ox,view.oy);
  const va=ss(.02,.9,mood),z=SKY(),sEnd=TOP||cy?SKH:skyEnd;if(GP){if(va<.999)GP.img(skyI,z.x(0),z.y(0),W*z.f,W*560/1020*z.f,1);if(va>0)GP.sky(va,sEnd)}else{if(va<.999){const q=Math.min(560,Math.ceil(sEnd/W*1020));g.drawImage(skyI,0,0,1020,q,z.x(0),z.y(0),W*z.f,q*W/1020*z.f)}if(va>0){const q=Math.min(skyV.height,Math.ceil(sEnd/SKH*skyV.height));g.globalAlpha=va;g.drawImage(skyV,0,0,skyV.width,q,z.x(0),z.y(0),W*z.f,q/skyV.height*SKH*z.f)}g.globalAlpha=1}
@@ -1220,7 +1225,7 @@ function frame(dt){flap+=dt*(3+squall*4+gale*7);fr++;styleStep(dt);live(dt);indo
  for(const c of clouds){c.x+=dt*c.v*(.7+wind*.35+squall*.7);if(c.x>W+450){c.x=-450;c.y=ur(50,255)}const q=cloudI[c.i],w=420*c.s*1.3*(1+Math.sin(T*.05+c.p)*.07),h=w*.36*(1+Math.sin(T*.037+c.p*2)*.12);img(q,z.x(c.x)-w/2,z.y(c.y)-h/2,w,h,.8*(1-ss(.1,.85,mood)*.86))}g.globalAlpha=1;
  show(mount);pen('rail',1370,90,1700,480,mount.par,2);g.save();slide(mount.par);funicular();g.restore();pen();lay(hill,dt);yardLights(hill);roofPowder(hill);let cabS=null;if(GP){pen('cable',-M,0,1230,380,hill.par);ropes();cabS=GP.sheet('cabins',3,36,44,2);for(let i=0;i<3;i++){GP.tile(cabS,i,-18,-2,0,false);cabin(i)}pen()}g.save();slide(hill.par);cableCar(dt,cabS);g.restore();
  smoke(cliff,dt);lay(cliff,dt);yardLights(cliff);roofPowder(cliff);spotLight(cliff.par);
- for(const l of[back,mid]){if(l==back)smoke(l,dt);lay(l,dt);if(l==back)yardLights(l);roofPowder(l);if(l==mid){smoke(l,dt);pen('linen',700,590,1210,680,mid.par);g.save();slide(mid.par);washing(WASH[0]);g.restore();pen();bathSteam()}if(l==back){haze(.26);snowfall(0,dt)}}haze(.1);
+ for(const l of[back,mid]){if(l==back)smoke(l,dt);lay(l,dt);if(l==back){lofi();yardLights(l)}roofPowder(l);if(l==mid){smoke(l,dt);pen('linen',700,590,1210,680,mid.par);g.save();slide(mid.par);washing(WASH[0]);g.restore();pen();bathSteam()}if(l==back){haze(.26);snowfall(0,dt)}}haze(.1);
  smoke(front,dt);lay(front,dt);spotLight(1);roofPowder(front);
  fox(dt);
  pen('cat',1170,495,1370,560,1,2);g.save();slide(1);
@@ -1382,6 +1387,7 @@ const spot=(e,par=1)=>{const t=tf(par);return[((e.clientX*view.d-view.ox)/view.k
 /* is this point of the screen covered by a layer in front of the place? */
 const behindTown=(e,par)=>[back,mid,front,tree].some(l=>l.par>par&&(()=>{const[x,y]=spot(e,l.par),a=Math.floor((x+M)/4),b=Math.floor(y/4);return a>=0&&a<l.n&&b>=0&&b<270&&l.al[b*l.n+a]>90})());
 const spotAt=e=>Object.keys(SPOTS).find(k=>{const s=SPOTS[k],[x,y]=spot(e,s.par),on=(X,Y,w,h)=>x>X&&x<X+w&&y>Y&&y<Y+h;return(on(s.x,s.y,s.w,s.h)||s.more&&on(...s.more))&&!(s.par&&behindTown(e,s.par))});
+LOFI.place({at:()=>{const w=lofiPane();if(!w)return;const t=tf(back.par),X=x=>((x*t.a+t.x)*view.k+view.ox)/view.d,Y=y=>((y*t.a+t.y)*view.k+view.oy)/view.d;return[X(w.x),Y(w.y),X(w.x+w.w),Y(w.y+w.h)]},covered:e=>behindTown(e,back.par)});
 const hit=e=>{const[x,y]=spot(e);return seats.findIndex(s=>x>s.x-8&&x<s.x+s.w+8&&y>s.y-8&&y<s.y+s.h+24)};
 const showSt=()=>{$('fst').innerHTML=Object.entries(ST).map(([k,v])=>`<button id="st-${k}" data-s="${k}" aria-pressed="${F[sel].st==k}">${v}</button>`).join('')};
 const touch=()=>{F[sel].mine=1;save();if(paused&&!busy)frame(0)};
@@ -1389,7 +1395,7 @@ function open(i,e){sel=i;$('fname').value=F[i].name;$('ftask').value=F[i].task;s
 let drag=null;
 let spotWas=false,spotNow=null;addEventListener('pointerdown',e=>{spotWas=!$('spot').hidden;if(!$('spot').contains(e.target))$('spot').hidden=true},true);
 cv.addEventListener('pointerdown',e=>{drag={x:e.clientX,p:view.pan,m:0};wake()});
-addEventListener('pointermove',e=>{wake();if(drag&&view.max>2){const d=e.clientX-drag.x;if(Math.abs(d)>5)drag.m=1;view.pan=cl(drag.p+d,-view.max,view.max);pan()}if(e.target==cv){hov=hit(e);cv.style.cursor=hov<0&&!spotAt(e)?'':'pointer'}});
+addEventListener('pointermove',e=>{wake();if(drag&&view.max>2){const d=e.clientX-drag.x;if(Math.abs(d)>5)drag.m=1;view.pan=cl(drag.p+d,-view.max,view.max);pan()}if(e.target==cv){hov=hit(e);cv.style.cursor=hov<0&&!spotAt(e)&&!LOFI.over(e)?'':'pointer'}});
 addEventListener('pointerup',e=>{if(drag&&!drag.m&&e.target==cv){const i=hit(e);if(i<0&&spotAt(e)&&!spotWas){pop.hidden=true;spotCard(e,spotAt(e))}else if(i<0){pop.hidden=true;wake()}else if(ONLINE)window.ROOM.click(i,e.clientX,e.clientY);else open(i,e)}if(drag?.m)keepView();drag=null});
 /* the camera, as in the Alpine town: it drifts up to the roofs by itself, or stays below or above; the arrow keys move the view and it then stays where it was left */
 let camU=0,camT=0,camUp=false,rest=0,top=1,lifts=0,sx=0,sy=0;const HIGH=1.5,held=new Set();
