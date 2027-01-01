@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Ezo · courtyards</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="/fonts/fonts.css">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="/town.css">
+</head>
+<body class="plain" data-admin="1">
+<form id="door" class="card">
+<h1>Courtyards</h1>
+<label>Admin key<input id="key" type="password" autocomplete="current-password"></label>
+<button class="main">Open</button>
+<p id="no" role="alert"></p>
+</form>
+<main id="admin" hidden>
+<div id="yards"></div>
+<section id="made" class="card" hidden></section>
+<form id="new" class="card">
+<h2>New courtyard</h2>
+<label>Name<input id="name" maxlength="30" placeholder="Our courtyard" autocomplete="off"></label>
+<button class="main">Create a courtyard</button>
+<p id="err" role="alert"></p>
+</form>
+</main>
+<script src="/new.js"></script>
+<script src="/admin.js"></script>
+</body>
+</html>

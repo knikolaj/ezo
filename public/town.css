@@ -108,3 +108,9 @@ body:has(#player:not([hidden])) #now{opacity:0;transition:none}@media(max-width:
 #lofi{position:fixed;height:calc(19*var(--u,1px));padding:0 calc(8*var(--u,1px));border-radius:calc(4*var(--u,1px)) calc(7*var(--u,1px)) calc(5*var(--u,1px)) calc(8*var(--u,1px));outline:calc(.8*var(--u,1px)) solid rgba(80,56,60,.45);background:#f3e8d2;color:#4a3640;opacity:.95;font:700 calc(17*var(--u,1px))/calc(19*var(--u,1px)) Caveat,cursive;text-decoration:none;white-space:nowrap}#lofi[hidden]{display:none}#lofi:focus-visible{outline:3px solid #ffc864}
 #lofi::after{content:"";position:absolute;inset:-9px -8px}/* a small tag is still easy to hit */
 .idle #lofi{opacity:0;pointer-events:none}
+/* the Keeper, the landing page after creating, /admin */
+.card .role{justify-self:start;padding:1px 10px;border-radius:99px;background:#3c3a70;color:#ffe3ad;font-size:14px}
+#keeper.asked{color:#ffc864}
+.link{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:end}.link p{grid-column:1/-1;font-size:14px}.card .link input{text-overflow:ellipsis}
+.card .go{display:grid;place-items:center;min-height:44px;border-radius:10px;text-decoration:none}
+.plain form[hidden],.plain main[hidden]{display:none}#admin,#yards{display:grid;gap:16px;width:min(420px,100%)}#admin .card{width:100%}#admin a:not(.go){color:#ffe3ad}

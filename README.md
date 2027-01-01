@@ -60,7 +60,7 @@ Keys, sounds, cameras, phones and projectors: see the [guide](docs/guide.md).
 
 Ezo is one small Node.js process that needs a disk for one file. [Hosting](docs/hosting.md) goes through it step by step on Railway, and says what any other server needs.
 
-Anyone with the invite link can see names, tasks and statuses. The host, who is the first person to join, can remove people and replace the link.
+Anyone with the invite link can see names, tasks and statuses. Every courtyard has a Keeper, who can rename it, remove people and replace the link.
 
 ## How it's made
 

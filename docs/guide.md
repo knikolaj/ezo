@@ -48,7 +48,10 @@ The winter castle has a radio of its own: the note button in the bar plays an ho
 - The people button in the bar frames the windows of everyone who is here and shows their names.
 - Status (Working, Tea break, Away) is the first menu in the bar at the bottom; click your own window to change name, task or look.
 - **Use on another device** gives a personal one-time link, for example for the computer behind the projector.
-- The first person to join is the host: they can remove people and replace the invite link.
+- A group of friends with its invite link is a **courtyard**; everybody in it chooses a town (Alpine, Old Tbilisi, Winter castle) for themselves.
+- Every courtyard has one **Keeper**. The key button in the bar lets them rename it and replace the invite link; a click on a friend's window offers **Make Keeper** and **Remove from courtyard**. Somebody who is asked becomes the Keeper only after saying yes. A Keeper who gives up the window still keeps the courtyard.
+- A new Keeper link (from the admin of the server) works once, for 7 days, and only after the button on the page is pressed.
+- **Sign out my other devices**, in your own window, appears when more than one browser shows it.
 - Anyone with the invite link can see names, tasks and statuses.
 
 ## Phones and wireless projectors

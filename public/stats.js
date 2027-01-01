@@ -14,7 +14,7 @@ function place(p, v) {
     for (const b of body.querySelectorAll('button')) b.setAttribute('aria-pressed', b.dataset.day === day);
   };
   for (const d of shown) { const b = el('button', { type: 'button', textContent: dayName(d, v.today), onclick: () => pick(d) }); b.dataset.day = d; body.append(el('tr', {}, el('td', {}, b), ...(p.open ? [all(d)] : [all(d), of(d).friends, of(d).guests]).map(n => el('td', { textContent: n })))); }
-  const heads = p.open ? ['Day', 'People'] : ['Day', 'People', 'Friends', 'Guests'];
+  const heads = p.open ? ['Day', 'People'] : ['Day', 'People', 'Residents', 'Guests'];
   const s = el('section', {}, el('h2', { textContent: p.open ? 'The open town, /demo' : p.name }), facts, bars, el('div', { className: 'hours' }, ...Array.from({ length: 24 }, (_, i) => el('span', { textContent: i % 3 ? '' : i }))), say, el('table', {}, el('caption', { textContent: 'Choose a day to see its hours' }), el('thead', {}, el('tr', {}, ...heads.map(h => el('th', { scope: 'col', textContent: h })))), body));
   pick(v.today); return s;
 }

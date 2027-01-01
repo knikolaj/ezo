@@ -1,5 +1,5 @@
 // Once a day: takes the numbers of /stats from a running Ezo (STATS=1) and puts them as charts into a folder of notes, for example an Obsidian vault.
-// HOST_KEY=… EZO_URL=https://… ACTIVITY_OUT=/path/to/folder [ACTIVITY_LANG=ru] node scripts/activity.js
+// ADMIN_KEY=… EZO_URL=https://… ACTIVITY_OUT=/path/to/folder [ACTIVITY_LANG=ru] node scripts/activity.js
 // It writes "Ezo Activity.md" once and later changes only its two dates, so the text of the page is yours. Days stay in _Ezo-data/ezo-daily.csv, also after the server forgets them.
 import fs from 'node:fs'; import path from 'node:path'; import { pathToFileURL } from 'node:url';
 
@@ -101,12 +101,13 @@ export function build(out, answer, lang = 'en', now = new Date()) {
   const seen = fs.statSync(file).mtimeMs; return n + put(file, dates(fs.readFileSync(file, 'utf8'), t, day, when), seen);
 }
 
-async function main({ EZO_URL, HOST_KEY, ACTIVITY_OUT, ACTIVITY_LANG }) {
-  if (!EZO_URL || !HOST_KEY || !ACTIVITY_OUT) throw new Error('set EZO_URL, HOST_KEY and ACTIVITY_OUT');
-  const url = new URL('/api/stats', EZO_URL); if (url.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(url.hostname)) throw new Error('EZO_URL must begin with https://, the host key travels there');
+async function main({ EZO_URL, HOST_KEY, ADMIN_KEY, ACTIVITY_OUT, ACTIVITY_LANG }) {
+  ADMIN_KEY ||= HOST_KEY; // its old name
+  if (!EZO_URL || !ADMIN_KEY || !ACTIVITY_OUT) throw new Error('set EZO_URL, ADMIN_KEY and ACTIVITY_OUT');
+  const url = new URL('/api/stats', EZO_URL); if (url.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(url.hostname)) throw new Error('EZO_URL must begin with https://, the admin key travels there');
   if (!fs.statSync(ACTIVITY_OUT, { throwIfNoEntry: false })?.isDirectory()) throw new Error('there is no folder ' + ACTIVITY_OUT);
-  const r = await fetch(url, { method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: HOST_KEY }), signal: AbortSignal.timeout(20000) });
-  if (!r.ok) throw new Error(`the server answered ${r.status}${r.status === 403 ? ': the host key is not right' : r.status === 404 ? ': is STATS=1 set there?' : ''}`);
+  const r = await fetch(url, { method: 'POST', redirect: 'error', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: ADMIN_KEY }), signal: AbortSignal.timeout(20000) });
+  if (!r.ok) throw new Error(`the server answered ${r.status}${r.status === 403 ? ': the admin key is not right' : r.status === 404 ? ': is STATS=1 set there?' : ''}`);
   console.log(`${build(ACTIVITY_OUT, await r.json(), ACTIVITY_LANG)} files written in ${ACTIVITY_OUT}`);
 }
 if (import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1] ?? '.')).href) main(process.env).catch(e => { console.error('activity:', e.message, e.cause?.code ?? ''); process.exitCode = 1; });
