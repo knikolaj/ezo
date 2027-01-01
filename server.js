@@ -6,6 +6,7 @@ import path from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { randomBytes, createHash, timingSafeEqual } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { createVisits } from './visits.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC = path.join(ROOT, 'public');
@@ -30,7 +31,7 @@ const NEIGHBOURS = [['Anna', 'an essay', 0, 0], ['Sonya', 'sketches', 2, 2], ['T
 // each works for 25 minutes and has tea for five, in turn
 const neighbours = now => NEIGHBOURS.map((n, i) => { const at = (now / 60000 + i * 7) % 30; return { ...n, status: at < 25 ? 'work' : 'tea', focus: at < 25 ? Math.round((25 - at) * 60000) : 0 }; });
 
-export function createTown({ dataFile, hostKey = '', closed = false, trustProxy = false, demo = false, demoMs = 600000, graceMs = 20000, keepMs = 2 * 3600000, pingMs = 25000 }) {
+export function createTown({ dataFile, hostKey = '', closed = false, trustProxy = false, demo = false, demoMs = 600000, graceMs = 20000, keepMs = 2 * 3600000, pingMs = 25000, stats = false }) {
   /* ---------- storage: one small JSON file, replaced atomically ---------- */
   let rooms = fs.existsSync(dataFile) ? JSON.parse(fs.readFileSync(dataFile, 'utf8')).rooms : [];
   let saved = JSON.stringify(rooms); // what the file holds
@@ -91,6 +92,12 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
     if (!h || h.until < now) hits.set(k, h = { n: 0, until: now + ms });
     if (++h.n > max) throw new Fail(429, 'Too many tries. Wait a little.');
   };
+
+  /* ---------- visits: who is here is counted when a page connects and once a minute after that ---------- */
+  const visits = stats ? createVisits(path.join(path.dirname(dataFile), 'visits.json')) : null;
+  const count = (id, s) => visits?.mark(id, s.from, id === house?.id ? null : s.member); // a lent name in the open town is no friend
+  const counting = visits && setInterval(() => { for (const [id, set] of streams) for (const s of set) count(id, s); visits.save(); }, 60000);
+  counting?.unref();
 
   /* ---------- lookups ---------- */
   const cookies = req => Object.fromEntries((req.headers.cookie ?? '').split(';').map(c => c.trim().split('=')).filter(c => c.length === 2));
@@ -240,6 +247,7 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
       if (p === '/healthz') return json(res, { ok: true });
       if (p === '/') return file(req, res, 'index.html');
       if (p === '/demo' && house) { res.writeHead(302, { Location: '/t/' + HOUSE + url.search }); return void res.end(); }
+      if (p === '/stats' && visits) return file(req, res, 'stats.html');
       if (p === '/api/config') return json(res, { hostKey: !!hostKey });
       let m = p.match(/^\/t\/([\w-]{10,64})$/);
       if (m) { try { findRoom(req, m[1]); } catch (e) { if (e.code === 404) return file(req, res, 'gone.html', 404); throw e; } return file(req, res, 'town.html'); }
@@ -247,11 +255,11 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
       if (m) {
         const room = findRoom(req, m[1]), back = memberOf(req, room), away = back && !seated(back); if (away) comeBack(room, back);
         if (back?.left) { delete back.left; try { save(); } catch { /* the next round clears it */ } }
-        const s = { res, member: memberOf(req, room)?.id ?? null, key: keyOf(req, room) }, id = s.member;
+        const s = { res, member: memberOf(req, room)?.id ?? null, key: keyOf(req, room), from: visits ? addr(req) + ' ' + (req.headers['user-agent'] ?? '') : '' }, id = s.member;
         const set = streams.get(room.id) ?? new Set();
         if ([...set].filter(x => x.member === id).length >= (id ? PAGES : room === house ? CROWD : VISITORS)) throw new Fail(429, 'Too many open pages.');
         res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', 'X-Accel-Buffering': 'no' });
-        res.write('retry: 3000\n\n'); set.add(s); streams.set(room.id, set);
+        res.write('retry: 3000\n\n'); set.add(s); streams.set(room.id, set); count(room.id, s);
         const was = id && isOn({ id });
         if (id) { online.set(id, (online.get(id) ?? 0) + 1); clearTimeout(grace.get(id)); grace.delete(id); }
         if (id && (!was || away)) broadcast(room); else send(room, s);
@@ -276,6 +284,13 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
       if (rooms.length >= ROOMS) throw new Fail(409, 'There is no room for another town.');
       const room = { id: randomBytes(6).toString('hex'), token: secret(), old: [], name: text(b.name, 30) || 'Ezo', host: null, members: [] };
       rooms.push(room); save(); return json(res, { token: room.token }, 201);
+    }
+    if (p === '/api/stats') { // for the host of the server only: the same key as for a new town
+      if (!visits) throw new Fail(404, 'Not found.');
+      limit(req, 'stats', 20, 600000);
+      if (closed || (hostKey && !same(String(b.key ?? ''), hostKey))) throw new Fail(403, 'That host key is not right.');
+      const now = id => new Set([...streams.get(id) ?? []].map(s => id !== house?.id && s.member || s.from)).size;
+      return json(res, { today: visits.today(), hour: new Date().getHours(), zone: Intl.DateTimeFormat().resolvedOptions().timeZone, days: visits.days(), places: [...house ? [house] : [], ...rooms].map(r => ({ id: r.id, name: r.name, open: r === house, now: now(r.id) })) });
     }
     const m = p.match(/^\/api\/t\/([\w-]{10,64})\/(\w+)$/); if (!m) throw new Fail(404, 'Not found.');
     const room = findRoom(req, m[1]);
@@ -306,7 +321,7 @@ export function createTown({ dataFile, hostKey = '', closed = false, trustProxy 
     });
   });
   server.headersTimeout = 10000; server.requestTimeout = 15000; // half-sent requests do not hold a connection
-  const stop = () => new Promise(done => { clearInterval(ping); clearInterval(sweep); clearInterval(tidy); clearInterval(rounds); for (const t of grace.values()) clearTimeout(t); server.close(done); server.closeAllConnections(); });
+  const stop = () => new Promise(done => { visits?.save(); clearInterval(counting); clearInterval(ping); clearInterval(sweep); clearInterval(tidy); clearInterval(rounds); for (const t of grace.values()) clearTimeout(t); server.close(done); server.closeAllConnections(); });
   return { server, stop };
 }
 
@@ -314,7 +329,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const env = process.env, port = +(env.PORT || 4180), onRailway = !!env.RAILWAY_ENVIRONMENT, host = env.HOST || (onRailway ? '0.0.0.0' : '127.0.0.1');
   const closed = !env.HOST_KEY && !['127.0.0.1', 'localhost', '::1'].includes(host);
   if (closed) console.warn('HOST_KEY is not set: new towns cannot be created.');
-  const town = createTown({ dataFile: path.join(env.DATA_DIR || path.join(ROOT, 'data'), 'town.json'), hostKey: env.HOST_KEY || '', closed, trustProxy: onRailway || env.TRUST_PROXY === '1', demo: env.DEMO === '1' });
+  const town = createTown({ dataFile: path.join(env.DATA_DIR || path.join(ROOT, 'data'), 'town.json'), hostKey: env.HOST_KEY || '', closed, trustProxy: onRailway || env.TRUST_PROXY === '1', demo: env.DEMO === '1', stats: env.STATS === '1' });
   town.server.listen(port, host, () => console.log(`Ezo: http://127.0.0.1:${port}`));
   for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => town.stop().then(() => process.exit(0)));
 }

@@ -48,8 +48,16 @@ Set `TRUST_PROXY=1` only behind such a proxy: Ezo then believes the address and 
 | `PORT` | Port | `4180` |
 | `TRUST_PROXY` | `1` behind your own proxy | off, on Railway on |
 | `DEMO` | `1` opens `/demo`, a town where anybody can try a window for ten minutes | off |
+| `STATS` | `1` counts people by the day and the hour, see below | off |
+| `TZ` | Time zone of those days and hours, for example `Europe/Berlin` | the server's, usually UTC |
 
 Health check: `/healthz`.
+
+## Visits
+
+With `STATS=1` the server counts how many different people were in each town, by the day and by the hour, and shows the numbers at `/stats` to whoever has the host key.
+
+It sets no cookies and tells nobody outside. An address with the name of the browser becomes a fingerprint with a secret of the day; at midnight the secret and the fingerprints are deleted and only the numbers stay, for 400 days, in `visits.json` next to `town.json`. Somebody who changes the network or the browser counts again. If you turn it on for people you do not know, mention it where you tell them about your server.
 
 ## Updating and backup
 

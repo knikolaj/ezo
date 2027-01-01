@@ -1,0 +1,13 @@
+/* visits: /stats */
+main{width:min(760px,100%);display:grid;gap:18px;align-self:start}main[hidden],form[hidden]{display:none}
+section{padding:18px 20px;border-radius:16px;background:#29234f}
+h2{margin:0;font:700 32px/1.1 Caveat,cursive}
+.facts{display:flex;flex-wrap:wrap;gap:8px 28px;margin:8px 0 18px}.facts div{display:grid}.facts b{font-size:30px;line-height:1.15}.facts span,.note,caption{color:#d8cde6;font-size:14px}
+.note{margin:0}
+.bars{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;height:120px;border-bottom:1px solid #5b5590}
+.bars div{position:relative;display:flex;align-items:flex-end;justify-content:center;outline-offset:-2px}.bars i{width:100%;max-width:24px;border-radius:4px 4px 0 0;background:#d99a3a}.bars div:hover i,.bars div:focus i{background:#ffc864}.bars div:focus-visible{outline:2px solid #ffc864}
+.hours{display:grid;grid-template-columns:repeat(24,1fr);gap:2px;margin-bottom:4px;color:#d8cde6;font-size:12px;text-align:center}
+.say{min-height:21px;margin:0 0 14px;font-size:14px;color:#fdf3e1}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}caption{text-align:left;padding-bottom:4px}
+th{font-weight:500;color:#d8cde6;font-size:14px}td,th{padding:0 8px;text-align:right}td:first-child,th:first-child{text-align:left;padding-left:0}tbody tr{border-top:1px solid #3c3a70}
+td button{min-height:36px;padding:0 10px;margin-left:-10px}td button[aria-pressed=true]{background:#3c3a70;color:inherit;font-weight:700}

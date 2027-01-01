@@ -5,6 +5,7 @@ import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
 import { createTown, SEATS } from '../server.js';
+import { createVisits } from '../visits.js';
 
 async function up(t, opts = {}) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'town-')), dataFile = path.join(dir, 'town.json');
@@ -190,4 +191,18 @@ test('no page asks another host for anything, letters come from here', async t =
   for (const p of ['/', '/t/' + token, '/t/aaaaaaaaaaaa']) { const r = await fetch(base + p), s = await r.text(); assert.ok(!/<(?:link|script|img|iframe)[^>]*(?:src|href)="(?:https?:)?\/\//.test(s), p); assert.ok(!/https?:/.test(r.headers.get('content-security-policy'))); }
   const css = await (await fetch(base + '/fonts/fonts.css')).text(), files = [...css.matchAll(/url\((.*?)\)/g)].map(m => m[1]); assert.ok(files.length > 5);
   for (const f of files) { const r = await fetch(base + '/fonts/' + f); assert.equal(r.headers.get('content-type'), 'font/woff2'); assert.match(r.headers.get('cache-control'), /2592000/); assert.equal(Buffer.from(await r.arrayBuffer()).subarray(0, 4).toString(), 'wOF2'); }
+});
+test('visits are counted by the day and the hour, once for each person, and only the host sees them', async t => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'visits-')), file = path.join(dir, 'visits.json'); t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  let now = new Date(2027, 0, 1, 14, 5); const v = createVisits(file, () => now);
+  v.mark('a', '1.1.1.1 fox', null); v.mark('a', '1.1.1.1 fox', null); v.mark('a', '2.2.2.2 fox', null); now = new Date(2027, 0, 1, 15, 0); v.mark('a', '2.2.2.2 fox', null);
+  let d = v.days()['2027-01-01'].a; assert.deepEqual([d.friends, d.guests, d.hours[14], d.hours[15]], [0, 2, 2, 1]);
+  v.mark('a', '2.2.2.2 fox', 'bob'); d = v.days()['2027-01-01'].a; assert.deepEqual([d.friends, d.guests, d.hours[14], d.hours[15]], [1, 1, 2, 1]); // the guest took a window
+  v.save(); assert.ok(!/1\.1\.1\.1|fox|bob/.test(fs.readFileSync(file, 'utf8')));
+  const again = createVisits(file, () => now); again.mark('a', '1.1.1.1 fox', null); assert.equal(again.days()['2027-01-01'].a.guests, 1); // a restart does not count anybody twice
+  const { salt } = JSON.parse(fs.readFileSync(file, 'utf8')).today; now = new Date(2027, 0, 2, 0, 1); again.save(); const s = JSON.parse(fs.readFileSync(file, 'utf8')); assert.notEqual(s.today.salt, salt); assert.deepEqual(s.today.places, {}); assert.equal(s.days['2027-01-01'].a.friends, 1);
+  const { base, post } = await up(t, { demo: true, stats: true, hostKey: 'k' }), { token } = await post('/api/rooms', { key: 'k', name: 'Us' }), e1 = await listen(base, token), e2 = await listen(base, 'open-house'); await e1.next(); await e2.next();
+  assert.equal((await post('/api/stats', { key: 'x' })).http, 403); const r = await post('/api/stats', { key: 'k' }); assert.equal(r.places.length, 2); for (const p of r.places) { assert.equal(p.now, 1); assert.equal(r.days[r.today][p.id].guests, 1); }
+  assert.equal((await fetch(base + '/stats')).status, 200); e1.close(); e2.close();
+  const off = await up(t); assert.equal((await fetch(off.base + '/stats')).status, 404); assert.equal((await off.post('/api/stats')).http, 404); assert.ok(!fs.existsSync(path.join(path.dirname(off.dataFile), 'visits.json')));
 });
