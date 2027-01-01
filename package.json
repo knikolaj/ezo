@@ -10,6 +10,7 @@
     "start": "node server.js",
     "test": "node --test",
     "standalone": "node scripts/standalone.js",
-    "site": "node scripts/site.js"
+    "site": "node scripts/site.js",
+    "perf": "node scripts/perf.js"
   }
 }

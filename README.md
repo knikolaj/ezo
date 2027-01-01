@@ -88,9 +88,12 @@ There are no libraries. In the Alpine town and Old Tbilisi every house, person a
 npm test             # server tests
 npm run standalone   # one-file demo pages without a server, in dist/
 npm run site         # the demo site, in dist/site/
+npm run perf         # is a frame heavier than in the published version?
 ```
 
 `npm run site` is what [GitHub Pages](https://knikolaj.github.io/ezo/) shows: the towns with made-up friends only.
+
+`npm run perf` draws every town in this folder and in `origin/main` in turns, in Chromium and Firefox, and complains when a frame became more than 10% slower. It takes a few minutes and needs Playwright: `npm i --no-save playwright && npx playwright install chromium-headless-shell firefox`. To see where many small changes have led, compare with an older commit: `npm run perf -- 4ad3d3e`.
 
 What may come next: a candle in a friend's window that burns down with the focus timer, an album of the rare things you have seen, and a Telegram chat beside the town.
 

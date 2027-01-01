@@ -59,6 +59,8 @@ With `STATS=1` the server counts how many different people were in each town, by
 
 It sets no cookies and tells nobody outside. An address with the name of the browser becomes a fingerprint with a secret of the day; at midnight the secret and the fingerprints are deleted and only the numbers stay, for 400 days, in `visits.json` next to `town.json`. Somebody who changes the network or the browser counts again. If you turn it on for people you do not know, mention it where you tell them about your server.
 
+To keep the numbers in your notes (Obsidian or any folder of Markdown), run `scripts/activity.js` once a day with `EZO_URL`, `HOST_KEY` and `ACTIVITY_OUT` (the folder). It makes a page with charts by week, day and hour, and a CSV file that outlives the 400 days. The text of the page is yours to change: later runs touch only its dates.
+
 ## Updating and backup
 
 - **Update:** sync your fork on GitHub (Railway deploys it again), or `git pull` and restart. Windows and links stay.
